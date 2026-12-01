@@ -87,7 +87,7 @@ export default function Home() {
       <section className="mx-auto max-w-7xl px-4">
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
-            { to: '/aprender', t: 'Aula guiada', d: 'Do zero à primeira partida, passo a passo e com cartas de verdade.', e: '🎓', big: true },
+            { to: '/aprender', t: 'Aprenda jogando', d: 'Uma partida guiada de verdade: o guia mostra o que tocar e você joga.', e: '🎓', big: true },
             { to: '/regras', t: 'Regras completas', d: 'Turno, desafios, locais, canções e tudo mais.', e: '📜' },
             { to: '/tintas', t: 'As 6 tintas', d: 'Descubra a personalidade de cada cor.', e: '🎨' },
             { to: '/palavras-chave', t: 'Palavras-chave', d: 'Guarda-costas, Evasivo, Shift… em cartas que viram.', e: '✨' },

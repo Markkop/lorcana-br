@@ -15,7 +15,7 @@ export default function Learn() {
 
   const go = (i: number) => {
     if (i < 0 || i >= SLIDES.length) return
-    nav(`/aprender/${SLIDES[i].id}`)
+    nav(`/aprender/slides/${SLIDES[i].id}`)
   }
 
   useEffect(() => {

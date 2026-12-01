@@ -7,6 +7,7 @@ import { CardModalProvider } from './components/CardView'
 import Home from './pages/Home'
 
 const Learn = lazy(() => import('./lesson/Learn'))
+const Tutorial = lazy(() => import('./tutorial/Tutorial'))
 const Rules = lazy(() => import('./pages/Rules'))
 const Inks = lazy(() => import('./pages/Inks'))
 const Keywords = lazy(() => import('./pages/Keywords'))
@@ -27,7 +28,8 @@ createRoot(document.getElementById('root')!).render(
       <CardModalProvider>
         <Suspense fallback={<Loading />}>
           <Routes>
-            <Route path="/aprender/:step?" element={<Learn />} />
+            <Route path="/aprender" element={<Tutorial />} />
+            <Route path="/aprender/slides/:step?" element={<Learn />} />
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="regras" element={<Rules />} />
