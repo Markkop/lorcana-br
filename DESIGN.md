@@ -119,8 +119,8 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   descarte ao banir). Em Desafios, abre-se uma vista expandida lado a lado
   em 4 etapas didáticas (Encontro com destaque de efeitos ativos e inativos,
   troca simultânea de Força `{S}`, dados 3D de dano rolando sobre cada carta
-  com barra de Vontade `{W}` e carimbo de Resultado), com pausa e tradução
-  rápida. A partida prossegue sem aceleração até 20 de Lore (Turnos 1 a 8),
+  com barra de Vontade `{W}` e carimbo de Resultado), avançando manualmente
+  no ritmo do jogador (Voltar / Avançar etapa / Pular) com tradução rápida. A partida prossegue sem aceleração até 20 de Lore (Turnos 1 a 8),
   cobrindo Mulligan, Resistência, habilidades desencadeadas, cura, Itens
   ativados (`{E}`), Ações diretas, banimento, Proteção (Ward) e dano em
   área. Ao vencer, abre-se o explorador interativo pós-partida (`VictoryHub`)

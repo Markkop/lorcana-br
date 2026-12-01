@@ -43,7 +43,18 @@ interface SideSummary {
 }
 
 const BEAT_LABELS = ['1. Encontro', '2. Força', '3. Dados', '4. Resultado'] as const
-const BEAT_TIMINGS = [980, 1020, 1060, 2100] as const
+const BEAT_EYEBROWS = [
+  'Etapa 1 de 4 · Encontro e efeitos',
+  'Etapa 2 de 4 · Troca de Força',
+  'Etapa 3 de 4 · Dados de dano 3D',
+  'Etapa 4 de 4 · Resultado na mesa',
+] as const
+const BEAT_NEXT_LABELS = [
+  'Ver troca de Força',
+  'Aplicar dados de dano',
+  'Ver resultado',
+  'Concluir desafio',
+] as const
 
 function analyzeChallenge(p: ChallengePayload): { attacker: SideSummary; defender: SideSummary } {
   const { before, after, aUid, bUid } = p
@@ -254,7 +265,8 @@ function beatCaption(beat: number, attacker: SideSummary, defender: SideSummary)
 
 /**
  * Vista expandida lado a lado de cada Desafio:
- * mostra efeitos ativos/inativos, troca simultânea de Força {S},
+ * avança passo a passo no ritmo do jogador (sem temporizador automático),
+ * mostrando efeitos ativos/inativos, troca simultânea de Força {S},
  * dados físicos 3D de dano rolando sobre as cartas e resultado didático.
  */
 export function ChallengeShowcase({
@@ -266,32 +278,34 @@ export function ChallengeShowcase({
 }) {
   const { attacker, defender } = useMemo(() => analyzeChallenge(payload), [payload])
   const [beat, setBeat] = useState(0)
-  const [paused, setPaused] = useState(false)
   const [tr, setTr] = useState(false)
 
-  useEffect(() => {
-    if (paused) return
-    const ms = BEAT_TIMINGS[beat]
-    const t = setTimeout(() => {
-      if (beat < 3) setBeat((b) => b + 1)
-      else onDone()
-    }, ms)
-    return () => clearTimeout(t)
-  }, [beat, paused, onDone])
+  const advance = () => {
+    if (beat < 3) setBeat((b) => b + 1)
+    else onDone()
+  }
+
+  const goBack = () => {
+    setBeat((b) => Math.max(0, b - 1))
+  }
 
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape' || ev.key === 'Enter') {
+      if (ev.key === 'Escape') {
         ev.preventDefault()
         onDone()
-      } else if (ev.key === ' ') {
+      } else if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'ArrowRight') {
         ev.preventDefault()
-        setPaused((p) => !p)
+        if (beat < 3) setBeat(beat + 1)
+        else onDone()
+      } else if (ev.key === 'ArrowLeft') {
+        ev.preventDefault()
+        setBeat((b) => Math.max(0, b - 1))
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onDone])
+  }, [beat, onDone])
 
   const caption = beatCaption(beat, attacker, defender)
 
@@ -325,7 +339,9 @@ export function ChallengeShowcase({
                 Desafio na mesa
               </h2>
               <p className="text-[0.72rem] text-fg-3 sm:text-[0.78rem]">
-                {attacker.owner === 'me' ? 'Seu turno · combate simultâneo' : 'Turno do oponente · combate simultâneo'}
+                {attacker.owner === 'me'
+                  ? 'Seu turno · avance cada etapa no seu ritmo'
+                  : 'Turno do oponente · avance cada etapa no seu ritmo'}
               </p>
             </div>
           </div>
@@ -341,7 +357,7 @@ export function ChallengeShowcase({
         </div>
 
         {/* Trilha de 4 etapas didáticas (clicável para rever qualquer momento) */}
-        <div className="mt-2.5 flex items-center justify-center gap-1 sm:gap-2">
+        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1 sm:gap-2">
           {BEAT_LABELS.map((label, i) => {
             const active = beat === i
             const done = beat > i
@@ -349,10 +365,8 @@ export function ChallengeShowcase({
               <button
                 key={label}
                 type="button"
-                onClick={() => {
-                  setPaused(true)
-                  setBeat(i)
-                }}
+                data-challenge-step={i}
+                onClick={() => setBeat(i)}
                 className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold transition-colors sm:px-3 sm:py-1 sm:text-[0.76rem] ${
                   active
                     ? 'border-gold bg-gold/18 text-gold-2'
@@ -394,36 +408,49 @@ export function ChallengeShowcase({
         </div>
 
         {/* Explicação didática do momento atual */}
-        <div className="mt-3 rounded-[6px] border border-gilt/60 bg-night-2 px-3 py-2 text-center text-[0.8rem] leading-snug text-fg sm:mt-4 sm:px-4 sm:py-2.5 sm:text-[0.9rem]">
-          <Icons text={caption} />
+        <div className="mt-3 rounded-[6px] border border-gilt/60 bg-night-2 px-3 py-2 text-center sm:mt-4 sm:px-4 sm:py-2.5">
+          <p className="text-[0.66rem] font-bold uppercase tracking-[0.11em] text-gold-2/85 sm:text-[0.7rem]">
+            {BEAT_EYEBROWS[beat]}
+          </p>
+          <p className="mt-1 text-[0.8rem] leading-snug text-fg sm:text-[0.9rem]">
+            <Icons text={caption} />
+          </p>
         </div>
 
-        {/* Rodapé de controle: Pausar / Retomar e Continuar */}
-        <div className="mt-3 flex items-center justify-between gap-2 pt-0.5">
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            className="btn-line !px-3 !py-1.5 text-[0.78rem] text-fg-2 sm:text-[0.82rem]"
-          >
-            {paused ? 'Retomar animação' : 'Pausar'}
-          </button>
+        {/* Rodapé de controle manual: Voltar / Pular à esquerda e Avançar etapa à direita */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-2">
+            {beat > 0 && (
+              <button
+                type="button"
+                data-challenge-prev="1"
+                onClick={goBack}
+                className="btn-line !px-3 !py-1.5 text-[0.78rem] text-fg-2 sm:text-[0.82rem]"
+              >
+                ← Voltar
+              </button>
+            )}
+            {beat < 3 && (
+              <button
+                type="button"
+                data-challenge-skip="1"
+                onClick={onDone}
+                className="rounded px-2.5 py-1.5 text-[0.74rem] font-semibold text-fg-3 transition-colors hover:text-fg sm:text-[0.78rem]"
+              >
+                Pular para a mesa
+              </button>
+            )}
+          </div>
 
           <button
             type="button"
-            data-challenge-continue="1"
-            onClick={onDone}
-            className="btn relative overflow-hidden !px-4 !py-1.5 text-[0.82rem] sm:!px-5 sm:text-[0.88rem]"
+            data-challenge-next="1"
+            data-challenge-continue={beat >= 3 ? '1' : undefined}
+            onClick={advance}
+            className="btn flex items-center gap-1.5 !px-4 !py-1.5 text-[0.82rem] sm:!px-5 sm:text-[0.88rem]"
           >
-            <span>{beat >= 3 ? 'Continuar' : 'Pular para mesa'}</span>
-            {beat === 3 && !paused && (
-              <motion.span
-                aria-hidden
-                initial={{ scaleX: 0 }}
-                animate={{ scaleX: 1 }}
-                transition={{ duration: BEAT_TIMINGS[3] / 1000, ease: 'linear' }}
-                className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-night/45"
-              />
-            )}
+            <span>{BEAT_NEXT_LABELS[beat]}</span>
+            {beat < 3 && <span aria-hidden>→</span>}
           </button>
         </div>
       </motion.div>
