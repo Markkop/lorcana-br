@@ -1,0 +1,1796 @@
+{
+ "stitch-surfer": {
+  "key": "stitch-surfer",
+  "id": "crd_78e5de38150f48c5b9813c08cc534dfb",
+  "name": "Stitch",
+  "version": "Carefree Surfer",
+  "namePt": "Stitch",
+  "versionPt": "Surfista Despreocupado",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 7,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Hero",
+   "Alien"
+  ],
+  "strength": 4,
+  "willpower": 8,
+  "lore": 2,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "21",
+  "en": [
+   "OHANA When you play this character, if you have 2 or more other characters in play, you may draw 2 cards."
+  ],
+  "pt": [
+   "OHANA Quando você jogar este personagem, se tiver 2 ou mais outros personagens em jogo, você pode comprar 2 cartas."
+  ],
+  "flavorEn": "\"So you're from outer space, huh? I hear the surfing's choice.\"\n—David",
+  "flavorPt": "\"Então você é do espaço sideral? Ouvi dizer que o surfe lá é top.\"\n—David",
+  "img": "/cards/stitch-surfer.avif",
+  "imgSmall": "/cards/stitch-surfer.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "stitch-newdog": {
+  "key": "stitch-newdog",
+  "id": "crd_a46be9bd3971477695ee84d0f25ff88d",
+  "name": "Stitch",
+  "version": "New Dog",
+  "namePt": "Stitch",
+  "versionPt": "Cachorro Novo",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 1,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Alien"
+  ],
+  "strength": 2,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "22",
+  "en": [],
+  "pt": [],
+  "flavorEn": "Lilo: \"David! I got a new dog!\"\nDavid: \"Auwe!...You sure it's a dog?\"\nLilo: \"Uh-huh. He used to be a collie before he got ran over.\"",
+  "flavorPt": "Lilo: \"David! Eu tenho um cachorro novo!\"\nDavid: \"Auwe!... Tem certeza que é um cachorro?\"\nLilo: \"Aham. Ele era um collie antes de ser atropelado.\"",
+  "img": "/cards/stitch-newdog.avif",
+  "imgSmall": "/cards/stitch-newdog.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "stitch-rockstar": {
+  "key": "stitch-rockstar",
+  "id": "crd_c32945ecfd3d44859d3af3841977a737",
+  "name": "Stitch",
+  "version": "Rock Star",
+  "namePt": "Stitch",
+  "versionPt": "Astro do Rock",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 6,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Floodborn",
+   "Hero",
+   "Alien"
+  ],
+  "strength": 3,
+  "willpower": 5,
+  "lore": 3,
+  "rarity": "Super_rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "23",
+  "en": [
+   "Shift 4 (You may pay 4 {I} to play this on top of one of your characters named Stitch.)",
+   "ADORING FANS Whenever you play a character with cost 2 or less, you may exert them to draw a card."
+  ],
+  "pt": [
+   "Shift 4 {I} (Você pode pagar 4 {I} para jogar esta carta sobre um dos seus personagens chamado Stitch.)",
+   "FÃS ADORADORES Sempre que você jogar um personagem de custo 2 ou menos, você pode exauri-lo para comprar uma carta."
+  ],
+  "flavorEn": "The best part about a beachside concert is that there's always room for one more.",
+  "flavorPt": "O melhor de um show na praia é que sempre cabe mais um.",
+  "img": "/cards/stitch-rockstar.avif",
+  "imgSmall": "/cards/stitch-rockstar.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "lilo-wish": {
+  "key": "lilo-wish",
+  "id": "crd_0ccbea0b8fd54779939f56e1fcc3769a",
+  "name": "Lilo",
+  "version": "Making a Wish",
+  "namePt": "Lilo",
+  "versionPt": "Fazendo um Pedido",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 1,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero"
+  ],
+  "strength": 1,
+  "willpower": 1,
+  "lore": 2,
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "9",
+  "en": [],
+  "pt": [],
+  "flavorEn": "\"A falling star... I have to make a wish!\"",
+  "flavorPt": "\"Uma estrela cadente... Preciso fazer um pedido!\"",
+  "img": "/cards/lilo-wish.avif",
+  "imgSmall": "/cards/lilo-wish.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "ariel-singer": {
+  "key": "ariel-singer",
+  "id": "crd_be92bba983424f2f9546f237e65ce357",
+  "name": "Ariel",
+  "version": "Spectacular Singer",
+  "namePt": "Ariel",
+  "versionPt": "Cantora Espetacular",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 3,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Princess"
+  ],
+  "strength": 2,
+  "willpower": 3,
+  "lore": 1,
+  "rarity": "Super_rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "2",
+  "en": [
+   "Singer 5 (This character counts as cost 5 to sing songs.)",
+   "MUSICAL DEBUT When you play this character, look at the top 4 cards of your deck. You may reveal a song card and put it into your hand. Put the rest on the bottom of your deck in any order."
+  ],
+  "pt": [
+   "Cantor 5 (Este personagem conta como custo 5 para cantar canções.)",
+   "ESTREIA MUSICAL Quando você jogar este personagem, olhe as 4 cartas do topo do seu deck. Você pode revelar uma carta de canção e colocá-la na sua mão. Coloque o resto no fundo do seu deck, em qualquer ordem."
+  ],
+  "img": "/cards/ariel-singer.avif",
+  "imgSmall": "/cards/ariel-singer.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "mickey-friend": {
+  "key": "mickey-friend",
+  "id": "crd_682afbbf65fa43ec8d17d382183a81e0",
+  "name": "Mickey Mouse",
+  "version": "True Friend",
+  "namePt": "Mickey Mouse",
+  "versionPt": "Amigo Verdadeiro",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 3,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero"
+  ],
+  "strength": 3,
+  "willpower": 3,
+  "lore": 2,
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "12",
+  "en": [],
+  "pt": [],
+  "flavorEn": "As long as he's around, newcomers to the Great Illuminary will always get a warm welcome.",
+  "flavorPt": "Enquanto ele estiver por perto, quem chega ao Grande Iluminário sempre será bem recebido.",
+  "img": "/cards/mickey-friend.avif",
+  "imgSmall": "/cards/mickey-friend.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "mickey-tailor": {
+  "key": "mickey-tailor",
+  "id": "crd_e74ef94562b9440e8dd95ada098728d6",
+  "name": "Mickey Mouse",
+  "version": "Brave Little Tailor",
+  "namePt": "Mickey Mouse",
+  "versionPt": "Valente Alfaiate",
+  "inks": [
+   "Ruby"
+  ],
+  "cost": 8,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Hero"
+  ],
+  "strength": 5,
+  "willpower": 5,
+  "lore": 4,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "115",
+  "en": [
+   "Evasive (Only characters with Evasive can challenge this character.)"
+  ],
+  "pt": [
+   "Evasivo (Só personagens com Evasivo podem desafiar este personagem.)"
+  ],
+  "flavorEn": "When defeat looms and victory hangs by a thread, a hero bolts to the rescue, patching things up through shear determination.",
+  "flavorPt": "Quando a derrota se aproxima e a vitória está por um fio, um herói corre ao resgate, costurando tudo com pura determinação.",
+  "img": "/cards/mickey-tailor.avif",
+  "imgSmall": "/cards/mickey-tailor.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "goofy-musketeer": {
+  "key": "goofy-musketeer",
+  "id": "crd_9bd583ab207a4366a12f37ab94ed8619",
+  "name": "Goofy",
+  "version": "Musketeer",
+  "namePt": "Pateta",
+  "versionPt": "Mosqueteiro",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 5,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Hero",
+   "Musketeer"
+  ],
+  "strength": 3,
+  "willpower": 6,
+  "lore": 1,
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "4",
+  "en": [
+   "Bodyguard (This character may enter play exerted. An opposing character who challenges one of your characters must choose one with Bodyguard if able.)",
+   "AND TWO FOR TEA! When you play this character, you may remove up to 2 damage from each of your Musketeer characters."
+  ],
+  "pt": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)",
+   "E DOIS PRO CHÁ! Quando você jogar este personagem, você pode remover até 2 de dano de cada um dos seus personagens Mosqueteiro."
+  ],
+  "flavorEn": "\"En gawrsh!\"",
+  "flavorPt": "\"En garde... quer dizer, gawrsh!\"",
+  "img": "/cards/goofy-musketeer.avif",
+  "imgSmall": "/cards/goofy-musketeer.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "iago": {
+  "key": "iago",
+  "id": "crd_fb67b53a2df44bff96ca7fff2d607437",
+  "name": "Iago",
+  "version": "Loud-Mouthed Parrot",
+  "namePt": "Iago",
+  "versionPt": "Papagaio Linguarudo",
+  "inks": [
+   "Emerald"
+  ],
+  "cost": 3,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally"
+  ],
+  "strength": 1,
+  "willpower": 4,
+  "lore": 1,
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "80",
+  "en": [
+   "YOU GOT A PROBLEM? {E} — Chosen character gains Reckless during their next turn. (They can't quest and must challenge if able.)"
+  ],
+  "pt": [
+   "TÁ COM ALGUM PROBLEMA? {E} — O personagem escolhido ganha Imprudente durante o próximo turno dele. (Ele não pode sair em missão e deve desafiar, se possível.)"
+  ],
+  "img": "/cards/iago.avif",
+  "imgSmall": "/cards/iago.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "pumbaa": {
+  "key": "pumbaa",
+  "id": "crd_389a5296a2114c10a16be57f0677429f",
+  "name": "Pumbaa",
+  "version": "Friendly Warthog",
+  "namePt": "Pumba",
+  "versionPt": "Javali Amigável",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 4,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally"
+  ],
+  "strength": 3,
+  "willpower": 5,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "17",
+  "en": [],
+  "pt": [],
+  "flavorEn": "\"You gotta put your behind in your past.\"",
+  "flavorPt": "\"Você tem que deixar o seu passado pra trás.\"",
+  "img": "/cards/pumbaa.avif",
+  "imgSmall": "/cards/pumbaa.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "robin-hood": {
+  "key": "robin-hood",
+  "id": "crd_69258eaba19a498182c2e4039c89466d",
+  "name": "Robin Hood",
+  "version": "Beloved Outlaw",
+  "namePt": "Robin Hood",
+  "versionPt": "Fora da Lei Querido",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 1,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero"
+  ],
+  "strength": 2,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "3",
+  "setName": "Into the Inklands",
+  "num": "189",
+  "en": [],
+  "pt": [],
+  "flavorEn": "\"You call this an ambush? Tsk, tsk. It's barely a\nbushwhack.\"",
+  "flavorPt": "\"Você chama isso de emboscada? Tsc, tsc. Mal dá pra chamar de tocaia.\"",
+  "img": "/cards/robin-hood.avif",
+  "imgSmall": "/cards/robin-hood.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "gaston": {
+  "key": "gaston",
+  "id": "crd_559add80c2b44fb0bc383708f59d11c5",
+  "name": "Gaston",
+  "version": "Arrogant Hunter",
+  "namePt": "Gaston",
+  "versionPt": "Caçador Arrogante",
+  "inks": [
+   "Ruby"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Villain"
+  ],
+  "strength": 4,
+  "willpower": 2,
+  "lore": 0,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "110",
+  "en": [
+   "Reckless (This character can't quest and must challenge each turn if able.)"
+  ],
+  "pt": [
+   "Imprudente (Este personagem não pode sair em missão e deve desafiar a cada turno, se possível.)"
+  ],
+  "flavorEn": "It's not arrogance when you really are the best.",
+  "flavorPt": "Não é arrogância quando você realmente é o melhor.",
+  "img": "/cards/gaston.avif",
+  "imgSmall": "/cards/gaston.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "maleficent-dragon": {
+  "key": "maleficent-dragon",
+  "id": "crd_f27f48f1eb8642a39de3ea91df67ccfc",
+  "name": "Maleficent",
+  "version": "Monstrous Dragon",
+  "namePt": "Malévola",
+  "versionPt": "Dragão Monstruoso",
+  "inks": [
+   "Ruby"
+  ],
+  "cost": 9,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Villain",
+   "Dragon"
+  ],
+  "strength": 7,
+  "willpower": 5,
+  "lore": 2,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "113",
+  "en": [
+   "DRAGON FIRE When you play this character, you may banish chosen character."
+  ],
+  "pt": [
+   "FOGO DE DRAGÃO Quando você jogar este personagem, você pode banir um personagem escolhido."
+  ],
+  "flavorEn": "The ninth Rule of Villainy: When all else fails, turn into a dragon.",
+  "flavorPt": "A nona Regra da Vilania: quando tudo mais falhar, vire um dragão.",
+  "img": "/cards/maleficent-dragon.avif",
+  "imgSmall": "/cards/maleficent-dragon.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "elsa-winter": {
+  "key": "elsa-winter",
+  "id": "crd_04bca46a8e2d4e9ba0fbdbfc6c99e51e",
+  "name": "Elsa",
+  "version": "Spirit of Winter",
+  "namePt": "Elsa",
+  "versionPt": "Espírito do Inverno",
+  "inks": [
+   "Amethyst"
+  ],
+  "cost": 8,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Floodborn",
+   "Hero",
+   "Queen",
+   "Sorcerer"
+  ],
+  "strength": 4,
+  "willpower": 6,
+  "lore": 3,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "42",
+  "en": [
+   "Shift 6 (You may pay 6 {I} to play this on top of one of your characters named Elsa.)",
+   "DEEP FREEZE When you play this character, exert up to 2 chosen characters. They can't ready at the start of their next turn."
+  ],
+  "pt": [
+   "Shift 6 {I} (Você pode pagar 6 {I} para jogar esta carta sobre um dos seus personagens chamado Elsa.)",
+   "CONGELAMENTO PROFUNDO Quando você jogar este personagem, exaura até 2 personagens escolhidos. Eles não podem se preparar no início do próximo turno deles."
+  ],
+  "flavorEn": "Ice is stronger than you may think.",
+  "flavorPt": "O gelo é mais forte do que você imagina.",
+  "img": "/cards/elsa-winter.avif",
+  "imgSmall": "/cards/elsa-winter.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "genie-job": {
+  "key": "genie-job",
+  "id": "crd_e910a64a2c12444e9eb34bab151b0428",
+  "name": "Genie",
+  "version": "On the Job",
+  "namePt": "Gênio",
+  "versionPt": "Em Serviço",
+  "inks": [
+   "Emerald"
+  ],
+  "cost": 6,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally"
+  ],
+  "strength": 3,
+  "willpower": 4,
+  "lore": 2,
+  "rarity": "Super_rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "75",
+  "en": [
+   "Evasive (Only characters with Evasive can challenge this character.)",
+   "DISAPPEAR When you play this character, you may return chosen character to their player's hand."
+  ],
+  "pt": [
+   "Evasivo (Só personagens com Evasivo podem desafiar este personagem.)",
+   "SUMIR Quando você jogar este personagem, você pode devolver um personagem escolhido para a mão do jogador dele."
+  ],
+  "flavorEn": "\"Can your friends go 'Abracadabra, let 'er rip' and then make the sucker disappear?\"",
+  "flavorPt": "\"Seus amigos conseguem dizer 'Abracadabra' e fazer o otário sumir?\"",
+  "img": "/cards/genie-job.avif",
+  "imgSmall": "/cards/genie-job.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "mother-gothel": {
+  "key": "mother-gothel",
+  "id": "crd_b9b75a9f9ec8475b836925a711e88d8d",
+  "name": "Mother Gothel",
+  "version": "Selfish Manipulator",
+  "namePt": "Mamãe Gothel",
+  "versionPt": "Manipuladora Egoísta",
+  "inks": [
+   "Emerald"
+  ],
+  "cost": 6,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Villain"
+  ],
+  "strength": 3,
+  "willpower": 6,
+  "lore": 2,
+  "rarity": "Super_rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "90",
+  "en": [
+   "SKIP THE DRAMA, STAY WITH MAMA While this character is exerted, opposing characters can't quest."
+  ],
+  "pt": [
+   "SEM DRAMA, FIQUE COM A MAMÃE Enquanto este personagem estiver exaurido, personagens oponentes não podem sair em missão."
+  ],
+  "flavorEn": "\"Great. Now I'm the bad guy.\"",
+  "flavorPt": "\"Ótimo. Agora eu sou a vilã.\"",
+  "img": "/cards/mother-gothel.avif",
+  "imgSmall": "/cards/mother-gothel.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "aurora-guardian": {
+  "key": "aurora-guardian",
+  "id": "crd_1a45dd7bd500476991afd5bb75f173b2",
+  "name": "Aurora",
+  "version": "Dreaming Guardian",
+  "namePt": "Aurora",
+  "versionPt": "Guardiã dos Sonhos",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 5,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Floodborn",
+   "Hero",
+   "Princess"
+  ],
+  "strength": 3,
+  "willpower": 5,
+  "lore": 2,
+  "rarity": "Super_rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "139",
+  "en": [
+   "Shift 3 (You may pay 3 {I} to play this on top of one of your characters named Aurora.)",
+   "PROTECTIVE EMBRACE Your other characters gain Ward. (Opponents can't choose them except to challenge.)"
+  ],
+  "pt": [
+   "Shift 3 {I} (Você pode pagar 3 {I} para jogar esta carta sobre um dos seus personagens chamado Aurora.)",
+   "ABRAÇO PROTETOR Seus outros personagens ganham Proteção. (Oponentes não podem escolhê-los, exceto para desafiar.)"
+  ],
+  "flavorEn": "As the princess slumbered, her power awoke.",
+  "flavorPt": "Enquanto a princesa dormia, seu poder despertou.",
+  "img": "/cards/aurora-guardian.avif",
+  "imgSmall": "/cards/aurora-guardian.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "aurora-regal": {
+  "key": "aurora-regal",
+  "id": "crd_f6c70da42b524965bcd4f7d6d86e8437",
+  "name": "Aurora",
+  "version": "Regal Princess",
+  "namePt": "Aurora",
+  "versionPt": "Princesa Real",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Princess"
+  ],
+  "strength": 2,
+  "willpower": 2,
+  "lore": 2,
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "140",
+  "en": [],
+  "pt": [],
+  "flavorEn": "\"They say if you dream a thing more than once, it's sure to come true!\"",
+  "flavorPt": "\"Dizem que, se você sonha a mesma coisa mais de uma vez, ela com certeza se realiza!\"",
+  "img": "/cards/aurora-regal.avif",
+  "imgSmall": "/cards/aurora-regal.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "hades-schemer": {
+  "key": "hades-schemer",
+  "id": "crd_e372495979314c78b3613e2b19c30366",
+  "name": "Hades",
+  "version": "Infernal Schemer",
+  "namePt": "Hades",
+  "versionPt": "Conspirador Infernal",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 7,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Villain",
+   "Deity"
+  ],
+  "strength": 3,
+  "willpower": 6,
+  "lore": 2,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "147",
+  "en": [
+   "IS THERE A DOWNSIDE TO THIS? When you play this character, you may put chosen opposing character into their player's inkwell facedown."
+  ],
+  "pt": [
+   "TEM ALGUM LADO RUIM NISSO? Quando você jogar este personagem, você pode colocar um personagem oponente escolhido no tinteiro do jogador dele, virado para baixo."
+  ],
+  "flavorEn": "\"He's gotta have a weakness, because everybody's got a weakness.\"",
+  "flavorPt": "\"Ele tem que ter um ponto fraco, porque todo mundo tem um ponto fraco.\"",
+  "img": "/cards/hades-schemer.avif",
+  "imgSmall": "/cards/hades-schemer.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "hercules": {
+  "key": "hercules",
+  "id": "crd_fdde46d849ab42f894ccc15e3cd38f12",
+  "name": "Hercules",
+  "version": "True Hero",
+  "namePt": "Hércules",
+  "versionPt": "Herói Verdadeiro",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 3,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Hero",
+   "Prince"
+  ],
+  "strength": 3,
+  "willpower": 3,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "181",
+  "en": [
+   "Bodyguard (This character may enter play exerted. An opposing character who challenges one of your characters must choose one with Bodyguard if able.)"
+  ],
+  "pt": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)"
+  ],
+  "flavorEn": "\"You gotta admit, that was pretty heroic.\"",
+  "flavorPt": "\"Tem que admitir, isso foi bem heroico.\"",
+  "img": "/cards/hercules.avif",
+  "imgSmall": "/cards/hercules.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "simba-heir": {
+  "key": "simba-heir",
+  "id": "crd_b2976a87410e4dd5a753e7f871c2b6fc",
+  "name": "Simba",
+  "version": "Rightful Heir",
+  "namePt": "Simba",
+  "versionPt": "Herdeiro Legítimo",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 5,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Prince"
+  ],
+  "strength": 3,
+  "willpower": 5,
+  "lore": 2,
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "190",
+  "en": [
+   "I KNOW WHAT I HAVE TO DO During your turn, whenever this character banishes another character in a challenge, you gain 1 lore."
+  ],
+  "pt": [
+   "EU SEI O QUE TENHO QUE FAZER Durante o seu turno, sempre que este personagem banir outro personagem em um desafio, você ganha 1 de lore."
+  ],
+  "flavorEn": "\"I can't hide anymore. It's time to accept my destiny.\"",
+  "flavorPt": "\"Não posso mais me esconder. É hora de aceitar o meu destino.\"",
+  "img": "/cards/simba-heir.avif",
+  "imgSmall": "/cards/simba-heir.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "simba-cub": {
+  "key": "simba-cub",
+  "id": "crd_a3bd1e1b8b3a4ca094cefbc1d7bf4d60",
+  "name": "Simba",
+  "version": "Protective Cub",
+  "namePt": "Simba",
+  "versionPt": "Filhote Protetor",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Prince"
+  ],
+  "strength": 2,
+  "willpower": 3,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "20",
+  "en": [
+   "Bodyguard (This character may enter play exerted. An opposing character who challenges one of your characters must choose one with Bodyguard if able.)"
+  ],
+  "pt": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)"
+  ],
+  "flavorEn": "Courage comes in all sizes.",
+  "flavorPt": "Coragem vem em todos os tamanhos.",
+  "img": "/cards/simba-cub.avif",
+  "imgSmall": "/cards/simba-cub.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "moana": {
+  "key": "moana",
+  "id": "crd_6c18714222c749b8b16800630a5d26cf",
+  "name": "Moana",
+  "version": "Of Motunui",
+  "namePt": "Moana",
+  "versionPt": "de Motunui",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 5,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Princess"
+  ],
+  "strength": 1,
+  "willpower": 6,
+  "lore": 3,
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "14",
+  "en": [
+   "WE CAN FIX IT Whenever this character quests, you may ready your other Princess characters. They can't quest for the rest of this turn."
+  ],
+  "pt": [
+   "NÓS PODEMOS CONSERTAR Sempre que este personagem sair em missão, você pode preparar seus outros personagens Princesa. Eles não podem sair em missão pelo resto deste turno."
+  ],
+  "flavorEn": "\"I am Moana of Motunui. You will board my boat, sail across the sea, and restore the heart of Te Fiti.\"",
+  "flavorPt": "\"Eu sou Moana de Motunui. Você vai subir no meu barco, atravessar o mar e devolver o coração de Te Fiti.\"",
+  "img": "/cards/moana.avif",
+  "imgSmall": "/cards/moana.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "rapunzel-healing": {
+  "key": "rapunzel-healing",
+  "id": "crd_63a9a93217614c00a186fe10b8791073",
+  "name": "Rapunzel",
+  "version": "Gifted with Healing",
+  "namePt": "Rapunzel",
+  "versionPt": "Dom da Cura",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 4,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Princess"
+  ],
+  "strength": 1,
+  "willpower": 5,
+  "lore": 2,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "18",
+  "en": [
+   "GLEAM AND GLOW When you play this character, remove up to 3 damage from one of your characters. Draw a card for each 1 damage removed this way."
+  ],
+  "pt": [
+   "BRILHO E LUZ Quando você jogar este personagem, remova até 3 de dano de um dos seus personagens. Compre uma carta para cada 1 de dano removido assim."
+  ],
+  "img": "/cards/rapunzel-healing.avif",
+  "imgSmall": "/cards/rapunzel-healing.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "tinker-bell": {
+  "key": "tinker-bell",
+  "id": "crd_3ac122b5a08e42ac986aa536da6c1000",
+  "name": "Tinker Bell",
+  "version": "Peter Pan's Ally",
+  "namePt": "Sininho",
+  "versionPt": "Aliada de Peter Pan",
+  "inks": [
+   "Amethyst"
+  ],
+  "cost": 5,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally",
+   "Fairy"
+  ],
+  "strength": 3,
+  "willpower": 3,
+  "lore": 2,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "58",
+  "en": [
+   "Evasive (Only characters with Evasive can challenge this character.)",
+   "LOYAL AND DEVOTED Your characters named Peter Pan gain Challenger +1. (They get +1 {S} while challenging.)"
+  ],
+  "pt": [
+   "Evasivo (Só personagens com Evasivo podem desafiar este personagem.)",
+   "LEAL E DEDICADA Seus personagens chamados Peter Pan ganham Desafiante +1. (Recebem +1 {S} ao desafiar.)"
+  ],
+  "img": "/cards/tinker-bell.avif",
+  "imgSmall": "/cards/tinker-bell.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "aladdin-ali": {
+  "key": "aladdin-ali",
+  "id": "crd_cae2a3157f7a42d782a2c3cefae01615",
+  "name": "Aladdin",
+  "version": "Prince Ali",
+  "namePt": "Aladdin",
+  "versionPt": "Príncipe Ali",
+  "inks": [
+   "Emerald"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Prince"
+  ],
+  "strength": 2,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "69",
+  "en": [
+   "Ward (Opponents can't choose this character except to challenge.)"
+  ],
+  "pt": [
+   "Proteção (Oponentes não podem escolher este personagem, exceto para desafiar.)"
+  ],
+  "flavorEn": "Fabulously wealthy. Practically untouchable. Genuinely inauthentic.",
+  "flavorPt": "Fabulosamente rico. Praticamente intocável. Genuinamente falso.",
+  "img": "/cards/aladdin-ali.avif",
+  "imgSmall": "/cards/aladdin-ali.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "peter-pan-rush": {
+  "key": "peter-pan-rush",
+  "id": "crd_7f4cc9a32a834ebabaeaea3407d06dbc",
+  "name": "Peter Pan",
+  "version": "Fearless Fighter",
+  "namePt": "Peter Pan",
+  "versionPt": "Lutador Destemido",
+  "inks": [
+   "Ruby"
+  ],
+  "cost": 3,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero"
+  ],
+  "strength": 3,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "119",
+  "en": [
+   "Rush (This character can challenge the turn they're played.)"
+  ],
+  "pt": [
+   "Ímpeto (Este personagem pode desafiar no turno em que é jogado.)"
+  ],
+  "flavorEn": "\"Nobody calls Pan a coward and lives! I'll fight you man-to-man, with one hand behind my back.\"",
+  "flavorPt": "\"Ninguém chama Pan de covarde e vive! Eu luto com você de homem pra homem, com uma mão nas costas.\"",
+  "img": "/cards/peter-pan-rush.avif",
+  "imgSmall": "/cards/peter-pan-rush.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "captain-hook": {
+  "key": "captain-hook",
+  "id": "crd_0b0cf12160764765a874a7fdee924d25",
+  "name": "Captain Hook",
+  "version": "Forceful Duelist",
+  "namePt": "Capitão Gancho",
+  "versionPt": "Duelista Implacável",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 1,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Villain",
+   "Pirate",
+   "Captain"
+  ],
+  "strength": 1,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "174",
+  "en": [
+   "Challenger +2 (While challenging, this character gets +2 {S}.)"
+  ],
+  "pt": [
+   "Desafiante +2 (Ao desafiar, este personagem recebe +2 {S}.)"
+  ],
+  "flavorEn": "He loves to make light of a foe's predicament.",
+  "flavorPt": "Ele adora fazer piada da desgraça do inimigo.",
+  "img": "/cards/captain-hook.avif",
+  "imgSmall": "/cards/captain-hook.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "eeyore": {
+  "key": "eeyore",
+  "id": "crd_3c62b89fbbdc4162b250ee5525e10135",
+  "name": "Eeyore",
+  "version": "Overstuffed Donkey",
+  "namePt": "Bisonho",
+  "versionPt": "Burrinho Estofado",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 5,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally"
+  ],
+  "strength": 4,
+  "willpower": 5,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "3",
+  "setName": "Into the Inklands",
+  "num": "172",
+  "en": [
+   "Resist +1 (Damage dealt to this character is reduced by 1.)"
+  ],
+  "pt": [
+   "Resistência +1 (O dano causado a este personagem é reduzido em 1.)"
+  ],
+  "flavorEn": "\"Not much of a roadblock, but I suppose I'll do.\"",
+  "flavorPt": "\"Não sou grande coisa como barreira, mas acho que sirvo.\"",
+  "img": "/cards/eeyore.avif",
+  "imgSmall": "/cards/eeyore.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "heihei": {
+  "key": "heihei",
+  "id": "crd_7b875417a470447eb4d998d9b634580b",
+  "name": "HeiHei",
+  "version": "Boat Snack",
+  "namePt": "HeiHei",
+  "versionPt": "Lanchinho de Bordo",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 1,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally"
+  ],
+  "strength": 1,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "7",
+  "en": [
+   "Support (Whenever this character quests, you may add their {S} to another chosen character's {S} this turn.)"
+  ],
+  "pt": [
+   "Apoio (Sempre que este personagem sair em missão, você pode somar a {S} dele à {S} de outro personagem escolhido neste turno.)"
+  ],
+  "flavorEn": "\"Sometimes, our strengths lie beneath the surface. Far beneath, in some cases....\"\n—Moana",
+  "flavorPt": "\"Às vezes, nossa força está abaixo da superfície. Bem abaixo, em alguns casos...\"\n—Moana",
+  "img": "/cards/heihei.avif",
+  "imgSmall": "/cards/heihei.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "cinderella": {
+  "key": "cinderella",
+  "id": "crd_5a280549e94f43c09ef0bcdf8ce4fa31",
+  "name": "Cinderella",
+  "version": "Gentle and Kind",
+  "namePt": "Cinderela",
+  "versionPt": "Gentil e Bondosa",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 4,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Hero",
+   "Princess"
+  ],
+  "strength": 2,
+  "willpower": 5,
+  "lore": 2,
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "3",
+  "en": [
+   "Singer 5 (This character counts as cost 5 to sing songs.)",
+   "A WONDERFUL DREAM {E} — Remove up to 3 damage from chosen Princess character."
+  ],
+  "pt": [
+   "Cantor 5 (Este personagem conta como custo 5 para cantar canções.)",
+   "UM SONHO MARAVILHOSO {E} — Remova até 3 de dano de um personagem Princesa escolhido."
+  ],
+  "img": "/cards/cinderella.avif",
+  "imgSmall": "/cards/cinderella.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "kanga": {
+  "key": "kanga",
+  "id": "crd_9f1b0784cd5e4536bad1c85dabbd1943",
+  "name": "Kanga",
+  "version": "Peaceful Gatherer",
+  "namePt": "Kanga",
+  "versionPt": "Coletora Tranquila",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 5,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally",
+   "Whisper"
+  ],
+  "strength": 5,
+  "willpower": 5,
+  "lore": 2,
+  "rarity": "Common",
+  "set": "11",
+  "setName": "Winterspell",
+  "num": "138",
+  "en": [
+   "Boost 2 {I} (Once during your turn, you may pay 2 {I} to put the top card of your deck facedown under this character.)",
+   "EXTRA HELP While there’s a card under this character, she gets +1 {L}."
+  ],
+  "pt": [
+   "Impulso 2 {I} (Uma vez durante o seu turno, você pode pagar 2 {I} para colocar a carta do topo do seu deck virada para baixo sob este personagem.)",
+   "AJUDA EXTRA Enquanto houver uma carta sob este personagem, ela recebe +1 {L}."
+  ],
+  "img": "/cards/kanga.avif",
+  "imgSmall": "/cards/kanga.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "rajah": {
+  "key": "rajah",
+  "id": "crd_85bc31bc75a34ebcbcfc164e701ae6ef",
+  "name": "Rajah",
+  "version": "Ghostly Tiger",
+  "namePt": "Rajah",
+  "versionPt": "Tigre Fantasma",
+  "inks": [
+   "Amethyst"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Ally",
+   "Illusion"
+  ],
+  "strength": 3,
+  "willpower": 3,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "7",
+  "setName": "Archazia's Island",
+  "num": "62",
+  "en": [
+   "Vanish (When an opponent chooses this character for an action, banish them.)"
+  ],
+  "pt": [
+   "Desvanecer (Quando um oponente escolher este personagem para uma ação, bana-o.)"
+  ],
+  "flavorEn": "He may be spectral, but the danger is very real.",
+  "flavorPt": "Ele pode ser espectral, mas o perigo é bem real.",
+  "img": "/cards/rajah.avif",
+  "imgSmall": "/cards/rajah.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "cri-kee": {
+  "key": "cri-kee",
+  "id": "crd_7b35f4aed143419a821f8426d17be7bf",
+  "name": "Cri-Kee",
+  "version": "Good Luck Charm",
+  "namePt": "Cri-Kee",
+  "versionPt": "Amuleto da Sorte",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Storyborn",
+   "Ally"
+  ],
+  "strength": 3,
+  "willpower": 2,
+  "lore": 1,
+  "rarity": "Common",
+  "set": "10",
+  "setName": "Whispers in the Well",
+  "num": "142",
+  "en": [
+   "Alert (This character can challenge as if they had Evasive.)"
+  ],
+  "pt": [
+   "Alerta (Este personagem pode desafiar como se tivesse Evasivo.)"
+  ],
+  "flavorEn": "\"Small glimmers may feel safe in the jungle around the Mysterious Ruins, where they can easily go unnoticed.\" —Hana's Herborium",
+  "img": "/cards/cri-kee.avif",
+  "imgSmall": "/cards/cri-kee.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "minnie-defender": {
+  "key": "minnie-defender",
+  "id": "crd_693ec0809a974a8ba6ce2a5b3a29f209",
+  "name": "Minnie Mouse",
+  "version": "Daring Defender",
+  "namePt": "Minnie Mouse",
+  "versionPt": "Defensora Ousada",
+  "inks": [
+   "Amber",
+   "Ruby"
+  ],
+  "cost": 4,
+  "inkwell": true,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Hero"
+  ],
+  "strength": 0,
+  "willpower": 8,
+  "lore": 1,
+  "rarity": "Rare",
+  "set": "8",
+  "setName": "Reign of Jafar",
+  "num": "6",
+  "en": [
+   "Bodyguard (This character may enter play exerted. An opposing character who challenges one of your characters must choose one with Bodyguard if able.)",
+   "TRUE VALOR This character gets +1 {S} for each 1 damage on her."
+  ],
+  "pt": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)",
+   "VALOR VERDADEIRO Este personagem recebe +1 {S} para cada 1 de dano nela."
+  ],
+  "img": "/cards/minnie-defender.avif",
+  "imgSmall": "/cards/minnie-defender.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "beast-wolfsbane": {
+  "key": "beast-wolfsbane",
+  "id": "crd_cd3d8417b8544063ae6a41766d24b130",
+  "name": "Beast",
+  "version": "Wolfsbane",
+  "namePt": "Fera",
+  "versionPt": "Mata-Lobos",
+  "inks": [
+   "Emerald"
+  ],
+  "cost": 5,
+  "inkwell": false,
+  "type": "Character",
+  "classifications": [
+   "Dreamborn",
+   "Hero",
+   "Prince"
+  ],
+  "strength": 4,
+  "willpower": 4,
+  "lore": 2,
+  "rarity": "Legendary",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "70",
+  "en": [
+   "Rush (This character can challenge the turn they're played.)",
+   "ROAR When you play this character, exert all opposing damaged characters."
+  ],
+  "pt": [
+   "Ímpeto (Este personagem pode desafiar no turno em que é jogado.)",
+   "RUGIDO Quando você jogar este personagem, exaura todos os personagens oponentes com dano."
+  ],
+  "flavorEn": "\"I'll take on all of you if I have to!\"",
+  "flavorPt": "\"Eu enfrento todos vocês, se for preciso!\"",
+  "img": "/cards/beast-wolfsbane.avif",
+  "imgSmall": "/cards/beast-wolfsbane.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "fire-cannons": {
+  "key": "fire-cannons",
+  "id": "crd_eb6216aa3f6b4cccaf6216809f915658",
+  "name": "Fire the Cannons!",
+  "namePt": "Fogo nos Canhões!",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 1,
+  "inkwell": false,
+  "type": "Action",
+  "classifications": [],
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "197",
+  "en": [
+   "Deal 2 damage to chosen character."
+  ],
+  "pt": [
+   "Cause 2 de dano a um personagem escolhido."
+  ],
+  "flavorEn": "Captain Hook: \"Double the powder and shorten the fuse!\"\nMr. Smee: \"Shorten the powder and double the fuse!\"",
+  "flavorPt": "Capitão Gancho: \"Dobre a pólvora e encurte o pavio!\"\nSr. Smee: \"Encurte a pólvora e dobre o pavio!\"",
+  "img": "/cards/fire-cannons.avif",
+  "imgSmall": "/cards/fire-cannons.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "dragon-fire": {
+  "key": "dragon-fire",
+  "id": "crd_a6ae2c14b1b849488f1e8c8744401a05",
+  "name": "Dragon Fire",
+  "namePt": "Fogo de Dragão",
+  "inks": [
+   "Ruby"
+  ],
+  "cost": 5,
+  "inkwell": false,
+  "type": "Action",
+  "classifications": [],
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "130",
+  "en": [
+   "Banish chosen character."
+  ],
+  "pt": [
+   "Bana um personagem escolhido."
+  ],
+  "flavorEn": "Rare is the hero who can withstand a dragon's wrath.",
+  "flavorPt": "Raro é o herói que resiste à fúria de um dragão.",
+  "img": "/cards/dragon-fire.avif",
+  "imgSmall": "/cards/dragon-fire.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "be-prepared": {
+  "key": "be-prepared",
+  "id": "crd_a7c6d3aa2de6462f8d205d70a8fcc54f",
+  "name": "Be Prepared",
+  "namePt": "Se Preparem",
+  "inks": [
+   "Ruby"
+  ],
+  "cost": 7,
+  "inkwell": false,
+  "type": "Song",
+  "classifications": [],
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "128",
+  "en": [
+   "(A character with cost 7 or more can {E} to sing this song for free.)",
+   "Banish all characters."
+  ],
+  "pt": [
+   "(Um personagem de custo 7 ou mais pode {E} para cantar esta canção de graça.)",
+   "Bana todos os personagens."
+  ],
+  "flavorEn": "Our teeth and ambitions are bared!",
+  "flavorPt": "Nossos dentes e ambições à mostra!",
+  "img": "/cards/be-prepared.avif",
+  "imgSmall": "/cards/be-prepared.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "friends-other-side": {
+  "key": "friends-other-side",
+  "id": "crd_f9097c53f99d488aa8685b73ea5a9373",
+  "name": "Friends on the Other Side",
+  "namePt": "Amigos do Outro Lado",
+  "inks": [
+   "Amethyst"
+  ],
+  "cost": 3,
+  "inkwell": true,
+  "type": "Song",
+  "classifications": [],
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "64",
+  "en": [
+   "(A character with cost 3 or more can {E} to sing this song for free.)",
+   "Draw 2 cards."
+  ],
+  "pt": [
+   "(Um personagem de custo 3 ou mais pode {E} para cantar esta canção de graça.)",
+   "Compre 2 cartas."
+  ],
+  "flavorEn": "The cards, the cards\nthe cards will tell...",
+  "flavorPt": "As cartas, as cartas\nas cartas vão dizer...",
+  "img": "/cards/friends-other-side.avif",
+  "imgSmall": "/cards/friends-other-side.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "let-it-go": {
+  "key": "let-it-go",
+  "id": "crd_cb6a73f229b646c8bf57adbb4356dbd4",
+  "name": "Let It Go",
+  "namePt": "Livre Estou",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 5,
+  "inkwell": true,
+  "type": "Song",
+  "classifications": [],
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "163",
+  "en": [
+   "(A character with cost 5 or more can {E} to sing this song for free.)",
+   "Put chosen character into their player's inkwell facedown and exerted."
+  ],
+  "pt": [
+   "(Um personagem de custo 5 ou mais pode {E} para cantar esta canção de graça.)",
+   "Coloque um personagem escolhido no tinteiro do jogador dele, virado para baixo e exaurido."
+  ],
+  "flavorEn": "It's time to see what I can do\nTo test the limits and break through",
+  "flavorPt": "É hora de ver o que eu posso fazer\nTestar os limites e romper",
+  "img": "/cards/let-it-go.avif",
+  "imgSmall": "/cards/let-it-go.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "hakuna-matata": {
+  "key": "hakuna-matata",
+  "id": "crd_2894c74113e7436abf095fe35dde6ea8",
+  "name": "Hakuna Matata",
+  "namePt": "Hakuna Matata",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 4,
+  "inkwell": true,
+  "type": "Song",
+  "classifications": [],
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "27",
+  "en": [
+   "(A character with cost 4 or more can {E} to sing this song for free.)",
+   "Remove up to 3 damage from each of your characters."
+  ],
+  "pt": [
+   "(Um personagem de custo 4 ou mais pode {E} para cantar esta canção de graça.)",
+   "Remova até 3 de dano de cada um dos seus personagens."
+  ],
+  "flavorEn": "What a wonderful phrase!",
+  "flavorPt": "Que palavra maravilhosa!",
+  "img": "/cards/hakuna-matata.avif",
+  "imgSmall": "/cards/hakuna-matata.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "grab-your-sword": {
+  "key": "grab-your-sword",
+  "id": "crd_48cd856a0632489c916bc354a3090cb2",
+  "name": "Grab Your Sword",
+  "namePt": "Peguem Suas Espadas",
+  "inks": [
+   "Steel"
+  ],
+  "cost": 5,
+  "inkwell": false,
+  "type": "Song",
+  "classifications": [],
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "198",
+  "en": [
+   "(A character with cost 5 or more can {E} to sing this song for free.)",
+   "Deal 2 damage to each opposing character."
+  ],
+  "pt": [
+   "(Um personagem de custo 5 ou mais pode {E} para cantar esta canção de graça.)",
+   "Cause 2 de dano a cada personagem oponente."
+  ],
+  "flavorEn": "We don't like\nWhat we don't understand\nIn fact, it scares us",
+  "flavorPt": "Não gostamos\ndo que não entendemos\nNa verdade, isso nos assusta",
+  "img": "/cards/grab-your-sword.avif",
+  "imgSmall": "/cards/grab-your-sword.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "circle-of-life": {
+  "key": "circle-of-life",
+  "id": "crd_e573fd1307ec42b6b2dbd9ebb94504f0",
+  "name": "Circle of Life",
+  "namePt": "Ciclo Sem Fim",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 8,
+  "inkwell": true,
+  "type": "Song",
+  "classifications": [],
+  "rarity": "Legendary",
+  "set": "9",
+  "setName": "Fabled",
+  "num": "26",
+  "en": [
+   "Sing Together 8 (Any number of your or your teammates’ characters with total cost 8 or more may {E} to sing this song for free.) Play a character from your discard for free."
+  ],
+  "pt": [
+   "Cantar Juntos 8 (Qualquer número de personagens seus ou dos seus colegas de equipe com custo total 8 ou mais pode {E} para cantar esta canção de graça.) Jogue um personagem do seu descarte de graça."
+  ],
+  "img": "/cards/circle-of-life.avif",
+  "imgSmall": "/cards/circle-of-life.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "dinglehopper": {
+  "key": "dinglehopper",
+  "id": "crd_4ab0c55e07324d30903f51b7bbd41c8d",
+  "name": "Dinglehopper",
+  "namePt": "Garfinho",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 1,
+  "inkwell": true,
+  "type": "Item",
+  "classifications": [],
+  "rarity": "Common",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "32",
+  "en": [
+   "STRAIGHTEN HAIR {E} — Remove up to 1 damage from chosen character."
+  ],
+  "pt": [
+   "ARRUMAR O CABELO {E} — Remova até 1 de dano de um personagem escolhido."
+  ],
+  "flavorEn": "Enjoy the finest of human hairstyles!",
+  "flavorPt": "Aproveite o melhor dos penteados humanos!",
+  "img": "/cards/dinglehopper.avif",
+  "imgSmall": "/cards/dinglehopper.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "coconut-basket": {
+  "key": "coconut-basket",
+  "id": "crd_aa19240342864dd7a428b95c5b6a85b6",
+  "name": "Coconut Basket",
+  "namePt": "Cesto de Cocos",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Item",
+  "classifications": [],
+  "rarity": "Uncommon",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "166",
+  "en": [
+   "CONSIDER THE COCONUT Whenever you play a character, you may remove up to 2 damage from chosen character."
+  ],
+  "pt": [
+   "PENSE NO COCO Sempre que você jogar um personagem, você pode remover até 2 de dano de um personagem escolhido."
+  ],
+  "flavorEn": "The coconut is a versatile gift from the gods, used to make nearly everything—including baskets to carry more coconuts.",
+  "flavorPt": "O coco é um presente versátil dos deuses, usado para fazer quase tudo — inclusive cestos para carregar mais cocos.",
+  "img": "/cards/coconut-basket.avif",
+  "imgSmall": "/cards/coconut-basket.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "magic-mirror": {
+  "key": "magic-mirror",
+  "id": "crd_75b7a6e439114050b3e283955b439058",
+  "name": "Magic Mirror",
+  "namePt": "Espelho Mágico",
+  "inks": [
+   "Amethyst"
+  ],
+  "cost": 2,
+  "inkwell": false,
+  "type": "Item",
+  "classifications": [],
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "66",
+  "en": [
+   "SPEAK! {E}, 4 {I} — Draw a card."
+  ],
+  "pt": [
+   "FALE! {E}, 4 {I} — Compre uma carta."
+  ],
+  "flavorEn": "\"What wouldst thou know, my Queen?\"",
+  "flavorPt": "\"O que desejas saber, minha Rainha?\"",
+  "img": "/cards/magic-mirror.avif",
+  "imgSmall": "/cards/magic-mirror.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "fishbone-quill": {
+  "key": "fishbone-quill",
+  "id": "crd_33db0577186a4483aa85190fd0496d90",
+  "name": "Fishbone Quill",
+  "namePt": "Pena de Espinha de Peixe",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 3,
+  "inkwell": true,
+  "type": "Item",
+  "classifications": [],
+  "rarity": "Rare",
+  "set": "1",
+  "setName": "The First Chapter",
+  "num": "168",
+  "en": [
+   "GO AHEAD AND SIGN {E} — Put any card from your hand into your inkwell facedown."
+  ],
+  "pt": [
+   "VAMOS, ASSINE {E} — Coloque qualquer carta da sua mão no seu tinteiro, virada para baixo."
+  ],
+  "flavorEn": "\"If you want to cross the bridge, my sweet, you've got to pay the toll.\"\n—Ursula",
+  "flavorPt": "\"Se quer atravessar a ponte, meu bem, tem que pagar o pedágio.\"\n—Úrsula",
+  "img": "/cards/fishbone-quill.avif",
+  "imgSmall": "/cards/fishbone-quill.avif",
+  "landscape": false,
+  "reviewed": true
+ },
+ "pride-lands": {
+  "key": "pride-lands",
+  "id": "crd_c73b3306eee042a0a17938812b0a564a",
+  "name": "Pride Lands",
+  "version": "Pride Rock",
+  "namePt": "Terras do Reino",
+  "versionPt": "Pedra do Reino",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 2,
+  "inkwell": false,
+  "type": "Location",
+  "classifications": [],
+  "willpower": 7,
+  "lore": 1,
+  "move": 2,
+  "rarity": "Rare",
+  "set": "3",
+  "setName": "Into the Inklands",
+  "num": "33",
+  "en": [
+   "WE ARE ALL CONNECTED Characters get +2 {W} while here.",
+   "LION HOME If you have a Prince or King character here, you pay 1 {I} less to play characters."
+  ],
+  "pt": [
+   "ESTAMOS TODOS CONECTADOS Personagens recebem +2 {W} enquanto estiverem aqui.",
+   "LAR DOS LEÕES Se você tiver um personagem Príncipe ou Rei aqui, você paga 1 {I} a menos para jogar personagens."
+  ],
+  "img": "/cards/pride-lands.avif",
+  "imgSmall": "/cards/pride-lands.avif",
+  "landscape": true,
+  "reviewed": true
+ },
+ "mcduck-manor": {
+  "key": "mcduck-manor",
+  "id": "crd_c653c06c96ec4b699dde5bcec70e0693",
+  "name": "McDuck Manor",
+  "version": "Scrooge's Mansion",
+  "namePt": "Mansão McPato",
+  "versionPt": "Casa do Tio Patinhas",
+  "inks": [
+   "Sapphire"
+  ],
+  "cost": 4,
+  "inkwell": true,
+  "type": "Location",
+  "classifications": [],
+  "willpower": 9,
+  "lore": 2,
+  "move": 1,
+  "rarity": "Common",
+  "set": "3",
+  "setName": "Into the Inklands",
+  "num": "169",
+  "en": [],
+  "pt": [],
+  "flavorEn": "\"It's only the coolest home in Lorcana!\"\n—Webby Vanderquack",
+  "flavorPt": "\"É só a casa mais legal de Lorcana!\"\n—Patrícia Vanderpato",
+  "img": "/cards/mcduck-manor.avif",
+  "imgSmall": "/cards/mcduck-manor.avif",
+  "landscape": true,
+  "reviewed": true
+ },
+ "rapunzel-tower": {
+  "key": "rapunzel-tower",
+  "id": "crd_f27b7d5ae80b49c4a1a6019138a14ace",
+  "name": "Rapunzel's Tower",
+  "version": "Secluded Prison",
+  "namePt": "Torre da Rapunzel",
+  "versionPt": "Prisão Isolada",
+  "inks": [
+   "Amber"
+  ],
+  "cost": 2,
+  "inkwell": true,
+  "type": "Location",
+  "classifications": [],
+  "willpower": 8,
+  "lore": 0,
+  "move": 1,
+  "rarity": "Uncommon",
+  "set": "5",
+  "setName": "Shimmering Skies",
+  "num": "33",
+  "en": [
+   "SAFE AND SOUND Characters get +3 {W} while here."
+  ],
+  "pt": [
+   "SÃ E SALVA Personagens recebem +3 {W} enquanto estiverem aqui."
+  ],
+  "flavorEn": "\"It's a scary world out there.\"\n–Mother Gothel",
+  "flavorPt": "\"O mundo lá fora é assustador.\"\n—Mamãe Gothel",
+  "img": "/cards/rapunzel-tower.avif",
+  "imgSmall": "/cards/rapunzel-tower.avif",
+  "landscape": true,
+  "reviewed": true
+ }
+}

@@ -1,0 +1,391 @@
+{
+ "stitch-surfer": {
+  "name": "Stitch",
+  "version": "Surfista Despreocupado",
+  "lines": [
+   "OHANA Quando você jogar este personagem, se tiver 2 ou mais outros personagens em jogo, você pode comprar 2 cartas."
+  ],
+  "flavor": "\"Então você é do espaço sideral? Ouvi dizer que o surfe lá é top.\"\n—David"
+ },
+ "stitch-newdog": {
+  "name": "Stitch",
+  "version": "Cachorro Novo",
+  "lines": [],
+  "flavor": "Lilo: \"David! Eu tenho um cachorro novo!\"\nDavid: \"Auwe!... Tem certeza que é um cachorro?\"\nLilo: \"Aham. Ele era um collie antes de ser atropelado.\""
+ },
+ "stitch-rockstar": {
+  "name": "Stitch",
+  "version": "Astro do Rock",
+  "lines": [
+   "Shift 4 {I} (Você pode pagar 4 {I} para jogar esta carta sobre um dos seus personagens chamado Stitch.)",
+   "FÃS ADORADORES Sempre que você jogar um personagem de custo 2 ou menos, você pode exauri-lo para comprar uma carta."
+  ],
+  "flavor": "O melhor de um show na praia é que sempre cabe mais um."
+ },
+ "lilo-wish": {
+  "name": "Lilo",
+  "version": "Fazendo um Pedido",
+  "lines": [],
+  "flavor": "\"Uma estrela cadente... Preciso fazer um pedido!\""
+ },
+ "ariel-singer": {
+  "name": "Ariel",
+  "version": "Cantora Espetacular",
+  "lines": [
+   "Cantor 5 (Este personagem conta como custo 5 para cantar canções.)",
+   "ESTREIA MUSICAL Quando você jogar este personagem, olhe as 4 cartas do topo do seu deck. Você pode revelar uma carta de canção e colocá-la na sua mão. Coloque o resto no fundo do seu deck, em qualquer ordem."
+  ]
+ },
+ "mickey-friend": {
+  "name": "Mickey Mouse",
+  "version": "Amigo Verdadeiro",
+  "lines": [],
+  "flavor": "Enquanto ele estiver por perto, quem chega ao Grande Iluminário sempre será bem recebido."
+ },
+ "mickey-tailor": {
+  "name": "Mickey Mouse",
+  "version": "Valente Alfaiate",
+  "lines": [
+   "Evasivo (Só personagens com Evasivo podem desafiar este personagem.)"
+  ],
+  "flavor": "Quando a derrota se aproxima e a vitória está por um fio, um herói corre ao resgate, costurando tudo com pura determinação."
+ },
+ "goofy-musketeer": {
+  "name": "Pateta",
+  "version": "Mosqueteiro",
+  "lines": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)",
+   "E DOIS PRO CHÁ! Quando você jogar este personagem, você pode remover até 2 de dano de cada um dos seus personagens Mosqueteiro."
+  ],
+  "flavor": "\"En garde... quer dizer, gawrsh!\""
+ },
+ "iago": {
+  "name": "Iago",
+  "version": "Papagaio Linguarudo",
+  "lines": [
+   "TÁ COM ALGUM PROBLEMA? {E} — O personagem escolhido ganha Imprudente durante o próximo turno dele. (Ele não pode sair em missão e deve desafiar, se possível.)"
+  ]
+ },
+ "pumbaa": {
+  "name": "Pumba",
+  "version": "Javali Amigável",
+  "lines": [],
+  "flavor": "\"Você tem que deixar o seu passado pra trás.\""
+ },
+ "robin-hood": {
+  "name": "Robin Hood",
+  "version": "Fora da Lei Querido",
+  "lines": [],
+  "flavor": "\"Você chama isso de emboscada? Tsc, tsc. Mal dá pra chamar de tocaia.\""
+ },
+ "gaston": {
+  "name": "Gaston",
+  "version": "Caçador Arrogante",
+  "lines": [
+   "Imprudente (Este personagem não pode sair em missão e deve desafiar a cada turno, se possível.)"
+  ],
+  "flavor": "Não é arrogância quando você realmente é o melhor."
+ },
+ "maleficent-dragon": {
+  "name": "Malévola",
+  "version": "Dragão Monstruoso",
+  "lines": [
+   "FOGO DE DRAGÃO Quando você jogar este personagem, você pode banir um personagem escolhido."
+  ],
+  "flavor": "A nona Regra da Vilania: quando tudo mais falhar, vire um dragão."
+ },
+ "elsa-winter": {
+  "name": "Elsa",
+  "version": "Espírito do Inverno",
+  "lines": [
+   "Shift 6 {I} (Você pode pagar 6 {I} para jogar esta carta sobre um dos seus personagens chamado Elsa.)",
+   "CONGELAMENTO PROFUNDO Quando você jogar este personagem, exaura até 2 personagens escolhidos. Eles não podem se preparar no início do próximo turno deles."
+  ],
+  "flavor": "O gelo é mais forte do que você imagina."
+ },
+ "genie-job": {
+  "name": "Gênio",
+  "version": "Em Serviço",
+  "lines": [
+   "Evasivo (Só personagens com Evasivo podem desafiar este personagem.)",
+   "SUMIR Quando você jogar este personagem, você pode devolver um personagem escolhido para a mão do jogador dele."
+  ],
+  "flavor": "\"Seus amigos conseguem dizer 'Abracadabra' e fazer o otário sumir?\""
+ },
+ "mother-gothel": {
+  "name": "Mamãe Gothel",
+  "version": "Manipuladora Egoísta",
+  "lines": [
+   "SEM DRAMA, FIQUE COM A MAMÃE Enquanto este personagem estiver exaurido, personagens oponentes não podem sair em missão."
+  ],
+  "flavor": "\"Ótimo. Agora eu sou a vilã.\""
+ },
+ "aurora-guardian": {
+  "name": "Aurora",
+  "version": "Guardiã dos Sonhos",
+  "lines": [
+   "Shift 3 {I} (Você pode pagar 3 {I} para jogar esta carta sobre um dos seus personagens chamado Aurora.)",
+   "ABRAÇO PROTETOR Seus outros personagens ganham Proteção. (Oponentes não podem escolhê-los, exceto para desafiar.)"
+  ],
+  "flavor": "Enquanto a princesa dormia, seu poder despertou."
+ },
+ "aurora-regal": {
+  "name": "Aurora",
+  "version": "Princesa Real",
+  "lines": [],
+  "flavor": "\"Dizem que, se você sonha a mesma coisa mais de uma vez, ela com certeza se realiza!\""
+ },
+ "hades-schemer": {
+  "name": "Hades",
+  "version": "Conspirador Infernal",
+  "lines": [
+   "TEM ALGUM LADO RUIM NISSO? Quando você jogar este personagem, você pode colocar um personagem oponente escolhido no tinteiro do jogador dele, virado para baixo."
+  ],
+  "flavor": "\"Ele tem que ter um ponto fraco, porque todo mundo tem um ponto fraco.\""
+ },
+ "hercules": {
+  "name": "Hércules",
+  "version": "Herói Verdadeiro",
+  "lines": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)"
+  ],
+  "flavor": "\"Tem que admitir, isso foi bem heroico.\""
+ },
+ "simba-heir": {
+  "name": "Simba",
+  "version": "Herdeiro Legítimo",
+  "lines": [
+   "EU SEI O QUE TENHO QUE FAZER Durante o seu turno, sempre que este personagem banir outro personagem em um desafio, você ganha 1 de lore."
+  ],
+  "flavor": "\"Não posso mais me esconder. É hora de aceitar o meu destino.\""
+ },
+ "simba-cub": {
+  "name": "Simba",
+  "version": "Filhote Protetor",
+  "lines": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)"
+  ],
+  "flavor": "Coragem vem em todos os tamanhos."
+ },
+ "moana": {
+  "name": "Moana",
+  "version": "de Motunui",
+  "lines": [
+   "NÓS PODEMOS CONSERTAR Sempre que este personagem sair em missão, você pode preparar seus outros personagens Princesa. Eles não podem sair em missão pelo resto deste turno."
+  ],
+  "flavor": "\"Eu sou Moana de Motunui. Você vai subir no meu barco, atravessar o mar e devolver o coração de Te Fiti.\""
+ },
+ "rapunzel-healing": {
+  "name": "Rapunzel",
+  "version": "Dom da Cura",
+  "lines": [
+   "BRILHO E LUZ Quando você jogar este personagem, remova até 3 de dano de um dos seus personagens. Compre uma carta para cada 1 de dano removido assim."
+  ]
+ },
+ "tinker-bell": {
+  "name": "Sininho",
+  "version": "Aliada de Peter Pan",
+  "lines": [
+   "Evasivo (Só personagens com Evasivo podem desafiar este personagem.)",
+   "LEAL E DEDICADA Seus personagens chamados Peter Pan ganham Desafiante +1. (Recebem +1 {S} ao desafiar.)"
+  ]
+ },
+ "aladdin-ali": {
+  "name": "Aladdin",
+  "version": "Príncipe Ali",
+  "lines": [
+   "Proteção (Oponentes não podem escolher este personagem, exceto para desafiar.)"
+  ],
+  "flavor": "Fabulosamente rico. Praticamente intocável. Genuinamente falso."
+ },
+ "peter-pan-rush": {
+  "name": "Peter Pan",
+  "version": "Lutador Destemido",
+  "lines": [
+   "Ímpeto (Este personagem pode desafiar no turno em que é jogado.)"
+  ],
+  "flavor": "\"Ninguém chama Pan de covarde e vive! Eu luto com você de homem pra homem, com uma mão nas costas.\""
+ },
+ "captain-hook": {
+  "name": "Capitão Gancho",
+  "version": "Duelista Implacável",
+  "lines": [
+   "Desafiante +2 (Ao desafiar, este personagem recebe +2 {S}.)"
+  ],
+  "flavor": "Ele adora fazer piada da desgraça do inimigo."
+ },
+ "eeyore": {
+  "name": "Bisonho",
+  "version": "Burrinho Estofado",
+  "lines": [
+   "Resistência +1 (O dano causado a este personagem é reduzido em 1.)"
+  ],
+  "flavor": "\"Não sou grande coisa como barreira, mas acho que sirvo.\""
+ },
+ "heihei": {
+  "name": "HeiHei",
+  "version": "Lanchinho de Bordo",
+  "lines": [
+   "Apoio (Sempre que este personagem sair em missão, você pode somar a {S} dele à {S} de outro personagem escolhido neste turno.)"
+  ],
+  "flavor": "\"Às vezes, nossa força está abaixo da superfície. Bem abaixo, em alguns casos...\"\n—Moana"
+ },
+ "cinderella": {
+  "name": "Cinderela",
+  "version": "Gentil e Bondosa",
+  "lines": [
+   "Cantor 5 (Este personagem conta como custo 5 para cantar canções.)",
+   "UM SONHO MARAVILHOSO {E} — Remova até 3 de dano de um personagem Princesa escolhido."
+  ]
+ },
+ "kanga": {
+  "name": "Kanga",
+  "version": "Coletora Tranquila",
+  "lines": [
+   "Impulso 2 {I} (Uma vez durante o seu turno, você pode pagar 2 {I} para colocar a carta do topo do seu deck virada para baixo sob este personagem.)",
+   "AJUDA EXTRA Enquanto houver uma carta sob este personagem, ela recebe +1 {L}."
+  ]
+ },
+ "rajah": {
+  "name": "Rajah",
+  "version": "Tigre Fantasma",
+  "lines": [
+   "Desvanecer (Quando um oponente escolher este personagem para uma ação, bana-o.)"
+  ],
+  "flavor": "Ele pode ser espectral, mas o perigo é bem real."
+ },
+ "cri-kee": {
+  "name": "Cri-Kee",
+  "version": "Amuleto da Sorte",
+  "lines": [
+   "Alerta (Este personagem pode desafiar como se tivesse Evasivo.)"
+  ]
+ },
+ "minnie-defender": {
+  "name": "Minnie Mouse",
+  "version": "Defensora Ousada",
+  "lines": [
+   "Guarda-costas (Este personagem pode entrar em jogo exaurido. Um personagem oponente que desafiar um dos seus personagens deve escolher um com Guarda-costas, se possível.)",
+   "VALOR VERDADEIRO Este personagem recebe +1 {S} para cada 1 de dano nela."
+  ]
+ },
+ "beast-wolfsbane": {
+  "name": "Fera",
+  "version": "Mata-Lobos",
+  "lines": [
+   "Ímpeto (Este personagem pode desafiar no turno em que é jogado.)",
+   "RUGIDO Quando você jogar este personagem, exaura todos os personagens oponentes com dano."
+  ],
+  "flavor": "\"Eu enfrento todos vocês, se for preciso!\""
+ },
+ "fire-cannons": {
+  "name": "Fogo nos Canhões!",
+  "lines": [
+   "Cause 2 de dano a um personagem escolhido."
+  ],
+  "flavor": "Capitão Gancho: \"Dobre a pólvora e encurte o pavio!\"\nSr. Smee: \"Encurte a pólvora e dobre o pavio!\""
+ },
+ "dragon-fire": {
+  "name": "Fogo de Dragão",
+  "lines": [
+   "Bana um personagem escolhido."
+  ],
+  "flavor": "Raro é o herói que resiste à fúria de um dragão."
+ },
+ "be-prepared": {
+  "name": "Se Preparem",
+  "lines": [
+   "(Um personagem de custo 7 ou mais pode {E} para cantar esta canção de graça.)",
+   "Bana todos os personagens."
+  ],
+  "flavor": "Nossos dentes e ambições à mostra!"
+ },
+ "friends-other-side": {
+  "name": "Amigos do Outro Lado",
+  "lines": [
+   "(Um personagem de custo 3 ou mais pode {E} para cantar esta canção de graça.)",
+   "Compre 2 cartas."
+  ],
+  "flavor": "As cartas, as cartas\nas cartas vão dizer..."
+ },
+ "let-it-go": {
+  "name": "Livre Estou",
+  "lines": [
+   "(Um personagem de custo 5 ou mais pode {E} para cantar esta canção de graça.)",
+   "Coloque um personagem escolhido no tinteiro do jogador dele, virado para baixo e exaurido."
+  ],
+  "flavor": "É hora de ver o que eu posso fazer\nTestar os limites e romper"
+ },
+ "hakuna-matata": {
+  "name": "Hakuna Matata",
+  "lines": [
+   "(Um personagem de custo 4 ou mais pode {E} para cantar esta canção de graça.)",
+   "Remova até 3 de dano de cada um dos seus personagens."
+  ],
+  "flavor": "Que palavra maravilhosa!"
+ },
+ "grab-your-sword": {
+  "name": "Peguem Suas Espadas",
+  "lines": [
+   "(Um personagem de custo 5 ou mais pode {E} para cantar esta canção de graça.)",
+   "Cause 2 de dano a cada personagem oponente."
+  ],
+  "flavor": "Não gostamos\ndo que não entendemos\nNa verdade, isso nos assusta"
+ },
+ "circle-of-life": {
+  "name": "Ciclo Sem Fim",
+  "lines": [
+   "Cantar Juntos 8 (Qualquer número de personagens seus ou dos seus colegas de equipe com custo total 8 ou mais pode {E} para cantar esta canção de graça.) Jogue um personagem do seu descarte de graça."
+  ]
+ },
+ "dinglehopper": {
+  "name": "Garfinho",
+  "lines": [
+   "ARRUMAR O CABELO {E} — Remova até 1 de dano de um personagem escolhido."
+  ],
+  "flavor": "Aproveite o melhor dos penteados humanos!"
+ },
+ "coconut-basket": {
+  "name": "Cesto de Cocos",
+  "lines": [
+   "PENSE NO COCO Sempre que você jogar um personagem, você pode remover até 2 de dano de um personagem escolhido."
+  ],
+  "flavor": "O coco é um presente versátil dos deuses, usado para fazer quase tudo — inclusive cestos para carregar mais cocos."
+ },
+ "magic-mirror": {
+  "name": "Espelho Mágico",
+  "lines": [
+   "FALE! {E}, 4 {I} — Compre uma carta."
+  ],
+  "flavor": "\"O que desejas saber, minha Rainha?\""
+ },
+ "fishbone-quill": {
+  "name": "Pena de Espinha de Peixe",
+  "lines": [
+   "VAMOS, ASSINE {E} — Coloque qualquer carta da sua mão no seu tinteiro, virada para baixo."
+  ],
+  "flavor": "\"Se quer atravessar a ponte, meu bem, tem que pagar o pedágio.\"\n—Úrsula"
+ },
+ "pride-lands": {
+  "name": "Terras do Reino",
+  "version": "Pedra do Reino",
+  "lines": [
+   "ESTAMOS TODOS CONECTADOS Personagens recebem +2 {W} enquanto estiverem aqui.",
+   "LAR DOS LEÕES Se você tiver um personagem Príncipe ou Rei aqui, você paga 1 {I} a menos para jogar personagens."
+  ]
+ },
+ "mcduck-manor": {
+  "name": "Mansão McPato",
+  "version": "Casa do Tio Patinhas",
+  "lines": [],
+  "flavor": "\"É só a casa mais legal de Lorcana!\"\n—Patrícia Vanderpato"
+ },
+ "rapunzel-tower": {
+  "name": "Torre da Rapunzel",
+  "version": "Prisão Isolada",
+  "lines": [
+   "SÃ E SALVA Personagens recebem +3 {W} enquanto estiverem aqui."
+  ],
+  "flavor": "\"O mundo lá fora é assustador.\"\n—Mamãe Gothel"
+ }
+}
