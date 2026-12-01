@@ -44,7 +44,7 @@ export default function Keywords() {
           />
         </div>
 
-        <motion.div layout className="mt-8 grid gap-5 md:grid-cols-2">
+        <motion.div layout className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
           <AnimatePresence>
             {list.map((k) => (
               <motion.article
@@ -53,18 +53,18 @@ export default function Keywords() {
                 initial={{ opacity: 0, scale: 0.96 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.96 }}
-                className="panel group flex gap-5 p-5"
+                className="panel group flex min-w-0 gap-3 p-4 sm:gap-5 sm:p-5"
               >
-                <div className="w-28 shrink-0 sm:w-36">
+                <div className="w-[5.5rem] shrink-0 min-[420px]:w-28 sm:w-36">
                   <HoloCard card={fc(k.card)} className={fc(k.card).landscape ? 'mt-8' : ''} />
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="text-2xl">{k.emoji}</span>
-                    <h2 className="font-display text-2xl font-bold text-gold-100">{k.pt}</h2>
+                    <h2 className="font-display text-xl font-bold leading-tight text-gold-100 [overflow-wrap:anywhere] sm:text-2xl">{k.pt}</h2>
                   </div>
                   <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/40">{k.en}</p>
-                  <p className="mt-2 text-lg font-bold leading-snug text-white">
+                  <p className="mt-2 text-base font-bold leading-snug text-white sm:text-lg">
                     <Icons text={k.short} />
                   </p>
                   <p className="mt-2 rounded-xl bg-night-950/50 p-3 text-sm italic text-white/65">

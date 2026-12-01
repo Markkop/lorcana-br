@@ -20,6 +20,7 @@ export function HoloCard({
   dim = false,
   badge,
   eager = false,
+  foil,
 }: {
   card: Card
   className?: string
@@ -30,6 +31,7 @@ export function HoloCard({
   dim?: boolean
   badge?: ReactNode
   eager?: boolean
+  foil?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const modal = useCardModal()
@@ -75,7 +77,7 @@ export function HoloCard({
           tabIndex={click ? 0 : undefined}
           onKeyDown={(e) => click && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click())}
           aria-label={`${card.name}${card.version ? ' — ' + card.version : ''}`}
-          className={`card-holo ${FOIL.has(card.rarity) ? 'foil' : ''} h-full w-full ${click ? 'cursor-pointer' : ''} shadow-[0_12px_30px_-8px_rgba(0,0,0,.8)] transition-[transform,filter] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-gold-300 ${dim ? 'grayscale brightness-50' : ''}`}
+          className={`card-holo ${(foil ?? FOIL.has(card.rarity)) ? 'foil' : ''} h-full w-full ${click ? 'cursor-pointer' : ''} shadow-[0_12px_30px_-8px_rgba(0,0,0,.8)] transition-[transform,filter] duration-200 outline-none focus-visible:ring-2 focus-visible:ring-gold-300 ${dim ? 'grayscale brightness-50' : ''}`}
           style={{
             transform: 'rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg))',
             containerType: 'inline-size',
@@ -195,7 +197,7 @@ function CardModal({ card, onClose }: { card: Card; onClose: () => void }) {
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-night-950/80 p-3 backdrop-blur-md sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-night-950/80 p-3 backdrop-blur-md sm:items-center sm:p-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}

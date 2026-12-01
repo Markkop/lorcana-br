@@ -651,15 +651,15 @@ export function TurnStage() {
         ))}
       </div>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-[1fr_auto]">
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_auto]">
         <Zone label="Seu campo" className="min-h-[190px]">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {['mickey-friend', 'moana'].map((k) => (
-              <div key={k} className="w-20 sm:w-24">
+              <div key={k} className="w-16 min-[420px]:w-20 sm:w-24">
                 <HoloCard card={fc(k)} exerted={exerted} onClick={null} />
               </div>
             ))}
-            <div className="relative w-36 sm:w-40">
+            <div className="relative w-28 min-[420px]:w-36 sm:w-40">
               <HoloCard card={fc('mcduck-manor')} onClick={null} />
               <AnimatePresence>
                 {p === 1 && (

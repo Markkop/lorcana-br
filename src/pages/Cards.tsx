@@ -95,14 +95,14 @@ export default function Cards() {
     <div>
       <PageHeader kicker="Biblioteca" title="Cartas + tradutor" sub="Todas as cartas de Disney Lorcana. Toque em uma para ver a tradução sobre a carta." />
       <div className="mx-auto max-w-7xl px-4">
-        <div className="panel sticky top-[72px] z-30 space-y-3 p-3 sm:p-4">
+        <div className="panel z-30 space-y-3 p-3 sm:sticky sm:top-[72px] sm:p-4">
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-0 flex-1">
               <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-white/40">⌕</span>
               <input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Busque por nome, texto, tipo… (inglês ou português)"
+                placeholder="Buscar cartas…"
                 className="w-full rounded-full border border-white/15 bg-night-950/70 py-2.5 pl-9 pr-4 outline-none focus:border-gold-300/60"
               />
             </div>
@@ -110,7 +110,8 @@ export default function Cards() {
               onClick={() => setTr(!tr)}
               className={`flex items-center gap-2 rounded-full border px-4 py-2.5 text-sm font-bold transition ${tr ? 'border-gold-300 bg-gold-300 text-night-950' : 'border-gold-300/40 text-gold-100'}`}
             >
-              {tr ? 'Traduções ligadas' : 'Traduzir todas'}
+              <span className="hidden sm:inline">{tr ? 'Traduções ligadas' : 'Traduzir todas'}</span>
+              <span className="sm:hidden">{tr ? 'PT ✓' : 'Traduzir'}</span>
             </button>
           </div>
           <div className="scrollbar-thin flex items-center gap-2 overflow-x-auto pb-1">

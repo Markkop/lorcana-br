@@ -37,7 +37,7 @@ export default function Learn() {
   const S = slide.Stage
 
   return (
-    <div className="relative flex min-h-screen flex-col">
+    <div className="relative flex min-h-dvh flex-col">
       <div className="starfield" />
       {/* Barra superior */}
       <header className="sticky top-0 z-40 border-b border-gold-400/15 bg-night-900/80 backdrop-blur-xl">
@@ -68,7 +68,7 @@ export default function Learn() {
       </header>
 
       {/* Conteúdo */}
-      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-28 pt-6 sm:pt-10">
+      <main className="relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-4 sm:pb-28 sm:pt-10">
         <AnimatePresence mode="wait">
           <motion.div
             key={slide.id}
@@ -76,21 +76,21 @@ export default function Learn() {
             animate={{ opacity: 1, x: 0 }}
             exit={{ opacity: 0, x: -30 }}
             transition={{ duration: 0.28, ease: 'easeOut' }}
-            className={`grid flex-1 items-start gap-8 ${slide.wide ? '' : 'lg:grid-cols-[minmax(0,380px)_1fr]'}`}
+            className={`grid flex-1 items-start gap-5 sm:gap-8 ${slide.wide ? '' : 'lg:grid-cols-[minmax(0,380px)_1fr]'}`}
           >
             <section className={slide.wide ? 'mx-auto max-w-3xl text-center' : 'lg:sticky lg:top-24'}>
               <div className={`flex items-center gap-3 ${slide.wide ? 'justify-center' : ''}`}>
-                <span className="text-4xl">{slide.emoji}</span>
+                <span className="text-3xl sm:text-4xl">{slide.emoji}</span>
                 <span className="chip">{slide.chapter}</span>
               </div>
-              <h1 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-5xl">
+              <h1 className="mt-2 font-display text-[1.7rem] font-bold leading-tight sm:mt-3 sm:text-5xl">
                 <span className="text-gold-gradient">{slide.title}</span>
               </h1>
-              <p className="mt-3 text-lg leading-relaxed text-white/80">
+              <p className="mt-2 text-base leading-relaxed text-white/80 sm:mt-3 sm:text-lg">
                 <Icons text={slide.lead} />
               </p>
               {slide.points && (
-                <ul className={`mt-5 space-y-2.5 ${slide.wide ? 'mx-auto inline-block text-left' : ''}`}>
+                <ul className={`mt-3 space-y-1.5 text-[15px] sm:mt-5 sm:space-y-2.5 sm:text-base ${slide.wide ? 'mx-auto inline-block text-left' : ''}`}>
                   {slide.points.map((p, i) => (
                     <motion.li
                       key={i}
@@ -108,7 +108,7 @@ export default function Learn() {
                 </ul>
               )}
               {slide.try && (
-                <p className="mt-6 inline-flex items-center gap-2 rounded-xl border border-gold-300/30 bg-gold-300/10 px-3 py-2 text-sm font-bold text-gold-100">
+                <p className="mt-4 inline-flex items-center gap-2 rounded-xl sm:mt-6 border border-gold-300/30 bg-gold-300/10 px-3 py-2 text-sm font-bold text-gold-100">
                   👉 {slide.try}
                 </p>
               )}
@@ -121,11 +121,14 @@ export default function Learn() {
       </main>
 
       {/* Navegação inferior */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-400/15 bg-night-900/85 backdrop-blur-xl">
-        <div className="mx-auto flex h-20 max-w-7xl items-center justify-between gap-3 px-4">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gold-400/15 bg-night-900/85 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20">
           <button className="btn-ghost" onClick={() => go(idx - 1)} disabled={idx === 0}>
             <Arrow dir="left" /> <span className="hidden sm:inline">Anterior</span>
           </button>
+          <span className="font-display text-sm font-bold text-white/50 md:hidden">
+            {idx + 1} / {SLIDES.length}
+          </span>
           <div className="hidden min-w-0 flex-1 justify-center gap-2 md:flex">
             {chapters.map((c) => {
               const first = SLIDES.findIndex((s) => s.chapter === c)

@@ -43,8 +43,8 @@ export default function Rules() {
   return (
     <div>
       <PageHeader kicker="Referência" title="Regras completas" sub="Tudo o que você precisa para jogar, em blocos curtos e visuais." />
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 lg:grid-cols-[220px_1fr]">
-        <aside className="lg:sticky lg:top-24 lg:self-start">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 lg:grid-cols-[220px_1fr]">
+        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
           <nav className="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
             {TOC.map(([id, t], i) => (
               <a
@@ -373,16 +373,16 @@ function InkDots() {
 function PlayMat() {
   const zone = 'rounded-2xl border border-dashed p-3 text-center'
   return (
-    <div className="panel grid gap-3 p-4 sm:grid-cols-[1fr_120px] sm:p-6">
+    <div className="panel grid grid-cols-1 gap-3 p-3 sm:grid-cols-[1fr_120px] sm:p-6">
       <div className={`${zone} border-sapphire/40 bg-sapphire/5`}>
         <p className="text-xs font-bold uppercase tracking-widest text-sky-200/80">Área de jogo</p>
-        <div className="mx-auto mt-3 flex max-w-md justify-center gap-3">
+        <div className="mx-auto mt-3 flex max-w-md flex-wrap justify-center gap-2 sm:gap-3">
           {['mickey-friend', 'aurora-regal', 'dinglehopper'].map((k) => (
-            <div key={k} className="w-16 sm:w-20">
+            <div key={k} className="w-[3.4rem] min-[420px]:w-16 sm:w-20">
               <HoloCard card={fc(k)} />
             </div>
           ))}
-          <div className="w-28 self-center sm:w-32">
+          <div className="w-20 self-center min-[420px]:w-28 sm:w-32">
             <HoloCard card={fc('mcduck-manor')} />
           </div>
         </div>

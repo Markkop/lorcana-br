@@ -36,6 +36,8 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
@@ -51,6 +53,16 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* Evita zoom automático do iOS ao focar campos */
+@media (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(16px, 1em) !important;
+  }
 }
 
 /* Estrelinhas de fundo */
@@ -193,6 +205,25 @@ body {
   mix-blend-mode: color-dodge;
   opacity: var(--go, 0);
   transition: opacity 0.3s;
+}
+
+/* Foil sempre animado (cartas foil de produtos, também no celular) */
+.foil-live .card-holo.foil::before {
+  opacity: 0.85;
+  animation: foil-sweep 3.6s linear infinite;
+}
+@keyframes foil-sweep {
+  from {
+    background-position: 0% 0%;
+  }
+  to {
+    background-position: 100% 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .foil-live .card-holo.foil::before {
+    animation: none;
+  }
 }
 
 .ink-underline {
