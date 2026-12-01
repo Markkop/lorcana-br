@@ -13,6 +13,7 @@ import {
 import { Link } from 'react-router-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
+import { DamageDice } from '../components/DamageDice'
 import { Icons } from '../components/RichText'
 import { GameIcon } from '../components/Icons'
 import { CardBack } from '../components/CardBack'
@@ -36,6 +37,7 @@ import {
   type Owner,
 } from './engine'
 import { CHAPTERS, expectOps, STEPS, type Expect } from './script'
+import { ChallengeShowcase, type ChallengePayload } from './ChallengeShowcase'
 
 /* ------------------------------------------------------------------ */
 /* Estado: reconstrução determinística                                 */
@@ -150,6 +152,7 @@ export default function Tutorial() {
   const [autoArc, setAutoArc] = useState<AutoArc | null>(null)
   const [sparks, setSparks] = useState<LoreSpark[]>([])
   const [turnBanner, setTurnBanner] = useState<TurnBanner | null>(null)
+  const [challengeView, setChallengeView] = useState<{ payload: ChallengePayload; done: () => void } | null>(null)
   const [sheet, setSheet] = useState<string | null>(null)
   const [tg, setTg] = useState<Targeting | null>(null)
   const [tgCursor, setTgCursor] = useState<{ x: number; y: number } | null>(null)
@@ -160,6 +163,7 @@ export default function Tutorial() {
   const [won, setWon] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<DragState | null>(null)
+  const challengeResolveRef = useRef<(() => void) | null>(null)
   const token = useRef(0)
   const sRef = useRef(s)
   sRef.current = s
@@ -476,7 +480,7 @@ export default function Tutorial() {
 
           if (!skip && from && to) {
             setAutoArc({ id, from, to, danger: true, label: 'Desafiar' })
-            await sleep(280)
+            await sleep(300)
             if (token.current !== my) {
               setAutoArc(null)
               return false
@@ -484,28 +488,30 @@ export default function Tutorial() {
             setAutoArc(null)
           }
 
-          const dx = from && to ? clamp((to.x - from.x) * 0.68, -220, 220) : 0
-          const dy = from && to ? clamp((to.y - from.y) * 0.68, -190, 190) : (before.cards[o.a].owner === 'me' ? -46 : 46)
-          const lungeFx: Fx = { id, kind: 'lunge', uid: o.a, dx, dy }
-          setFx((f) => [...f, lungeFx])
-          setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 520)
+          await new Promise<void>((resolve) => {
+            let settled = false
+            const finish = () => {
+              if (settled) return
+              settled = true
+              if (challengeResolveRef.current === finish) challengeResolveRef.current = null
+              setChallengeView(null)
+              resolve()
+            }
+            challengeResolveRef.current = finish
+            setChallengeView({
+              payload: { before, after, aUid: o.a, bUid: o.b },
+              done: finish,
+            })
+          })
 
-          await sleep(165)
           if (token.current !== my) return false
-
-          const dmgs: Fx[] = []
-          dmgs.push({ id: id + 0.1, kind: 'dmg', uid: o.b, n: after.cards[o.b].dmg - before.cards[o.b].dmg })
-          const back = after.cards[o.a].dmg - before.cards[o.a].dmg
-          if (back) dmgs.push({ id: id + 0.2, kind: 'dmg', uid: o.a, n: back })
 
           commit(after)
           if (to) spawnBurst(to.x, to.y, true)
           setShake(o.b)
-          setTimeout(() => setShake((cur) => (cur === o.b ? null : cur)), 420)
-          setFx((f) => [...f, ...dmgs])
-          setTimeout(() => setFx((f) => f.filter((x) => !dmgs.includes(x))), 1150)
+          setTimeout(() => setShake((cur) => (cur === o.b ? null : cur)), 380)
 
-          await sleep(580)
+          await sleep(400)
           continue
         }
 
@@ -683,6 +689,9 @@ export default function Tutorial() {
   /** Pular para um passo (sem animação) */
   const jump = (i: number) => {
     token.current++
+    challengeResolveRef.current?.()
+    challengeResolveRef.current = null
+    setChallengeView(null)
     setBusy(false)
     setWon(false)
     setSheet(null)
@@ -723,7 +732,7 @@ export default function Tutorial() {
   /* Atalho de teclado: Enter/Seta avança passos informativos; Esc cancela alvo */
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
-      if (sheet || won) return
+      if (sheet || challengeView || won) return
       if (ev.key === 'Escape' && tg) {
         setTg(null)
         setTgCursor(null)
@@ -737,7 +746,7 @@ export default function Tutorial() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, won, tg, busy, e, enter, idx])
+  }, [sheet, challengeView, won, tg, busy, e, enter, idx])
 
   /* Cursor vivo para o arco da canção depois de soltar sobre o cantor */
   useEffect(() => {
@@ -1128,6 +1137,7 @@ export default function Tutorial() {
       data-expect={JSON.stringify(e ?? null)}
       data-dragging={isDragging ? 1 : 0}
       data-flights={flights.length}
+      data-challenge={challengeView ? 1 : 0}
       className="fixed inset-0 flex select-none flex-col overflow-hidden bg-night text-fg"
     >
       <TopBar idx={idx} jump={jump} />
@@ -1142,7 +1152,7 @@ export default function Tutorial() {
           idx={idx}
           hlIds={hlIds}
           busy={busy}
-          hidden={!!sheet || won || isDragging}
+          hidden={!!sheet || !!challengeView || won || isDragging}
           next={() => enter(idx + 1)}
           back={() => idx > 0 && jump(idx - 1)}
           doForMe={doForMe}
@@ -1190,6 +1200,9 @@ export default function Tutorial() {
         </AnimatePresence>
       </div>
 
+      <AnimatePresence>
+        {challengeView && <ChallengeShowcase payload={challengeView.payload} onDone={challengeView.done} />}
+      </AnimatePresence>
       <AnimatePresence>
         {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} expected={e} />}
       </AnimatePresence>
@@ -2344,12 +2357,9 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
       )}
 
       {inst.dmg > 0 && (
-        <span
-          className="token-damage absolute -right-2 -top-2 z-30 grid h-6 w-6 place-items-center rounded-full text-[0.75rem] font-extrabold leading-none tabular-nums sm:h-7 sm:w-7 sm:text-[0.82rem]"
-          aria-label={`${inst.dmg} de dano`}
-        >
-          -{inst.dmg}
-        </span>
+        <div className="pointer-events-none absolute -right-2.5 -top-2.5 z-30">
+          <DamageDice value={inst.dmg} size="sm" />
+        </div>
       )}
 
       {inst.drying && (
@@ -2378,11 +2388,9 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
             animate={{ y: -38, opacity: 1, scale: 1.05 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.72, ease: [0.2, 0.7, 0.3, 1] }}
-            className={`token-3d pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-bold ${
-              p.kind === 'lore' ? 'bg-gold text-night' : 'token-damage'
-            }`}
+            className="token-3d pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-2.5 py-0.5 text-sm font-bold text-night"
           >
-            {p.kind === 'lore' ? `+${p.n} lore` : `-${p.n}`}
+            +{p.n} lore
           </motion.span>
         ))}
       </AnimatePresence>
@@ -2608,7 +2616,7 @@ function CardSheet({
             </div>
 
             {(kws.length > 0 || i.drying || i.dmg > 0) && (
-              <div className="mt-2 flex flex-wrap gap-1.5 text-[0.76rem]">
+              <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[0.76rem]">
                 {kws.map((k) => (
                   <span key={k} className="rounded border border-gilt/60 bg-night-2 px-1.5 py-0.5 font-semibold text-gold-2">
                     {k}
@@ -2618,8 +2626,9 @@ function CardSheet({
                   <span className="rounded border border-line bg-night-2 px-1.5 py-0.5 text-fg-2">Secando</span>
                 )}
                 {i.dmg > 0 && (
-                  <span className="rounded border border-danger/50 bg-danger/15 px-1.5 py-0.5 font-semibold text-danger">
-                    {i.dmg} dano
+                  <span className="inline-flex items-center gap-1 rounded border border-danger/50 bg-danger/15 py-0.5 pl-1 pr-2 font-semibold text-danger">
+                    <DamageDice value={i.dmg} size="sm" animateRoll={false} className="-my-1.5 scale-[0.78]" />
+                    <span>{i.dmg} dano</span>
                   </span>
                 )}
               </div>

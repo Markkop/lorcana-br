@@ -105,19 +105,23 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
 - Mesa da partida guiada (`/aprender`): tapete de neoprene azul-marinho com
   costura dourada e emblema hexagonal gravado, inclinado em perspectiva 3D
   sobre mesa de madeira escura (`wood`). Pilha de 60 cartas com espessura
-  física, trilhas de Lore (0–20) com pino deslizante, fichas 3D de dano,
-  moeda de passar turno, mão do oponente sobreposta à borda superior do
-  tapete e sua mão em leque curvo à frente. Ações feitas por arrastar e
-  soltar direto na mesa (carta 3D inclinada da mão para tinteiro, campo,
-  deck ou base de Shift/Canção; arco dourado de personagens na mesa para
-  Lore, desafio ou local; anel hexagonal de tinta ao soltar), com toque
-  curto reservado para inspecionar e traduzir a carta. Ações do oponente e
-  sequências automáticas exibem voos 3D completos em tela (compra do deck
-  para a mão, revelação e giro 3D ao colocar no tinteiro, entrada em arco
-  sobre o tapete, arco de mira com gema de Lore em Missões, investida
-  direcional em Desafios e envio ao descarte ao banir), preservando o
-  ritmo ágil. Orientação em balão contextual ancorado junto à carta ou
-  área destacada, sem faixa fixa no topo nem barra lateral verbosa.
+  física, trilhas de Lore (0–20) com pino deslizante, dados físicos 3D
+  rubi e ouro para dano (divididos em múltiplos d6 acima de 6, como em
+  partidas reais de mesa), moeda de passar turno, mão do oponente sobreposta
+  à borda superior do tapete e sua mão em leque curvo à frente. Ações feitas
+  por arrastar e soltar direto na mesa (carta 3D inclinada da mão para
+  tinteiro, campo, deck ou base de Shift/Canção; arco dourado de personagens
+  na mesa para Lore, desafio ou local; anel hexagonal de tinta ao soltar),
+  com toque curto reservado para inspecionar e traduzir a carta. Ações do
+  oponente e sequências automáticas exibem voos 3D completos em tela (compra
+  do deck para a mão, revelação e giro 3D ao colocar no tinteiro, entrada em
+  arco sobre o tapete, arco de mira com gema de Lore em Missões e envio ao
+  descarte ao banir). Em Desafios, abre-se uma vista expandida lado a lado
+  em 4 etapas didáticas (Encontro com destaque de efeitos ativos e inativos,
+  troca simultânea de Força `{S}`, dados 3D de dano rolando sobre cada carta
+  com barra de Vontade `{W}` e carimbo de Resultado), com pausa e tradução
+  rápida. Orientação em balão contextual ancorado junto à carta ou área
+  destacada, sem faixa fixa no topo nem barra lateral verbosa.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,

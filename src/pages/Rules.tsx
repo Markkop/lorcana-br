@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/Layout'
 import { fc } from '../lib/cards'
 import { CardImage, useCardModal } from '../components/CardView'
+import { DamageDice } from '../components/DamageDice'
 import { GameIcon } from '../components/Icons'
 import { Icons, RulesLine } from '../components/RichText'
 import { CardBack } from '../components/CardBack'
@@ -361,8 +362,11 @@ function Challenge() {
     <figure className="mb-6 max-w-[40rem]">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
         <div>
-          <div className="w-24 sm:w-32">
+          <div className="relative w-24 sm:w-32">
             <CardImage card={a} />
+            <div className="pointer-events-none absolute -right-2.5 -top-2.5 z-20">
+              <DamageDice value={1} size="sm" animateRoll={false} />
+            </div>
           </div>
           <p className="mt-2 text-sm">
             <b>Pumba</b> ataca
@@ -376,9 +380,12 @@ function Challenge() {
           mesmo tempo
         </p>
         <div>
-          <div className="grid h-[8.4rem] w-24 place-items-center sm:h-[11.2rem] sm:w-32">
+          <div className="relative grid h-[8.4rem] w-24 place-items-center sm:h-[11.2rem] sm:w-32">
             <div className="w-full">
               <CardImage card={b} exerted />
+            </div>
+            <div className="pointer-events-none absolute -right-2 top-3 z-20">
+              <DamageDice value={3} size="sm" animateRoll={false} />
             </div>
           </div>
           <p className="mt-2 text-sm">
