@@ -182,6 +182,42 @@ function OverlayRulesLine({
   )
 }
 
+function FlavorDivider({ fullArt, compact = false }: { fullArt: boolean; compact?: boolean }) {
+  const lineColor = fullArt ? 'rgba(244, 211, 126, 0.55)' : 'rgba(116, 82, 34, 0.65)'
+  const gemColor = fullArt ? 'rgba(244, 211, 126, 0.82)' : '#745222'
+  return (
+    <div
+      data-tr-flavor-divider="1"
+      aria-hidden="true"
+      className="flex w-full items-center justify-center"
+      style={{
+        gap: '1.1cqw',
+        marginTop: compact ? '0.55cqw' : '0.9cqw',
+        marginBottom: compact ? '0.5cqw' : '0.8cqw',
+        padding: '0 4%',
+      }}
+    >
+      <span
+        className="h-[0.28cqw] flex-1"
+        style={{ background: `linear-gradient(90deg, transparent 0%, ${lineColor} 100%)` }}
+      />
+      <svg
+        viewBox="0 0 28 10"
+        className="shrink-0 overflow-visible"
+        style={{ width: compact ? '5.4cqw' : '6.4cqw', height: compact ? '1.6cqw' : '1.9cqw' }}
+      >
+        <circle cx="3" cy="5" r="1.35" fill={gemColor} opacity="0.8" />
+        <polygon points="14,0.8 18.6,5 14,9.2 9.4,5" fill={gemColor} />
+        <circle cx="25" cy="5" r="1.35" fill={gemColor} opacity="0.8" />
+      </svg>
+      <span
+        className="h-[0.28cqw] flex-1"
+        style={{ background: `linear-gradient(90deg, ${lineColor} 0%, transparent 100%)` }}
+      />
+    </div>
+  )
+}
+
 export function TranslationOverlay({ card }: { card: Card }) {
   const name = card.namePt ?? card.name
   const version = card.versionPt ?? card.version
@@ -220,43 +256,50 @@ export function TranslationOverlay({ card }: { card: Card }) {
   const barEn = cardBarLabel(card, false)
   const showTypePatch = barPt.toLowerCase() !== barEn.toLowerCase()
 
-  // Só cobre a caixa de texto se houver regras ou texto de ambientação traduzido
+  // Sempre mostra regras e texto de ambientação traduzido (com divisor) quando existirem na carta
   const lines = card.pt.length ? card.pt : []
   const rulesLen = lines.join(' ').length
-  const showFlavor =
-    !!card.flavorPt &&
-    (lines.length === 0 || (lines.length <= 2 && rulesLen + card.flavorPt.length < 165))
+  const flavorText = card.flavorPt ?? card.flavorEn
+  const showFlavor = !!flavorText
   const showTextBox = lines.length > 0 || showFlavor
   const isVanillaFlavorOnly = lines.length === 0 && showFlavor
+  const hasRulesAndFlavor = lines.length > 0 && showFlavor
 
-  // Dimensionamento adaptativo da fonte para caber sem cortar dentro da caixa exata da carta
+  // Dimensionamento adaptativo da fonte para caber regras + divisor + ambientação sem cortar
+  const flavorNewlines = flavorText ? flavorText.split('\n').length - 1 : 0
   const totalChars =
     rulesLen +
-    (showFlavor ? card.flavorPt!.length * 0.9 + (lines.length > 0 ? 34 : 0) : 0) +
-    Math.max(0, lines.length - 1) * 32
+    (showFlavor ? flavorText!.length * 0.92 + flavorNewlines * 34 + (hasRulesAndFlavor ? 44 : 0) : 0) +
+    Math.max(0, lines.length - 1) * 34
+  const isDense = isLoc ? totalChars > 190 : totalChars > 245
+
   const rulesFs = isLoc
-    ? totalChars > 260
-      ? 1.85
-      : totalChars > 200
-        ? 2.05
-        : totalChars > 140
-          ? 2.3
-          : totalChars > 95
-            ? 2.55
-            : 2.8
+    ? totalChars > 290
+      ? 1.72
+      : totalChars > 240
+        ? 1.9
+        : totalChars > 190
+          ? 2.1
+          : totalChars > 140
+            ? 2.3
+            : totalChars > 95
+              ? 2.55
+              : 2.8
     : totalChars > 410
-      ? 2.25
-      : totalChars > 340
-        ? 2.5
-        : totalChars > 270
-          ? 2.75
-          : totalChars > 205
-            ? 3.05
-            : totalChars > 155
-              ? 3.35
-              : totalChars > 110
-                ? 3.65
-                : 4.05
+      ? 2.2
+      : totalChars > 350
+        ? 2.4
+        : totalChars > 295
+          ? 2.62
+          : totalChars > 245
+            ? 2.85
+            : totalChars > 195
+              ? 3.1
+              : totalChars > 150
+                ? 3.38
+                : totalChars > 105
+                  ? 3.68
+                  : 4.05
 
   const nameLen = name.length
   const nameFs = isLoc
@@ -381,7 +424,7 @@ export function TranslationOverlay({ card }: { card: Card }) {
         </div>
       )}
 
-      {/* 3. Caixa de texto (regras e/ou ambientação) — preserva coluna de Lore e rodapé original da carta */}
+      {/* 3. Caixa de texto (regras + divisor + ambientação) — preserva coluna de Lore e rodapé original da carta */}
       {showTextBox && (
         <div
           data-tr-zone="rules"
@@ -391,7 +434,13 @@ export function TranslationOverlay({ card }: { card: Card }) {
             bottom: isLoc ? '10.6%' : '7.0%',
             left: isLoc ? '3.2%' : '4.5%',
             right: isLoc ? (hasLoreCol ? '11.2%' : '3.2%') : hasLoreCol ? '12.2%' : '4.5%',
-            padding: isLoc ? '1.1cqw 1.8cqw' : '1.6cqw 2.2cqw',
+            padding: isLoc
+              ? isDense
+                ? '0.75cqw 1.6cqw'
+                : '1.1cqw 1.8cqw'
+              : isDense
+                ? '1.15cqw 2.0cqw'
+                : '1.5cqw 2.2cqw',
             background: isFullArt
               ? 'rgba(14, 12, 20, 0.85)'
               : 'linear-gradient(180deg, #ecc888 0%, #e9c383 100%)',
@@ -403,10 +452,10 @@ export function TranslationOverlay({ card }: { card: Card }) {
         >
           {lines.length > 0 && (
             <div
-              className="space-y-[1.0cqw]"
+              className={isDense ? 'space-y-[0.7cqw]' : 'space-y-[0.95cqw]'}
               style={{
                 fontSize: `${rulesFs}cqw`,
-                lineHeight: isLoc ? 1.22 : 1.24,
+                lineHeight: isLoc ? (isDense ? 1.16 : 1.2) : isDense ? 1.18 : 1.23,
               }}
             >
               {lines.map((l, i) => (
@@ -418,23 +467,26 @@ export function TranslationOverlay({ card }: { card: Card }) {
           )}
 
           {showFlavor && (
-            <p
-              className={`whitespace-pre-line italic ${
-                lines.length > 0
-                  ? isFullArt
-                    ? 'mt-[1.0cqw] border-t border-white/20 pt-[0.9cqw] text-white/80'
-                    : 'mt-[1.0cqw] border-t border-[#5a411f]/25 pt-[0.9cqw] text-[#3c2b16]'
-                  : isFullArt
-                    ? 'text-center text-white/90'
-                    : 'text-center text-[#362614]'
-              }`}
-              style={{
-                fontSize: `${(isVanillaFlavorOnly ? rulesFs * 0.94 : rulesFs * 0.84).toFixed(2)}cqw`,
-                lineHeight: 1.24,
-              }}
-            >
-              {card.flavorPt}
-            </p>
+            <div data-tr-flavor="1" className={hasRulesAndFlavor ? 'mt-auto' : undefined}>
+              {hasRulesAndFlavor && <FlavorDivider fullArt={isFullArt} compact={isDense} />}
+              <p
+                className={`whitespace-pre-line italic ${
+                  hasRulesAndFlavor
+                    ? isFullArt
+                      ? 'text-white/82'
+                      : 'text-[#3a2813]'
+                    : isFullArt
+                      ? 'text-center text-white/90'
+                      : 'text-center text-[#362614]'
+                }`}
+                style={{
+                  fontSize: `${(isVanillaFlavorOnly ? rulesFs * 0.94 : rulesFs * (isDense ? 0.86 : 0.88)).toFixed(2)}cqw`,
+                  lineHeight: isDense ? 1.16 : 1.22,
+                }}
+              >
+                {flavorText}
+              </p>
+            </div>
           )}
         </div>
       )}
