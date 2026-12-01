@@ -1,4 +1,4 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type Card, CLASS_PT, RARITY_PT, TYPE_PT } from '../lib/cards'
 import { INK_BY_ID, type InkId } from '../data/inks'
@@ -138,12 +138,13 @@ function OverlayRulesLine({
     <span>
       {ability && (
         <span
-          className="mr-[0.9cqw] inline-block align-baseline font-bold uppercase tracking-[0.02em] text-white"
+          className="inline-block align-baseline font-bold uppercase tracking-[0.02em] text-white"
           style={{
             background: fullArt ? 'rgba(255,255,255,0.16)' : pillBg,
-            borderRadius: '0.65cqw',
-            padding: '0.12cqw 0.95cqw',
-            fontSize: '0.9em',
+            marginRight: '0.3em',
+            borderRadius: '0.22em',
+            padding: '0.04em 0.3em',
+            fontSize: '0.88em',
             lineHeight: 1.15,
           }}
         >
@@ -182,7 +183,7 @@ function OverlayRulesLine({
   )
 }
 
-function FlavorDivider({ fullArt, compact = false }: { fullArt: boolean; compact?: boolean }) {
+function FlavorDivider({ fullArt }: { fullArt: boolean }) {
   const lineColor = fullArt ? 'rgba(244, 211, 126, 0.55)' : 'rgba(116, 82, 34, 0.65)'
   const gemColor = fullArt ? 'rgba(244, 211, 126, 0.82)' : '#745222'
   return (
@@ -191,31 +192,130 @@ function FlavorDivider({ fullArt, compact = false }: { fullArt: boolean; compact
       aria-hidden="true"
       className="flex w-full items-center justify-center"
       style={{
-        gap: '1.1cqw',
-        marginTop: compact ? '0.55cqw' : '0.9cqw',
-        marginBottom: compact ? '0.5cqw' : '0.8cqw',
+        gap: '0.36em',
+        marginTop: '0.32em',
+        marginBottom: '0.28em',
         padding: '0 4%',
       }}
     >
       <span
-        className="h-[0.28cqw] flex-1"
-        style={{ background: `linear-gradient(90deg, transparent 0%, ${lineColor} 100%)` }}
+        className="flex-1"
+        style={{ height: '0.09em', minHeight: '1px', background: `linear-gradient(90deg, transparent 0%, ${lineColor} 100%)` }}
       />
       <svg
         viewBox="0 0 28 10"
         className="shrink-0 overflow-visible"
-        style={{ width: compact ? '5.4cqw' : '6.4cqw', height: compact ? '1.6cqw' : '1.9cqw' }}
+        style={{ width: '1.75em', height: '0.52em' }}
       >
         <circle cx="3" cy="5" r="1.35" fill={gemColor} opacity="0.8" />
         <polygon points="14,0.8 18.6,5 14,9.2 9.4,5" fill={gemColor} />
         <circle cx="25" cy="5" r="1.35" fill={gemColor} opacity="0.8" />
       </svg>
       <span
-        className="h-[0.28cqw] flex-1"
-        style={{ background: `linear-gradient(90deg, ${lineColor} 0%, transparent 100%)` }}
+        className="flex-1"
+        style={{ height: '0.09em', minHeight: '1px', background: `linear-gradient(90deg, ${lineColor} 0%, transparent 100%)` }}
       />
     </div>
   )
+}
+
+interface RulesFitJob {
+  el: HTMLDivElement
+  cacheKey: string
+  minFs: number
+  maxFs: number
+  force: boolean
+}
+
+const fittedRulesFsCache = new Map<string, number>()
+const pendingRulesFits = new Map<HTMLDivElement, RulesFitJob>()
+let fitFlushScheduled = false
+
+function flushRulesFits() {
+  fitFlushScheduled = false
+  const jobs = Array.from(pendingRulesFits.values())
+  pendingRulesFits.clear()
+  if (!jobs.length) return
+
+  // Fase 1: mede dimensões e separa candidatos com cache válido (1 reflow para todo o lote)
+  const measured = jobs
+    .map((job) => {
+      const w = job.el.clientWidth
+      const h = job.el.clientHeight
+      const bucket = w >= 240 ? 'L' : 'S'
+      return { ...job, w, h, fullKey: `${job.cacheKey}|${bucket}` }
+    })
+    .filter((j) => j.w >= 10 && j.h >= 10)
+
+  if (!measured.length) return
+
+  const cachedCandidates: typeof measured = []
+  const needSearch: typeof measured = []
+
+  for (const j of measured) {
+    const cached = fittedRulesFsCache.get(j.fullKey)
+    if (!j.force && cached !== undefined) {
+      j.el.style.setProperty('--tr-fs', `${cached}cqw`)
+      cachedCandidates.push(j)
+    } else {
+      needSearch.push(j)
+    }
+  }
+
+  for (const j of cachedCandidates) {
+    if (j.el.scrollHeight > j.el.clientHeight) {
+      needSearch.push(j)
+    }
+  }
+
+  if (!needSearch.length) return
+
+  // Fase 2: testa maxFs em lote para resolver cartas curtas em 1 único reflow
+  for (const j of needSearch) {
+    j.el.style.setProperty('--tr-fs', `${j.maxFs}cqw`)
+  }
+
+  const active: Array<(typeof needSearch)[number] & { lo: number; hi: number; best: number }> = []
+  for (const j of needSearch) {
+    if (j.el.scrollHeight <= j.el.clientHeight) {
+      fittedRulesFsCache.set(j.fullKey, j.maxFs)
+    } else {
+      active.push({ ...j, lo: j.minFs, hi: j.maxFs, best: j.minFs })
+    }
+  }
+
+  // Fase 3: busca binária sincronizada em lote (8 reflows totais mesmo com 96 cartas)
+  for (let iter = 0; iter < 8 && active.length > 0; iter++) {
+    for (const a of active) {
+      const mid = (a.lo + a.hi) / 2
+      a.el.style.setProperty('--tr-fs', `${mid.toFixed(3)}cqw`)
+    }
+    for (const a of active) {
+      const mid = (a.lo + a.hi) / 2
+      if (a.el.scrollHeight <= a.el.clientHeight) {
+        a.best = mid
+        a.lo = mid
+      } else {
+        a.hi = mid
+      }
+    }
+  }
+
+  // Fase 4: grava tamanho final com folga subpixel de 1,5% para evitar cortes entre DPRs
+  for (const a of active) {
+    const finalFs = Math.max(a.minFs, +(a.best * 0.985).toFixed(3))
+    a.el.style.setProperty('--tr-fs', `${finalFs}cqw`)
+    fittedRulesFsCache.set(a.fullKey, finalFs)
+  }
+}
+
+function scheduleRulesFit(job: RulesFitJob) {
+  const prev = pendingRulesFits.get(job.el)
+  pendingRulesFits.set(job.el, prev ? { ...job, force: prev.force || job.force } : job)
+  if (!fitFlushScheduled) {
+    fitFlushScheduled = true
+    queueMicrotask(flushRulesFits)
+  }
 }
 
 export function TranslationOverlay({ card }: { card: Card }) {
@@ -258,95 +358,104 @@ export function TranslationOverlay({ card }: { card: Card }) {
 
   // Sempre mostra regras e texto de ambientação traduzido (com divisor) quando existirem na carta
   const lines = card.pt.length ? card.pt : []
-  const rulesLen = lines.join(' ').length
   const flavorText = card.flavorPt ?? card.flavorEn
   const showFlavor = !!flavorText
   const showTextBox = lines.length > 0 || showFlavor
   const isVanillaFlavorOnly = lines.length === 0 && showFlavor
   const hasRulesAndFlavor = lines.length > 0 && showFlavor
 
-  // Dimensionamento adaptativo da fonte para caber regras + divisor + ambientação sem cortar
-  const flavorNewlines = flavorText ? flavorText.split('\n').length - 1 : 0
-  const totalChars =
-    rulesLen +
-    (showFlavor ? flavorText!.length * 0.92 + flavorNewlines * 34 + (hasRulesAndFlavor ? 44 : 0) : 0) +
-    Math.max(0, lines.length - 1) * 34
-  const isDense = isLoc ? totalChars > 190 : totalChars > 245
+  // Limites generosos de fonte em cqw; busca binária em lote maximiza o tamanho sem cortar
+  const minFs = isLoc ? 1.65 : 2.0
+  const maxFs = isLoc ? (isVanillaFlavorOnly ? 4.35 : 4.05) : isVanillaFlavorOnly ? 5.9 : 5.45
+  const cacheKey = `${card.id}|${isLoc ? 1 : 0}|${hasLoreCol ? 1 : 0}`
+  const initialFs =
+    fittedRulesFsCache.get(`${cacheKey}|L`) ??
+    fittedRulesFsCache.get(`${cacheKey}|S`) ??
+    (isLoc ? 2.6 : 3.6)
 
-  const rulesFs = isLoc
-    ? totalChars > 290
-      ? 1.72
-      : totalChars > 240
-        ? 1.9
-        : totalChars > 190
-          ? 2.1
-          : totalChars > 140
-            ? 2.3
-            : totalChars > 95
-              ? 2.55
-              : 2.8
-    : totalChars > 410
-      ? 2.2
-      : totalChars > 350
-        ? 2.4
-        : totalChars > 295
-          ? 2.62
-          : totalChars > 245
-            ? 2.85
-            : totalChars > 195
-              ? 3.1
-              : totalChars > 150
-                ? 3.38
-                : totalChars > 105
-                  ? 3.68
-                  : 4.05
+  const rulesBoxRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    const el = rulesBoxRef.current
+    if (!showTextBox || !el) return
+
+    let lastW = 0
+    const enqueue = (force = false) => {
+      const w = el.clientWidth
+      if (w < 10) return
+      if (!force && Math.abs(w - lastW) < 2) return
+      lastW = w
+      scheduleRulesFit({ el, cacheKey, minFs, maxFs, force })
+    }
+
+    enqueue(false)
+
+    let cancelled = false
+    if (document.fonts && document.fonts.status !== 'loaded') {
+      document.fonts.ready.then(() => {
+        if (!cancelled) enqueue(true)
+      })
+    }
+
+    const ro = new ResizeObserver(() => enqueue(false))
+    ro.observe(el)
+    return () => {
+      cancelled = true
+      pendingRulesFits.delete(el)
+      ro.disconnect()
+    }
+  }, [cacheKey, minFs, maxFs, showTextBox])
 
   const nameLen = name.length
   const nameFs = isLoc
     ? nameLen > 24
-      ? 2.4
+      ? 2.55
       : nameLen > 18
-        ? 2.75
-        : 3.2
+        ? 3.0
+        : nameLen > 12
+          ? 3.45
+          : 3.85
     : isChar
       ? nameLen > 22
-        ? 3.1
+        ? 3.2
         : nameLen > 16
-          ? 3.65
-          : nameLen > 12
-            ? 4.15
-            : 4.7
-      : nameLen > 30
-        ? 3.1
-        : nameLen > 22
-          ? 3.6
-          : 4.4
+          ? 3.8
+          : nameLen > 11
+            ? 4.45
+            : 5.15
+      : nameLen > 28
+        ? 3.4
+        : nameLen > 21
+          ? 4.1
+          : nameLen > 14
+            ? 4.85
+            : 5.6
 
   const versionLen = version?.length ?? 0
   const versionFs = Math.min(
-    nameFs * 0.6,
+    nameFs * 0.62,
     isLoc
       ? versionLen > 24
-        ? 1.75
-        : 2.0
+        ? 1.9
+        : 2.25
       : isChar
         ? versionLen > 32
-          ? 2.05
+          ? 2.15
           : versionLen > 24
-            ? 2.35
-            : 2.75
-        : 2.6,
+            ? 2.5
+            : 2.95
+        : 2.8,
   )
 
   const barFs = isLoc
-    ? 1.95
+    ? 2.2
     : barPt.length > 42
-      ? 1.85
+      ? 1.9
       : barPt.length > 34
-        ? 2.05
+        ? 2.15
         : barPt.length > 26
-          ? 2.25
-          : 2.45
+          ? 2.45
+          : 2.75
 
   return (
     <motion.div
@@ -424,38 +533,36 @@ export function TranslationOverlay({ card }: { card: Card }) {
         </div>
       )}
 
-      {/* 3. Caixa de texto (regras + divisor + ambientação) — preserva coluna de Lore e rodapé original da carta */}
+      {/* 3. Caixa de texto (regras + divisor + ambientação) — autoajustada para preencher bem o espaço */}
       {showTextBox && (
         <div
+          ref={rulesBoxRef}
           data-tr-zone="rules"
-          className={`absolute flex flex-col overflow-hidden ${isVanillaFlavorOnly ? 'justify-center' : 'justify-start'}`}
-          style={{
-            top: isLoc ? '68.6%' : '67.2%',
-            bottom: isLoc ? '10.6%' : '7.0%',
-            left: isLoc ? '3.2%' : '4.5%',
-            right: isLoc ? (hasLoreCol ? '11.2%' : '3.2%') : hasLoreCol ? '12.2%' : '4.5%',
-            padding: isLoc
-              ? isDense
-                ? '0.75cqw 1.6cqw'
-                : '1.1cqw 1.8cqw'
-              : isDense
-                ? '1.15cqw 2.0cqw'
-                : '1.5cqw 2.2cqw',
-            background: isFullArt
-              ? 'rgba(14, 12, 20, 0.85)'
-              : 'linear-gradient(180deg, #ecc888 0%, #e9c383 100%)',
-            color: isFullArt ? '#f5efe2' : '#1b130a',
-            borderRadius: isFullArt ? '1.2cqw' : '0.4cqw',
-            border: isFullArt ? '0.25cqw solid rgb(232 199 124 / .35)' : undefined,
-            backdropFilter: isFullArt ? 'blur(3px)' : undefined,
-          }}
+          className="absolute flex flex-col justify-center overflow-hidden"
+          style={
+            {
+              '--tr-fs': `${initialFs}cqw`,
+              fontSize: 'var(--tr-fs)',
+              top: isLoc ? '68.6%' : '67.2%',
+              bottom: isLoc ? '10.6%' : '7.0%',
+              left: isLoc ? '3.2%' : '4.5%',
+              right: isLoc ? (hasLoreCol ? '11.2%' : '3.2%') : hasLoreCol ? '12.2%' : '4.5%',
+              padding: isLoc ? '1.05cqw 1.65cqw' : '1.4cqw 2.0cqw',
+              background: isFullArt
+                ? 'rgba(14, 12, 20, 0.85)'
+                : 'linear-gradient(180deg, #ecc888 0%, #e9c383 100%)',
+              color: isFullArt ? '#f5efe2' : '#1b130a',
+              borderRadius: isFullArt ? '1.2cqw' : '0.4cqw',
+              border: isFullArt ? '0.25cqw solid rgb(232 199 124 / .35)' : undefined,
+              backdropFilter: isFullArt ? 'blur(3px)' : undefined,
+            } as CSSProperties
+          }
         >
           {lines.length > 0 && (
             <div
-              className={isDense ? 'space-y-[0.7cqw]' : 'space-y-[0.95cqw]'}
+              className="space-y-[0.34em]"
               style={{
-                fontSize: `${rulesFs}cqw`,
-                lineHeight: isLoc ? (isDense ? 1.16 : 1.2) : isDense ? 1.18 : 1.23,
+                lineHeight: isLoc ? 1.18 : 1.2,
               }}
             >
               {lines.map((l, i) => (
@@ -467,21 +574,21 @@ export function TranslationOverlay({ card }: { card: Card }) {
           )}
 
           {showFlavor && (
-            <div data-tr-flavor="1" className={hasRulesAndFlavor ? 'mt-auto' : undefined}>
-              {hasRulesAndFlavor && <FlavorDivider fullArt={isFullArt} compact={isDense} />}
+            <div data-tr-flavor="1">
+              {hasRulesAndFlavor && <FlavorDivider fullArt={isFullArt} />}
               <p
                 className={`whitespace-pre-line italic ${
                   hasRulesAndFlavor
                     ? isFullArt
-                      ? 'text-white/82'
+                      ? 'text-white/84'
                       : 'text-[#3a2813]'
                     : isFullArt
-                      ? 'text-center text-white/90'
+                      ? 'text-center text-white/92'
                       : 'text-center text-[#362614]'
                 }`}
                 style={{
-                  fontSize: `${(isVanillaFlavorOnly ? rulesFs * 0.94 : rulesFs * (isDense ? 0.86 : 0.88)).toFixed(2)}cqw`,
-                  lineHeight: isDense ? 1.16 : 1.22,
+                  fontSize: isVanillaFlavorOnly ? '0.96em' : '0.88em',
+                  lineHeight: 1.18,
                 }}
               >
                 {flavorText}
