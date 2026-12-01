@@ -2,17 +2,34 @@
 
 /* Tokens: espelham DESIGN.md. Não adicione cor fora daqui. */
 @theme {
+  --font-display: "Cinzel", "Literata", Georgia, serif;
   --font-serif: "Literata", Georgia, "Times New Roman", serif;
   --font-sans: "Literata", Georgia, serif;
 
-  --color-paper: #f4f2ec;
-  --color-paper-2: #ebe7dd;
-  --color-ink: #1d1b22;
-  --color-ink-2: #4a4752;
-  --color-ink-3: #5c5863;
-  --color-rule: #d6d1c4;
-  --color-mark: #ffe15a;
-  --color-danger: #b3261e;
+  /* Noite do Grande Iluminário */
+  --color-night: #0c1126;
+  --color-night-2: #131a37;
+  --color-night-3: #1c2550;
+
+  /* Texto: marfim */
+  --color-fg: #efe9da;
+  --color-fg-2: #c4bed2;
+  --color-fg-3: #9b96b2;
+  --color-line: #29315a;
+
+  /* Ouro: a ação principal, títulos e filetes */
+  --color-gold: #e2bc62;
+  --color-gold-2: #f3dc9f;
+  --color-gold-3: #a57b2d;
+  --color-gilt: #6f5a2e;
+
+  /* Pergaminho: só onde há texto de carta */
+  --color-parchment: #f3e9d2;
+  --color-sepia: #2b2214;
+  --color-sepia-2: #5d4c33;
+
+  --color-mark: #ffd95a;
+  --color-danger: #ff7b6b;
 
   --color-amber: #f4b223;
   --color-amethyst: #9a4fa8;
@@ -21,12 +38,12 @@
   --color-sapphire: #0a8fd0;
   --color-steel: #9aa6b6;
 
-  --radius-DEFAULT: 4px;
+  --radius-DEFAULT: 6px;
   --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
 }
 
 html {
@@ -34,13 +51,14 @@ html {
   scroll-behavior: smooth;
   overflow-x: clip;
   -webkit-text-size-adjust: 100%;
+  background: var(--color-night);
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-night);
+  color: var(--color-fg);
   font-family: var(--font-serif);
   font-optical-sizing: auto;
   line-height: 1.55;
@@ -48,9 +66,32 @@ body {
   overflow-x: clip;
 }
 
-h1, h2, h3, h4 {
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+/* Luz de lampião no alto da página + grão de papel. Parado, sempre. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 .95 0 0 0 0 .85 0 0 0 .045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    radial-gradient(90% 55% at 50% -12%, rgb(226 188 98 / 0.1), transparent 70%),
+    radial-gradient(70% 50% at 85% 0%, rgb(60 80 170 / 0.22), transparent 70%),
+    var(--color-night);
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-gold-2);
+  letter-spacing: 0.01em;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+h3,
+h4 {
+  line-height: 1.2;
   text-wrap: balance;
 }
 p {
@@ -58,12 +99,12 @@ p {
 }
 
 ::selection {
-  background: var(--color-mark);
-  color: var(--color-ink);
+  background: var(--color-gold);
+  color: var(--color-night);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--color-gold);
   outline-offset: 2px;
 }
 
@@ -89,42 +130,54 @@ p {
 }
 
 @layer components {
-  /* Ação principal: uma por tela */
+  /* Ação principal: uma por tela. Ouro batido, como o selo da caixa. */
   .btn {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    border-radius: 4px;
-    background: var(--color-ink);
-    color: var(--color-paper);
-    padding: 0.6rem 1rem;
-    font-weight: 600;
+    border-radius: 6px;
+    background: var(--color-gold);
+    color: var(--color-night);
+    padding: 0.65rem 1.15rem;
+    font-weight: 700;
     line-height: 1.2;
-    transition: background 150ms var(--ease-out);
+    box-shadow:
+      inset 0 1px 0 rgb(255 248 225 / 0.55),
+      inset 0 -2px 0 rgb(120 84 20 / 0.35),
+      0 1px 2px rgb(0 0 0 / 0.5);
+    transition:
+      background 150ms var(--ease-out),
+      transform 150ms var(--ease-out);
   }
   .btn:hover {
-    background: #34313c;
+    background: var(--color-gold-2);
+  }
+  .btn:active {
+    transform: translateY(1px);
   }
   .btn:disabled {
     opacity: 0.4;
     pointer-events: none;
   }
 
-  /* Ação secundária */
+  /* Ação secundária: filete dourado */
   .btn-line {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    border-radius: 4px;
-    border: 1px solid var(--color-ink);
-    color: var(--color-ink);
-    padding: calc(0.6rem - 1px) calc(1rem - 1px);
+    border-radius: 6px;
+    border: 1px solid rgb(226 188 98 / 0.5);
+    color: var(--color-gold-2);
+    padding: calc(0.65rem - 1px) calc(1.15rem - 1px);
     font-weight: 600;
     line-height: 1.2;
-    transition: background 150ms var(--ease-out);
+    transition:
+      background 150ms var(--ease-out),
+      border-color 150ms var(--ease-out);
   }
   .btn-line:hover {
-    background: var(--color-paper-2);
+    background: rgb(226 188 98 / 0.1);
+    border-color: var(--color-gold);
   }
   .btn-line:disabled {
     opacity: 0.4;
@@ -134,19 +187,24 @@ p {
   /* Link de texto */
   .link {
     text-decoration: underline;
-    text-decoration-color: var(--color-rule);
+    text-decoration-color: rgb(226 188 98 / 0.45);
     text-decoration-thickness: 1px;
     text-underline-offset: 3px;
-    transition: text-decoration-color 150ms;
+    transition:
+      text-decoration-color 150ms,
+      color 150ms;
   }
   .link:hover {
-    text-decoration-color: var(--color-ink);
+    color: var(--color-gold-2);
+    text-decoration-color: var(--color-gold);
   }
 
-  /* Marca-texto */
+  /* Marca-texto: só para guiar o olhar */
   .mark {
-    background: linear-gradient(transparent 12%, var(--color-mark) 12%, var(--color-mark) 88%, transparent 88%);
-    padding: 0 0.15em;
+    background: linear-gradient(transparent 10%, var(--color-mark) 10%, var(--color-mark) 90%, transparent 90%);
+    color: var(--color-night);
+    padding: 0 0.2em;
+    border-radius: 2px;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
@@ -155,34 +213,63 @@ p {
   .field {
     display: block;
     width: 100%;
-    border-radius: 4px;
-    border: 1px solid var(--color-rule);
-    background: #fffdf8;
+    border-radius: 6px;
+    border: 1px solid var(--color-line);
+    background: var(--color-night-2);
     padding: 0.55rem 0.75rem;
-    color: var(--color-ink);
+    color: var(--color-fg);
     outline: none;
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+    transition: border-color 150ms;
+  }
+  .field::placeholder {
+    color: var(--color-fg-3);
   }
   .field:focus {
-    border-color: var(--color-ink);
+    border-color: var(--color-gold);
   }
 
   /* Botão de alternância (filtros) */
   .toggle {
-    border-radius: 4px;
-    border: 1px solid var(--color-rule);
+    border-radius: 6px;
+    border: 1px solid var(--color-line);
+    background: var(--color-night-2);
     padding: 0.3rem 0.6rem;
     font-size: 0.88rem;
     line-height: 1.2;
-    color: var(--color-ink-2);
-    transition: border-color 150ms, background 150ms;
+    color: var(--color-fg-2);
+    transition:
+      border-color 150ms,
+      background 150ms,
+      color 150ms;
   }
   .toggle:hover {
-    border-color: var(--color-ink-3);
+    border-color: var(--color-fg-3);
+    color: var(--color-fg);
   }
   .toggle[aria-pressed="true"] {
-    border-color: var(--color-ink);
-    background: var(--color-ink);
-    color: var(--color-paper);
+    border-color: var(--color-gold);
+    background: rgb(226 188 98 / 0.14);
+    color: var(--color-gold-2);
+  }
+
+  /* Superfície elevada: painel com filete dourado duplo, como a moldura da carta */
+  .plate {
+    position: relative;
+    border-radius: 8px;
+    border: 1px solid var(--color-gilt);
+    background: var(--color-night-2);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.04),
+      0 18px 40px -24px rgb(0 0 0 / 0.9);
+  }
+  .plate::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 5px;
+    border: 1px solid rgb(226 188 98 / 0.12);
+    pointer-events: none;
   }
 
   /* Quadradinho de tinta */
@@ -191,22 +278,24 @@ p {
     width: 0.7em;
     height: 0.7em;
     border-radius: 1px;
-    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
     vertical-align: 0.02em;
+    transform: rotate(45deg) scale(0.86);
   }
 
   /* Rótulo curto de tabela */
   .label {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--color-ink-3);
+    color: var(--color-fg-3);
   }
 
   .kw {
+    color: var(--color-gold-2);
     text-decoration: underline dotted;
-    text-decoration-color: var(--color-ink-3);
+    text-decoration-color: rgb(226 188 98 / 0.6);
     text-underline-offset: 3px;
     cursor: help;
     font-weight: 600;
@@ -214,34 +303,78 @@ p {
   .ability-name {
     font-weight: 700;
     font-size: 0.86em;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.03em;
   }
 }
 
-/* Carta: objeto físico, a única coisa com sombra */
+/* Carta: objeto físico. Inclina e reflete a luz sob o mouse. */
 .card-face {
   position: relative;
   border-radius: 4.6% / 3.3%;
   overflow: hidden;
-  box-shadow: 0 1px 2px rgb(29 27 34 / 0.25), 0 4px 10px -6px rgb(29 27 34 / 0.35);
+  transform: perspective(900px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition:
+    transform 260ms var(--ease-out),
+    box-shadow 260ms var(--ease-out);
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.55),
+    0 10px 22px -10px rgb(0 0 0 / 0.8);
 }
-/* Foil só onde a carta é foil de verdade (produtos) */
+.card-face.tilting {
+  transition:
+    transform 80ms linear,
+    box-shadow 260ms var(--ease-out);
+  box-shadow:
+    0 2px 4px rgb(0 0 0 / 0.5),
+    0 22px 38px -14px rgb(0 0 0 / 0.9);
+}
+/* reflexo de luz que segue o mouse */
+.card-face::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.04) 38%, transparent 62%);
+  mix-blend-mode: soft-light;
+  opacity: var(--go, 0);
+  transition: opacity 260ms;
+}
+/* Foil só onde a carta é foil de verdade (produtos): arco-íris que acompanha o ângulo */
 .card-face.foil::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(120deg, transparent 30%, rgb(255 120 200 / 0.18) 42%, rgb(120 220 255 / 0.2) 50%, rgb(255 236 120 / 0.18) 58%, transparent 70%);
+  background: linear-gradient(
+    115deg,
+    transparent 22%,
+    rgb(255 110 200 / 0.28) 38%,
+    rgb(110 220 255 / 0.3) 48%,
+    rgb(255 236 120 / 0.28) 58%,
+    transparent 74%
+  );
+  background-size: 240% 240%;
+  background-position: var(--gx, 30%) var(--gy, 30%);
   mix-blend-mode: color-dodge;
+  opacity: calc(0.45 + var(--go, 0) * 0.5);
 }
 
 /* Personagem recém-jogado: tinta ainda úmida */
 .drying img {
-  filter: saturate(0.55) brightness(1.05);
+  filter: saturate(0.5) brightness(0.9);
+}
+
+/* Tapete da partida guiada */
+.mat {
+  background:
+    radial-gradient(80% 60% at 50% 50%, rgb(60 78 150 / 0.22), transparent 75%),
+    var(--color-night-2);
+  box-shadow: inset 0 0 0 1px rgb(226 188 98 / 0.1);
 }
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-rule) transparent;
+  scrollbar-color: var(--color-line) transparent;
 }

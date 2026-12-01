@@ -31,7 +31,7 @@ export default function Keywords() {
           </label>
           <input id="kw-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Evasive, Guarda-costas…" className="field mt-1" />
           {q && (
-            <p className="mt-2 text-sm text-ink-3" aria-live="polite">
+            <p className="mt-2 text-sm text-fg-3" aria-live="polite">
               {total === 0 ? 'Nenhuma palavra-chave com esse nome.' : `${total} encontrada${total > 1 ? 's' : ''}.`}
             </p>
           )}
@@ -42,24 +42,24 @@ export default function Keywords() {
           if (!list.length) return null
           return (
             <section key={g} className="mt-12">
-              <div className="flex flex-wrap items-baseline gap-x-4 border-b border-ink pb-2">
+              <div className="flex flex-wrap items-baseline gap-x-4 border-b border-gilt pb-2">
                 <h2 className="text-2xl font-bold">{title}</h2>
-                <p className="text-ink-3">{desc}</p>
+                <p className="text-fg-3">{desc}</p>
               </div>
               {list.map((k) => (
-                <article key={k.en} id={k.en.toLowerCase().replace(/ /g, '-')} className="grid scroll-mt-20 gap-4 border-b border-rule py-6 sm:grid-cols-[minmax(0,1fr)_7rem] sm:gap-8 lg:grid-cols-[15rem_minmax(0,1fr)_7rem]">
+                <article key={k.en} id={k.en.toLowerCase().replace(/ /g, '-')} className="grid scroll-mt-20 gap-4 border-b border-line py-6 sm:grid-cols-[minmax(0,1fr)_7rem] sm:gap-8 lg:grid-cols-[15rem_minmax(0,1fr)_7rem]">
                   <div>
                     <h3 className="text-xl font-bold">{k.pt}</h3>
-                    <p className="text-ink-3">{k.en}</p>
+                    <p className="text-fg-3">{k.en}</p>
                   </div>
                   <div className="max-w-[38rem]">
                     <p className="text-lg">
                       <Icons text={k.short} />
                     </p>
-                    <p className="mt-2 italic text-ink-2">
+                    <p className="mt-2 italic text-fg-2">
                       Na carta: <Icons text={`“${k.reminder}”`} />
                     </p>
-                    <p className="mt-2 text-ink-2">
+                    <p className="mt-2 text-fg-2">
                       <Icons text={k.tip} />
                     </p>
                   </div>
@@ -74,7 +74,7 @@ export default function Keywords() {
 
         {(!q || norm('shift variacoes universal combo temporary').includes(norm(q)) || norm(q).includes('shift')) && (
         <section className="mt-12 max-w-3xl">
-          <h2 className="border-b border-ink pb-2 text-2xl font-bold">Variações de Shift</h2>
+          <h2 className="border-b border-gilt pb-2 text-2xl font-bold">Variações de Shift</h2>
           <dl>
             {[
               ['Universal Shift', 'Pode ir por cima de qualquer personagem seu.'],
@@ -82,9 +82,9 @@ export default function Keywords() {
               ['Temporary Shift', 'No fim do turno, a carta volta para a mão.'],
               ['[Classe] Shift', 'Por cima de qualquer personagem daquela classificação, como Puppy Shift.'],
             ].map(([t, d]) => (
-              <div key={t} className="grid gap-1 border-b border-rule py-3 sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <div key={t} className="grid gap-1 border-b border-line py-3 sm:grid-cols-[12rem_1fr] sm:gap-6">
                 <dt className="font-semibold">{t}</dt>
-                <dd className="text-ink-2">{d}</dd>
+                <dd className="text-fg-2">{d}</dd>
               </div>
             ))}
           </dl>

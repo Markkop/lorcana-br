@@ -1,16 +1,24 @@
 ---
 name: Lorcana BR
-version: 2
+version: 3
 tokens:
   color:
-    paper: "#f4f2ec"      # fundo de todas as páginas
-    paper-2: "#ebe7dd"    # superfícies rebaixadas: tapete do jogo, campos, linhas de tabela
-    ink: "#1d1b22"        # texto principal e a ação principal
-    ink-2: "#4a4752"      # texto secundário
-    ink-3: "#5c5863"      # metadados (contraste 6:1 sobre paper, legível mesmo a 13px)
-    rule: "#d6d1c4"       # fios divisórios e bordas
-    mark: "#ffe15a"       # marca-texto: só para "olhe aqui"
-    danger: "#b3261e"     # erro e jogada proibida
+    night: "#0c1126"      # fundo de todas as páginas
+    night-2: "#131a37"    # superfícies elevadas: tapete do jogo, campos, placas
+    night-3: "#1c2550"    # miolo do hexágono de custo, fundo de carta carregando
+    fg: "#efe9da"         # texto principal (marfim)
+    fg-2: "#c4bed2"       # texto secundário
+    fg-3: "#9b96b2"       # metadados (contraste 6:1 sobre night)
+    line: "#29315a"       # fios divisórios comuns
+    gold: "#e2bc62"       # a ação principal, estado ativo, ornamento
+    gold-2: "#f3dc9f"     # títulos
+    gold-3: "#a57b2d"     # borda da tradução sobre a carta
+    gilt: "#6f5a2e"       # filete dourado: moldura de placa, fio de seção, cabeçalho
+    parchment: "#f3e9d2"  # só onde há texto de carta traduzido
+    sepia: "#2b2214"      # texto sobre pergaminho
+    sepia-2: "#5d4c33"
+    mark: "#ffd95a"       # marca-texto: só para "olhe aqui"
+    danger: "#ff7b6b"     # erro e jogada proibida
     amber: "#f4b223"      # as seis tintas: só para identificar a tinta
     amethyst: "#9a4fa8"
     emerald: "#2a9d4a"
@@ -18,10 +26,11 @@ tokens:
     sapphire: "#0a8fd0"
     steel: "#9aa6b6"
   font:
-    family: "Literata"   # uma família só, serifada, feita para leitura em tela
+    display: "Cinzel"    # h1, h2, marca e números de seção. Nunca em parágrafo.
+    text: "Literata"     # todo o resto
     body: 17px
     scale: [13, 15, 17, 21, 28, 40, 56]
-  radius: 4px
+  radius: 6px
   space: 4px base (4, 8, 12, 16, 24, 32, 48, 72)
 ---
 
@@ -32,60 +41,76 @@ três coisas: entender as regras, ler cartas em inglês e saber o que comprar.
 
 ## Ideia
 
-**Tinta no papel.** O site é um manual de regras impresso que alguém usou:
-papel, tinta preta, fios divisórios e marca-texto amarelo nas partes que
-importam. A cor de verdade vem das cartas (a arte oficial) e das seis tintas
-do jogo, que aparecem só quando identificam uma tinta.
+**O Iluminário à noite.** No jogo, os Iluminadores trabalham no Grande
+Iluminário com tinta mágica. O site é essa biblioteca depois que escurece:
+azul-tinta profundo, filetes e títulos em ouro como a gravação de uma capa de
+livro, e pergaminho só onde há texto de carta. A cor viva vem das cartas e das
+seis tintas.
 
-Por que papel e não o azul-noite com dourado da marca: o texto das cartas já é
-impresso em pergaminho, e o site é material de consulta. Fundo claro e texto
-escuro leem melhor por muito tempo. Não existe tema escuro nesta versão.
+O ornamento do site é um só e vem do jogo: o **hexágono** do custo de tinta.
+Ele aparece na marca, no número das seções das regras, no custo das cartas e
+na ponta do filete que fica abaixo de cada título. Nada de estrela, brilho
+genérico ou ícone decorativo.
+
+A versão 2 (papel claro e tinta preta) ficou limpa demais e perdeu o clima do
+jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
+(texto em gradiente, vidro, estrelas piscando, pílulas, emoji).
 
 ## Regras
 
 ### Cor
-- A ação principal da tela é o único bloco preenchido de `ink`. Uma por tela.
-- `mark` (marca-texto) só aparece para guiar o olhar: o passo da partida
-  guiada, o termo buscado, a nota que não pode ser esquecida. Nunca decoração.
-- As seis tintas aparecem como quadradinhos de cor ao lado do nome da tinta,
-  ou como dado (barra de proporção de tintas de um deck). Nunca em fundo de
-  seção, gradiente ou brilho.
-- Cor sempre vem de token. Sem hex solto no código, exceto os dados das tintas.
+- A ação principal da tela é o único botão de ouro preenchido (`.btn`). Uma por tela.
+- Ouro também marca o estado ativo (aba, filtro ligado, link do menu) e os
+  filetes. Nunca em fundo de seção inteira.
+- `mark` (marca-texto) só guia o olhar: o passo da partida guiada, o termo
+  buscado, a nota que não pode ser esquecida.
+- Pergaminho (`parchment` + `sepia`) só na tradução impressa sobre a carta.
+- As seis tintas aparecem como losango ao lado do nome da tinta, ou como dado
+  (barra de proporção de um deck). Nunca em fundo, gradiente ou brilho.
+- Cor sempre vem de token. Sem hex solto no código, exceto os dados das tintas
+  e o verso marrom da carta.
 
 ### Tipografia
-- Literata em tudo: títulos, texto, botões, números. Hierarquia por tamanho e
-  peso, não por outra família.
-- Títulos em peso 700, retos (sem itálico). Itálico só para texto de
-  ambientação das cartas e lembretes de regra, como nas cartas reais.
-- Corpo de texto 17px, entrelinha 1.55, linhas de até ~70 caracteres.
-- Caixa alta só em rótulos curtos de tabela, nunca em parágrafo.
+- Cinzel (inscrição romana, como a marca do jogo) em h1, h2, na marca e nos
+  números de seção. Peso 700, cor `gold-2`, sólida.
+- Literata em todo o resto: texto, botões, tabelas, h3. Números longos em
+  Literata (os algarismos da Cinzel confundem 1 com I).
+- Corpo 17px, entrelinha 1.55, linhas de até ~70 caracteres.
+- Itálico só para ambientação das cartas e lembretes de regra.
+- Caixa alta só em rótulos curtos (`.label`), nunca em parágrafo.
 
 ### Layout
 - Alinhado à esquerda. Nada centralizado por padrão.
-- Assimetria de livro: coluna de texto e uma coluna de margem para notas
-  ("Na margem") em telas largas. No celular, a nota entra no fluxo.
-- Numeração só onde há sequência real: as seções do manual de regras e os
-  passos da preparação.
-- Listas e tabelas antes de cards. Card (caixa com borda) só para um objeto
-  que a pessoa pode pegar: uma carta, um produto. Nunca card dentro de card.
+- Todo título de página tem o filete com hexágono logo abaixo (`Flourish`).
+- Coluna de texto e notas "Na margem" em telas largas. No celular, a nota entra no fluxo.
+- Numeração só onde há sequência real: seções das regras, passos da preparação.
+- Listas e tabelas antes de cards. Caixa com moldura (`.plate`) só para um
+  objeto que a pessoa pode pegar ou um trecho que resume a página: uma carta,
+  a caixa de um produto, a ficha da carta, "o jogo em um parágrafo". Nunca
+  placa dentro de placa.
 
-### Forma
-- Raio de 4px em botões, campos e caixas. Sem pílulas.
-- Bordas de 1px em `rule`. Sombra só nas imagens de carta (são objetos).
-- Ícones: só os símbolos do jogo ({S} força, {W} vontade, {L} lore, {I} tinta,
-  {E} exaurir), na cor do texto. Sem ícone decorativo, sem ícone em quadradinho.
+### Forma e profundidade
+- Raio de 6px em botões, campos e placas. Sem pílulas.
+- `.plate`: fundo `night-2`, filete `gilt` e um segundo filete interno bem
+  fraco, como a moldura das cartas. É a única caixa com sombra além das cartas.
+- Cartas são objetos: sombra própria, inclinam e refletem a luz sob o mouse
+  (só mouse, só cartas clicáveis, desligado com movimento reduzido). Foil só
+  nas cartas que são foil de verdade.
+- Fundo da página: luz de lampião parada no alto e um grão de papel bem leve.
+  Nada se mexe no fundo.
 
 ### Movimento
-- Movimento explica uma mudança de lugar ou estado: a carta indo para o
-  tinteiro, a tradução cobrindo a carta. Nada se mexe sozinho em repouso.
-- Transições de 150 a 300ms, ease-out, sem quique. Sem pulsar, sem brilho.
+- Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,
+  a tradução cobrindo a carta, o sublinhado do menu indo para a página nova,
+  o leque de cartas abrindo na capa uma vez.
+- Transições de 150 a 450ms, ease-out, sem quique. Sem pulsar, sem brilho
+  piscando, sem animação em loop.
 - `prefers-reduced-motion` desliga tudo que não é essencial.
 
 ### Texto
 - O título diz o que a página é. Sem sobretítulo, slogan ou frase de efeito.
 - Botão diz a ação: "Jogar a partida guiada", "Abrir a caixa", "Copiar a lista".
-- Sem emoji. Sem travessão (—) no texto do site; use ponto ou vírgula. O
-  travessão só aparece onde a própria carta usa (custos de habilidade).
+- Sem emoji. Sem travessão (—) no texto do site; use ponto ou vírgula.
 - Fale com a pessoa ("você"), frases curtas, termo em inglês entre parênteses
   na primeira vez quando ajuda a ler a carta.
 
@@ -94,10 +119,11 @@ Toda tela que carrega dados mostra carregando, vazio e erro. Toda ação que
 falha diz o porquê ("Está secando: entrou neste turno").
 
 ## Não fazer
+- Texto em gradiente, vidro (blur), estrelas de fundo, brilho pulsando, confete.
 - Sobretítulo acima do título, selo/pílula acima do título principal.
 - Números grandes de efeito ("20 · 60 · 2") como enfeite de capa.
 - Grade de cards iguais com ícone, título e texto.
-- Gradiente, texto em gradiente, brilho, halo, vidro (blur), estrelas de fundo.
 - Emoji como ícone. Ícone dentro de quadrado colorido.
-- Card dentro de card, borda colorida de um lado só.
+- Placa dentro de placa, borda colorida de um lado só (exceto citação).
+- Ouro em parágrafo inteiro ou em mais de um botão preenchido por tela.
 - Placeholder repetindo o rótulo.

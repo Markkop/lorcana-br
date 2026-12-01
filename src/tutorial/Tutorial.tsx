@@ -5,6 +5,7 @@ import { CardImage } from '../components/CardView'
 import { Icons } from '../components/RichText'
 import { GameIcon } from '../components/Icons'
 import { CardBack } from '../components/CardBack'
+import { InkMark } from '../components/Layout'
 import { TYPE_PT } from '../lib/cards'
 import { actionsFor, apply, card, has, initial, inZone, PHASES, readyInk, singerValue, whyNot, type GS, type Inst, type Op, type Owner } from './engine'
 import { CHAPTERS, expectOps, STEPS, type Expect } from './script'
@@ -221,7 +222,7 @@ export default function Tutorial() {
   const ctx: BoardCtx = { s, hl, dimming, fx, shake, tapCard: onTapCard, hint: !tg && !sheet && !busy ? expectsCard : null, targeting: !!tg }
 
   return (
-    <div data-step={idx} data-busy={busy ? 1 : 0} data-expect={JSON.stringify(e ?? null)} className="fixed inset-0 flex flex-col overflow-hidden bg-paper text-ink">
+    <div data-step={idx} data-busy={busy ? 1 : 0} data-expect={JSON.stringify(e ?? null)} className="fixed inset-0 flex flex-col overflow-hidden bg-night text-fg">
       <TopBar idx={idx} jump={jump} />
       <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
         <Coach s={s} idx={idx} busy={busy} next={() => enter(idx + 1)} back={() => idx > 0 && jump(idx - 1)} doForMe={doForMe} tg={tg} cancelTg={() => setTg(null)} />
@@ -237,8 +238,8 @@ export default function Tutorial() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className={`pointer-events-none fixed left-1/2 top-[22%] z-[60] w-[min(90vw,400px)] -translate-x-1/2 lg:top-[46%] rounded border-2 bg-paper px-4 py-3 text-[0.95rem] font-semibold shadow-[0_2px_0_rgb(29_27_34/.15)] lg:left-[calc(50%-170px)] ${
-                toast.kind === 'bad' ? 'border-danger text-danger' : 'border-ink'
+              className={`pointer-events-none fixed left-1/2 top-[22%] z-[60] w-[min(90vw,400px)] -translate-x-1/2 lg:top-[46%] rounded border-2 bg-night px-4 py-3 text-[0.95rem] font-semibold shadow-[0_10px_30px_-8px_rgb(0_0_0/.8)] lg:left-[calc(50%-170px)] ${
+                toast.kind === 'bad' ? 'border-danger text-danger' : 'border-gilt'
               }`}
             >
               {toast.kind === 'bad' && <span className="label mr-2 !text-danger">Não pode</span>}
@@ -261,10 +262,11 @@ const EASE = { duration: 0.35, ease: [0.2, 0.7, 0.3, 1] as const }
 function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
   const chapter = STEPS[Math.min(idx, STEPS.length - 1)].chapter
   return (
-    <header className="z-30 border-b border-rule bg-paper">
+    <header className="z-30 border-b border-line bg-night">
       <div className="flex h-12 items-center gap-4 px-3 sm:px-4">
-        <Link to="/" className="shrink-0 text-[0.95rem] font-bold">
-          Lorcana BR
+        <Link to="/" className="flex shrink-0 items-center gap-2 font-display text-[0.95rem] font-bold text-gold-2" aria-label="Lorcana BR, página inicial">
+          <InkMark size={22} />
+          <span className="hidden sm:inline">Lorcana BR</span>
         </Link>
         <nav className="scrollbar-thin flex min-w-0 flex-1 gap-4 overflow-x-auto text-[0.9rem]" aria-label="Capítulos">
           {CHAPTERS.map((c) => {
@@ -275,19 +277,19 @@ function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
                 key={c}
                 onClick={() => jump(first)}
                 aria-current={active ? 'step' : undefined}
-                className={`shrink-0 whitespace-nowrap py-1 ${active ? 'font-semibold underline decoration-2 underline-offset-[6px]' : 'text-ink-3 hover:text-ink'}`}
+                className={`shrink-0 whitespace-nowrap py-1 ${active ? 'font-semibold text-gold-2 underline decoration-gold decoration-2 underline-offset-[6px]' : 'text-fg-3 hover:text-fg'}`}
               >
                 {c}
               </button>
             )
           })}
         </nav>
-        <Link to="/regras" className="hidden shrink-0 text-[0.9rem] text-ink-2 hover:text-ink sm:block">
+        <Link to="/regras" className="hidden shrink-0 text-[0.9rem] text-fg-2 hover:text-fg sm:block">
           Sair para as regras
         </Link>
       </div>
-      <div className="h-[3px] bg-paper-2">
-        <motion.div className="h-full bg-ink" animate={{ width: `${(Math.min(idx, STEPS.length) / STEPS.length) * 100}%` }} transition={EASE} />
+      <div className="h-[3px] bg-night-2">
+        <motion.div className="h-full bg-gold" animate={{ width: `${(Math.min(idx, STEPS.length) / STEPS.length) * 100}%` }} transition={EASE} />
       </div>
     </header>
   )
@@ -302,8 +304,8 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
   const e = step.expect
   const tgText = tg && (tg.stage === 'target' ? (tg.kind === 'sing' ? 'Agora escolha o alvo da canção.' : 'Escolha quem vai ser desafiado.') : tg.stage === 'singer' ? 'Quem vai cantar?' : tg.stage === 'base' ? 'Por cima de quem?' : 'Para qual local?')
   return (
-    <aside className="relative z-20 order-first shrink-0 border-b border-rule bg-paper px-3 py-3 sm:px-4 lg:order-last lg:flex lg:w-[340px] lg:flex-col lg:border-b-0 lg:border-l lg:px-6 lg:py-7">
-      <p className="hidden text-[0.85rem] text-ink-3 lg:block">
+    <aside className="relative z-20 order-first shrink-0 border-b border-line bg-night px-3 py-3 sm:px-4 lg:order-last lg:flex lg:w-[340px] lg:flex-col lg:border-b-0 lg:border-l lg:px-6 lg:py-7">
+      <p className="hidden text-[0.85rem] text-fg-3 lg:block">
         {step.chapter} · passo {idx + 1} de {STEPS.length}
       </p>
       <AnimatePresence mode="wait">
@@ -312,7 +314,7 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
             <Icons text={tgText ?? step.say} />
           </p>
           {step.note && !tg && (
-            <p className="mt-1 text-[0.92rem] leading-snug text-ink-2 lg:mt-3 lg:text-base">
+            <p className="mt-1 text-[0.92rem] leading-snug text-fg-2 lg:mt-3 lg:text-base">
               <Icons text={step.note} />
             </p>
           )}
@@ -324,11 +326,11 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
         </p>
       )}
       <div className="mt-2 flex items-center gap-3 lg:mt-4">
-        <button onClick={back} disabled={idx === 0} className="rounded border border-rule px-2.5 py-1.5 text-sm text-ink-2 disabled:opacity-30" >
+        <button onClick={back} disabled={idx === 0} className="rounded border border-line px-2.5 py-1.5 text-sm text-fg-2 disabled:opacity-30" >
           Voltar
         </button>
         {busy ? (
-          <span className="text-[0.95rem] text-ink-3">Acontecendo na mesa…</span>
+          <span className="text-[0.95rem] text-fg-3">Acontecendo na mesa…</span>
         ) : e.kind === 'next' ? (
           <button onClick={next} className="btn !py-1.5">
             {e.label ?? 'Continuar'}
@@ -338,7 +340,7 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
             Cancelar
           </button>
         ) : (
-          <button onClick={doForMe} className="link ml-auto shrink-0 text-sm text-ink-3">
+          <button onClick={doForMe} className="link ml-auto shrink-0 text-sm text-fg-3">
             fazer por mim
           </button>
         )}
@@ -346,7 +348,7 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
 
       {/* Diário da partida (desktop) */}
       <div className="mt-8 hidden min-h-0 flex-1 flex-col lg:flex">
-        <p className="label border-b border-rule pb-1">Diário da partida</p>
+        <p className="label border-b border-line pb-1">Diário da partida</p>
         <ul className="scrollbar-thin mt-1 flex min-h-0 flex-1 flex-col-reverse overflow-y-auto pr-1">
           {[...s.log]
             .reverse()
@@ -357,9 +359,9 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
                   {l.t}
                 </li>
               ) : (
-                <li key={s.log.length - k} className={`flex gap-2 border-b border-rule/60 py-1.5 text-[0.9rem] leading-snug ${k > 11 ? 'opacity-50' : ''}`}>
-                  <span className={`w-14 shrink-0 text-[0.8rem] ${l.who === 'me' ? 'font-semibold' : 'text-ink-3'}`}>{l.who === 'me' ? 'Você' : 'Oponente'}</span>
-                  <span className={l.who === 'me' ? '' : 'text-ink-2'}>{l.t.replace(/^(Você|Oponente):? /, '')}</span>
+                <li key={s.log.length - k} className={`flex gap-2 border-b border-line/60 py-1.5 text-[0.9rem] leading-snug ${k > 11 ? 'opacity-50' : ''}`}>
+                  <span className={`w-14 shrink-0 text-[0.8rem] ${l.who === 'me' ? 'font-semibold' : 'text-fg-3'}`}>{l.who === 'me' ? 'Você' : 'Oponente'}</span>
+                  <span className={l.who === 'me' ? '' : 'text-fg-2'}>{l.t.replace(/^(Você|Oponente):? /, '')}</span>
                 </li>
               ),
             )}
@@ -377,7 +379,7 @@ type BoardCtx = { s: GS; hl: Set<string>; dimming: boolean; fx: Fx[]; shake: str
 function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
   const { s } = ctx
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden bg-paper-2 px-2 pb-1 pt-1 [--cw:min(17.5vw,8.3dvh,calc((100dvh-250px)/6.3))] sm:px-4 md:[--cw:min(10vw,8.6dvh)] lg:[--cw:min(7.4vw,11.2dvh)]">
+    <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden mat px-2 pb-1 pt-1 [--cw:min(17.5vw,8.3dvh,calc((100dvh-250px)/6.3))] sm:px-4 md:[--cw:min(10vw,8.6dvh)] lg:[--cw:min(7.4vw,11.2dvh)]">
       <Zone id="opp-area" ctx={ctx} className="flex flex-col gap-1">
         <OppHand s={s} />
         <StatsRow owner="opp" ctx={ctx} />
@@ -421,14 +423,14 @@ function OppHand({ s }: { s: GS }) {
 function LorePill({ owner, s }: { owner: Owner; s: GS }) {
   const v = s.lore[owner]
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded border border-ink bg-paper px-2 py-1">
+    <div className="flex min-w-0 items-center gap-2 rounded border border-gilt bg-night px-2 py-1">
       <GameIcon k="L" size={14} />
-      <motion.span key={v} initial={{ backgroundColor: '#ffe15a' }} animate={{ backgroundColor: 'rgba(255,225,90,0)' }} transition={{ duration: 1.2 }} className="rounded-sm px-0.5 text-lg font-bold leading-none tabular-nums">
+      <motion.span key={v} initial={{ backgroundColor: 'rgba(226,188,98,.55)' }} animate={{ backgroundColor: 'rgba(226,188,98,0)' }} transition={{ duration: 1.2 }} className="rounded-sm px-0.5 text-lg font-bold leading-none tabular-nums">
         {v}
       </motion.span>
-      <span className="hidden text-[0.75rem] text-ink-3 sm:inline">de 20</span>
-      <div className="hidden h-1 w-14 bg-rule sm:block">
-        <motion.div className="h-full bg-ink" animate={{ width: `${(v / 20) * 100}%` }} transition={EASE} />
+      <span className="hidden text-[0.75rem] text-fg-3 sm:inline">de 20</span>
+      <div className="hidden h-1 w-14 bg-line sm:block">
+        <motion.div className="h-full bg-gold" animate={{ width: `${(v / 20) * 100}%` }} transition={EASE} />
       </div>
     </div>
   )
@@ -446,11 +448,11 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
       <Zone id={`${owner}-lore`} ctx={ctx}>
         <LorePill owner={owner} s={s} />
       </Zone>
-      <Zone id={`${owner}-ink`} ctx={ctx} className="flex min-h-[calc(var(--cw)*0.6)] min-w-0 max-w-[calc(var(--cw)*3.6)] flex-1 items-center gap-1 border border-dashed border-ink-3/60 px-1.5 py-1">
+      <Zone id={`${owner}-ink`} ctx={ctx} className="flex min-h-[calc(var(--cw)*0.6)] min-w-0 max-w-[calc(var(--cw)*3.6)] flex-1 items-center gap-1 border border-dashed border-gold/30 px-1.5 py-1">
         <span className="mr-0.5 flex shrink-0 items-center gap-0.5 text-[0.75rem] font-semibold tabular-nums">
           <GameIcon k="I" size={12} />
           {readyInk(s, owner)}
-          <span className="font-normal text-ink-3">/{ink.length}</span>
+          <span className="font-normal text-fg-3">/{ink.length}</span>
         </span>
         <div className={`flex min-w-0 flex-1 gap-1 ${mine ? '' : 'flex-row-reverse'}`}>
           {ink.map((c) => (
@@ -461,13 +463,13 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
         </div>
       </Zone>
       <div className="flex-1" />
-      <Zone id={`${owner}-discard`} ctx={ctx} className="relative grid h-[calc(var(--cw)*0.62*1.4)] w-[calc(var(--cw)*0.62)] shrink-0 place-items-center border border-dashed border-ink-3/60">
+      <Zone id={`${owner}-discard`} ctx={ctx} className="relative grid h-[calc(var(--cw)*0.62*1.4)] w-[calc(var(--cw)*0.62)] shrink-0 place-items-center border border-dashed border-gold/30">
         {top ? (
           <motion.div key={top.uid} layoutId={top.uid} transition={EASE} className="w-full" onClick={() => ctx.tapCard(top.uid)}>
             <CardImage card={card(s, top.uid)} onClick={null} />
           </motion.div>
         ) : (
-          <span className="text-[0.6rem] text-ink-3">descarte</span>
+          <span className="text-[0.6rem] text-fg-3">descarte</span>
         )}
       </Zone>
       <Zone id={`${owner}-deck`} ctx={ctx} className="relative h-[calc(var(--cw)*0.62*1.4)] w-[calc(var(--cw)*0.62)] shrink-0">
@@ -482,7 +484,7 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
             <CardBack className="w-full" />
           </motion.div>
         ))}
-        <span className="absolute -bottom-1.5 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-ink px-1 text-[0.65rem] font-semibold tabular-nums text-paper">{s.deckCount[owner]}</span>
+        <span className="absolute -bottom-1.5 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-gold px-1 text-[0.65rem] font-semibold tabular-nums text-night">{s.deckCount[owner]}</span>
       </Zone>
     </div>
   )
@@ -495,12 +497,12 @@ function PlayRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
   const loose = play.filter((c) => card(s, c.uid).type !== 'Location' && !c.at)
   return (
     <div className="flex min-h-[calc(var(--cw)*1.42)] items-center justify-center gap-[calc(var(--cw)*0.12)] px-1">
-      {!play.length && <span className="text-[0.8rem] text-ink-3">{owner === 'me' ? 'sua área de jogo' : 'área de jogo do oponente'}</span>}
+      {!play.length && <span className="text-[0.8rem] text-fg-3">{owner === 'me' ? 'sua área de jogo' : 'área de jogo do oponente'}</span>}
       {loose.map((c) => (
         <BoardCard key={c.uid} inst={c} ctx={ctx} />
       ))}
       {locs.map((l) => (
-        <div key={l.uid} className="flex items-center gap-1 rounded border border-dashed border-ink-3/60 p-1">
+        <div key={l.uid} className="flex items-center gap-1 rounded border border-dashed border-gold/30 p-1">
           <BoardCard inst={l} ctx={ctx} />
           {play
             .filter((c) => c.at === l.uid)
@@ -542,12 +544,12 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
       {on && <Marker />}
       {ctx.hint === inst.uid && <Hint />}
       {inst.dmg > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 z-20 grid h-6 w-6 place-items-center rounded-full border-2 border-paper bg-danger text-xs font-bold text-paper" aria-label={`${inst.dmg} de dano`}>
+        <span className="absolute -right-1.5 -top-1.5 z-20 grid h-6 w-6 place-items-center rounded-full border-2 border-night bg-danger text-xs font-bold text-night" aria-label={`${inst.dmg} de dano`}>
           {inst.dmg}
         </span>
       )}
-      {inst.drying && <span className="absolute -bottom-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm border border-ink bg-paper px-1 text-[0.6rem] font-semibold">secando</span>}
-      {inst.under && <span className="absolute -left-1.5 -top-1.5 z-20 rounded-sm bg-ink px-1 text-[0.6rem] font-semibold text-paper">Shift</span>}
+      {inst.drying && <span className="absolute -bottom-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm border border-gilt bg-night px-1 text-[0.6rem] font-semibold">secando</span>}
+      {inst.under && <span className="absolute -left-1.5 -top-1.5 z-20 rounded-sm bg-gold px-1 text-[0.6rem] font-semibold text-night">Shift</span>}
       <AnimatePresence>
         {pops.map((p) => (
           <motion.span
@@ -556,7 +558,7 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
             animate={{ y: -40, opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: [0.2, 0.7, 0.3, 1] }}
-            className={`pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-base font-bold ${p.kind === 'lore' ? 'bg-mark text-ink' : 'bg-danger text-paper'}`}
+            className={`pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-base font-bold ${p.kind === 'lore' ? 'bg-mark text-night' : 'bg-danger text-night'}`}
           >
             {p.kind === 'lore' ? `+${p.n} lore` : `${p.n} de dano`}
           </motion.span>
@@ -572,20 +574,20 @@ function Marker() {
 }
 
 function Hint() {
-  return <span className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-sm bg-mark px-1.5 py-0.5 text-[0.7rem] font-semibold text-ink">toque aqui</span>
+  return <span className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-sm bg-mark px-1.5 py-0.5 text-[0.7rem] font-semibold text-night">toque aqui</span>
 }
 
 function PhaseBar({ s, ctx, onPass, passHl }: { s: GS; ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
   const mine = s.active === 'me'
   return (
-    <div className="relative z-[2] flex items-center gap-2 border-y border-rule px-1 py-1">
+    <div className="relative z-[2] flex items-center gap-2 border-y border-line px-1 py-1">
       <span className="shrink-0 text-[0.8rem] font-semibold">{s.phase < 0 ? 'Preparação' : mine ? `Seu turno ${s.turn.me}` : 'Turno do oponente'}</span>
       <Zone id="phases" ctx={ctx} className="flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-0.5 sm:gap-2">
         {PHASES.map((p, i) => (
           <span
             key={p}
             title={p}
-            className={`rounded-sm py-0.5 text-[0.72rem] sm:px-1.5 sm:text-[0.8rem] ${s.phase === i ? 'bg-ink px-1.5 font-semibold text-paper' : s.phase > i ? 'text-ink-2' : 'text-ink-3/70'}`}
+            className={`rounded-sm py-0.5 text-[0.72rem] sm:px-1.5 sm:text-[0.8rem] ${s.phase === i ? 'bg-gold px-1.5 font-semibold text-night' : s.phase > i ? 'text-fg-2' : 'text-fg-3/70'}`}
           >
             <span className={s.phase === i ? '' : 'hidden sm:inline'}>{p}</span>
             {s.phase !== i && <span className="sm:hidden">·</span>}
@@ -593,7 +595,7 @@ function PhaseBar({ s, ctx, onPass, passHl }: { s: GS; ctx: BoardCtx; onPass: ()
         ))}
       </Zone>
       <div className="relative shrink-0">
-        <button onClick={onPass} disabled={!mine} className={`rounded border px-2.5 py-1 text-[0.8rem] font-semibold disabled:opacity-30 ${passHl ? 'border-ink bg-ink text-paper' : 'border-ink-3 text-ink-2'}`}>
+        <button onClick={onPass} disabled={!mine} className={`rounded border px-2.5 py-1 text-[0.8rem] font-semibold disabled:opacity-30 ${passHl ? 'border-gilt bg-gold text-night' : 'border-fg-3 text-fg-2'}`}>
           Passar turno
         </button>
         {passHl && <Marker />}
@@ -646,7 +648,7 @@ function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; clos
   const kws = ['Bodyguard', 'Rush', 'Reckless', 'Evasive', 'Challenger', 'Singer', 'Shift', 'Ward', 'Resist', 'Support'].filter((k) => has(c, k))
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.12 } }}
@@ -658,7 +660,7 @@ function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; clos
         exit={{ y: 16, opacity: 0, transition: { duration: 0.12 } }}
         transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
         onClick={(ev) => ev.stopPropagation()}
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t border border-rule bg-paper p-4 sm:rounded sm:p-5"
+        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t border border-line bg-night p-4 sm:rounded sm:p-5"
       >
         <div className="flex gap-4">
           <div className={`${c.landscape ? 'w-44 sm:w-56' : 'w-32 sm:w-44'} shrink-0`}>
@@ -669,14 +671,14 @@ function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; clos
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xl font-bold leading-tight">{c.namePt ?? c.name}</p>
-            {c.version && <p className="text-ink-2">{c.versionPt ?? c.version}</p>}
-            <p className="mt-1 text-sm text-ink-3">
+            {c.version && <p className="text-fg-2">{c.versionPt ?? c.version}</p>}
+            <p className="mt-1 text-sm text-fg-3">
               {TYPE_PT[c.type]} · custo {c.cost} · {c.inkwell ? 'tintável' : 'não tintável'}
             </p>
             {kws.length > 0 && <p className="mt-2 text-sm font-semibold">{kws.join(', ')}</p>}
             {i.drying && <p className="mt-2 text-sm">Secando: entrou neste turno.</p>}
             {i.dmg > 0 && <p className="mt-1 text-sm text-danger">Dano: {i.dmg}</p>}
-            <div className="mt-2 hidden space-y-1 text-sm leading-relaxed text-ink-2 sm:block">
+            <div className="mt-2 hidden space-y-1 text-sm leading-relaxed text-fg-2 sm:block">
               {c.pt.slice(0, 2).map((l, k) => (
                 <p key={k}>
                   <Icons text={l} />
@@ -686,12 +688,12 @@ function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; clos
           </div>
         </div>
         {acts.length > 0 && (
-          <div className="mt-4 divide-y divide-rule border-y border-rule">
+          <div className="mt-4 divide-y divide-line border-y border-line">
             {acts.map((a) => {
               const r = whyNot(s, a.kind, uid)
               const isExp = expected && 'uid' in expected && expected.uid === uid && expected.kind === a.kind
               return (
-                <button key={a.kind} onClick={() => onAction(a.kind, uid)} className={`flex w-full items-baseline justify-between gap-3 px-1 py-3 text-left ${r && !isExp ? 'text-ink-3' : ''}`}>
+                <button key={a.kind} onClick={() => onAction(a.kind, uid)} className={`flex w-full items-baseline justify-between gap-3 px-1 py-3 text-left ${r && !isExp ? 'text-fg-3' : ''}`}>
                   <span className={`font-semibold ${isExp ? 'mark' : ''}`}>
                     <Icons text={a.label} />
                   </span>
@@ -701,7 +703,7 @@ function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; clos
             })}
           </div>
         )}
-        <button onClick={close} className="mt-3 w-full py-2 text-sm text-ink-2">
+        <button onClick={close} className="mt-3 w-full py-2 text-sm text-fg-2">
           Fechar
         </button>
       </motion.div>
@@ -712,11 +714,11 @@ function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; clos
 /* ------------------------------------------------------------------ */
 function Victory({ s, restart }: { s: GS; restart: () => void }) {
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-ink/50 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.25 }} className="w-full max-w-md rounded border border-rule bg-paper p-6 sm:p-8">
+    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+      <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.25 }} className="w-full max-w-md rounded border border-line bg-night p-6 sm:p-8">
         <h2 className="text-3xl font-bold">Você venceu, {s.lore.me} a {s.lore.opp}</h2>
-        <p className="mt-2 text-ink-2">Isso é uma partida de Lorcana. O que você usou:</p>
-        <ul className="mt-3 divide-y divide-rule border-y border-rule">
+        <p className="mt-2 text-fg-2">Isso é uma partida de Lorcana. O que você usou:</p>
+        <ul className="mt-3 divide-y divide-line border-y border-line">
           {['Tinta: uma carta com anel por turno', 'Quem acabou de entrar está secando', 'Missão: exaure e ganha lore', 'Só personagem exaurido pode ser desafiado', 'Canções, Shift e locais'].map((t) => (
             <li key={t} className="py-2">
               {t}
@@ -730,7 +732,7 @@ function Victory({ s, restart }: { s: GS; restart: () => void }) {
           <Link to="/regras" className="link">
             Ler as regras completas
           </Link>
-          <button onClick={restart} className="link text-ink-2">
+          <button onClick={restart} className="link text-fg-2">
             Jogar de novo
           </button>
         </div>

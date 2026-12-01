@@ -153,7 +153,7 @@ export default function Cards() {
         Esconder reimpressões
       </label>
       {nFilters > 0 && (
-        <button onClick={clear} className="link text-ink-2">
+        <button onClick={clear} className="link text-fg-2">
           Limpar filtros
         </button>
       )}
@@ -189,19 +189,19 @@ export default function Cards() {
             </button>
           </div>
 
-          <details className="mt-4 rounded border border-rule lg:hidden">
+          <details className="mt-4 rounded border border-line lg:hidden">
             <summary className="cursor-pointer px-3 py-2 font-semibold">Filtros{nFilters ? ` (${nFilters})` : ''}</summary>
-            <div className="border-t border-rule p-3">{filters}</div>
+            <div className="border-t border-line p-3">{filters}</div>
           </details>
 
-          <p className="mt-5 border-b border-rule pb-2 text-ink-3" aria-live="polite">
+          <p className="mt-5 border-b border-line pb-2 text-fg-3" aria-live="polite">
             {data ? `${list.length.toLocaleString('pt-BR')} cartas` : err ? '' : 'Carregando as cartas…'}
           </p>
 
           {err && (
             <div className="mt-6 max-w-lg">
               <p className="font-semibold">Não deu para carregar as cartas.</p>
-              <p className="mt-1 text-ink-2">Verifique a conexão e tente de novo.</p>
+              <p className="mt-1 text-fg-2">Verifique a conexão e tente de novo.</p>
               <button onClick={() => location.reload()} className="btn-line mt-3">
                 Tentar de novo
               </button>
@@ -211,7 +211,7 @@ export default function Cards() {
           {!data && !err && (
             <div className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
               {Array.from({ length: 10 }).map((_, i) => (
-                <div key={i} className="aspect-[674/940] rounded bg-paper-2" />
+                <div key={i} className="aspect-[674/940] rounded bg-night-2" />
               ))}
             </div>
           )}
@@ -222,7 +222,7 @@ export default function Cards() {
                 <CardImage card={c} translate={tr} />
                 <p className="mt-2 truncate text-[0.9rem] leading-snug">
                   {c.namePt && c.namePt !== c.name ? c.namePt : c.name}
-                  {(c.versionPt ?? c.version) && <span className="block truncate text-ink-3">{c.versionPt ?? c.version}</span>}
+                  {(c.versionPt ?? c.version) && <span className="block truncate text-fg-3">{c.versionPt ?? c.version}</span>}
                 </p>
               </div>
             ))}
@@ -231,7 +231,7 @@ export default function Cards() {
           {data && list.length === 0 && (
             <div className="py-12">
               <p className="font-semibold">Nenhuma carta com esses filtros.</p>
-              <p className="mt-1 text-ink-2">Tente outro termo ou</p>
+              <p className="mt-1 text-fg-2">Tente outro termo ou</p>
               <button onClick={clear} className="btn-line mt-3">
                 Limpar filtros e busca
               </button>

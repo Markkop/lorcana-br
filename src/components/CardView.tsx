@@ -34,17 +34,42 @@ export function CardImage({
   const [loaded, setLoaded] = useState(false)
   const click = onClick === null ? undefined : (onClick ?? (() => modal.open(card, translate)))
   const label = `${card.namePt ?? card.name}${card.version ? ', ' + (card.versionPt ?? card.version) : ''}`
+  // inclinação só com mouse, só em carta que dá para pegar
+  const face = useRef<HTMLDivElement>(null)
+  const canTilt = !!click && !exerted
+  const move = (e: React.PointerEvent) => {
+    const el = face.current
+    if (!canTilt || !el || e.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const r = el.getBoundingClientRect()
+    const x = (e.clientX - r.left) / r.width
+    const y = (e.clientY - r.top) / r.height
+    el.classList.add('tilting')
+    el.style.setProperty('--rx', `${(0.5 - y) * 12}deg`)
+    el.style.setProperty('--ry', `${(x - 0.5) * 14}deg`)
+    el.style.setProperty('--gx', `${x * 100}%`)
+    el.style.setProperty('--gy', `${y * 100}%`)
+    el.style.setProperty('--go', '1')
+  }
+  const leave = () => {
+    const el = face.current
+    if (!el) return
+    el.classList.remove('tilting')
+    for (const k of ['--rx', '--ry', '--gx', '--gy', '--go']) el.style.removeProperty(k)
+  }
 
   return (
     <div className={`relative ${className}`} style={{ aspectRatio: card.landscape ? '940 / 674' : '674 / 940' }}>
       <motion.div animate={{ rotate: exerted ? 90 : 0, scale: exerted ? 0.74 : 1 }} transition={{ duration: 0.25, ease: [0.2, 0.7, 0.3, 1] }} className="h-full w-full">
         <div
+          ref={face}
+          onPointerMove={move}
+          onPointerLeave={leave}
           onClick={click}
           role={click ? 'button' : undefined}
           tabIndex={click ? 0 : undefined}
           onKeyDown={(e) => click && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click())}
           aria-label={label}
-          className={`card-face ${foil ? 'foil' : ''} h-full w-full bg-paper-2 ${click ? 'cursor-pointer' : ''} ${dim ? 'opacity-40 grayscale' : ''}`}
+          className={`card-face ${foil ? 'foil' : ''} h-full w-full bg-night-3 ${click ? 'cursor-pointer' : ''} ${dim ? 'opacity-40 grayscale' : ''}`}
           style={{ containerType: 'inline-size', borderRadius: card.landscape ? '3.3% / 4.6%' : undefined }}
         >
           <img
@@ -84,23 +109,24 @@ export function TranslationOverlay({ card }: { card: Card }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: '4%' }}
       transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
-      className="absolute flex flex-col overflow-hidden bg-paper text-ink"
+      className="absolute flex flex-col overflow-hidden bg-parchment text-sepia"
       style={{
         top,
         left: '4.5%',
         right: '4.5%',
         bottom: '4.5%',
         borderRadius: '1.5cqw',
-        border: '0.4cqw solid #1d1b22',
+        border: '0.4cqw solid var(--color-gold-3)',
+        boxShadow: '0 0.6cqw 2cqw rgb(0 0 0 / .45)',
         padding: card.landscape ? '2cqw 3cqw' : '3cqw 4cqw',
         zIndex: 2,
       }}
     >
       <div className="leading-tight" style={{ fontSize: card.landscape ? '3.3cqw' : '5.2cqw' }}>
         <span className="font-bold">{name}</span>
-        {version && <span className="text-ink-2" style={{ fontSize: '0.8em' }}>{`, ${version}`}</span>}
+        {version && <span className="text-sepia-2" style={{ fontSize: '0.8em' }}>{`, ${version}`}</span>}
       </div>
-      <div className="mt-[0.6cqw] border-b border-ink/30 pb-[1cqw] text-ink-3" style={{ fontSize: card.landscape ? '1.8cqw' : '2.7cqw' }}>
+      <div className="mt-[0.6cqw] border-b border-sepia/25 pb-[1cqw] text-sepia-2" style={{ fontSize: card.landscape ? '1.8cqw' : '2.7cqw' }}>
         {typeLine(card, true)}
       </div>
       <div className="mt-[1.4cqw] flex-1 space-y-[1.4cqw] overflow-hidden" style={{ fontSize: `${fs}cqw`, lineHeight: 1.3 }}>
@@ -110,7 +136,7 @@ export function TranslationOverlay({ card }: { card: Card }) {
           </p>
         ))}
         {showFlavor && (
-          <p className="whitespace-pre-line italic text-ink-2" style={{ fontSize: '0.88em' }}>
+          <p className="whitespace-pre-line italic text-sepia-2" style={{ fontSize: '0.88em' }}>
             {card.flavorPt}
           </p>
         )}
@@ -186,7 +212,7 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
 
   const big = { ...card, imgSmall: card.img }
   const stats: [string, ReactNode][] = [
-    ['Custo', <span className="flex items-center gap-1.5">{card.cost} <span className="text-ink-3">{card.inkwell ? 'tintável' : 'não tintável'}</span></span>],
+    ['Custo', <span className="flex items-center gap-1.5">{card.cost} <span className="text-fg-3">{card.inkwell ? 'tintável' : 'não tintável'}</span></span>],
     ...(card.strength != null ? [['Força', <span>{card.strength} <GameIcon k="S" /></span>] as [string, ReactNode]] : []),
     ...(card.willpower != null ? [['Vontade', <span>{card.willpower} <GameIcon k="W" /></span>] as [string, ReactNode]] : []),
     ...(card.lore != null ? [['Lore', <span>{card.lore} <GameIcon k="L" /></span>] as [string, ReactNode]] : []),
@@ -195,7 +221,7 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-ink/55 p-3 sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-3 sm:items-center sm:p-6"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
@@ -212,7 +238,7 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
         transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
         ref={panel}
         onClick={(e) => e.stopPropagation()}
-        className="relative grid w-full max-w-5xl gap-x-9 gap-y-4 rounded border border-rule bg-paper p-4 sm:p-7 md:grid-cols-[minmax(0,400px)_1fr]"
+        className="plate relative grid w-full max-w-5xl gap-x-9 gap-y-4 !bg-night p-4 sm:p-7 md:grid-cols-[minmax(0,400px)_1fr]"
       >
         <div className="flex justify-end md:col-span-2 md:-mb-2">
           <button ref={closeBtn} onClick={onClose} className="btn-line !py-1.5 text-sm">
@@ -222,19 +248,19 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
 
         <div className="flex flex-col gap-3">
           <CardImage card={big} translate={pt} onClick={() => setPt((v) => !v)} className={card.landscape ? 'w-full' : 'w-full max-w-[380px]'} eager />
-          <div className="flex w-full max-w-[380px] rounded border border-ink text-sm font-semibold" role="group" aria-label="Idioma da carta">
-            <button onClick={() => setPt(false)} aria-pressed={!pt} className={`flex-1 px-3 py-2 ${!pt ? 'bg-ink text-paper' : ''}`}>
+          <div className="flex w-full max-w-[380px] rounded border border-gilt text-sm font-semibold" role="group" aria-label="Idioma da carta">
+            <button onClick={() => setPt(false)} aria-pressed={!pt} className={`flex-1 px-3 py-2 ${!pt ? 'bg-gold text-night' : ''}`}>
               Inglês (original)
             </button>
-            <button onClick={() => setPt(true)} aria-pressed={pt} className={`flex-1 px-3 py-2 ${pt ? 'bg-ink text-paper' : ''}`}>
+            <button onClick={() => setPt(true)} aria-pressed={pt} className={`flex-1 px-3 py-2 ${pt ? 'bg-gold text-night' : ''}`}>
               Português na carta
             </button>
           </div>
-          <p className="text-sm text-ink-3">Toque na carta ou aperte T para trocar.</p>
+          <p className="text-sm text-fg-3">Toque na carta ou aperte T para trocar.</p>
         </div>
 
         <div className="min-w-0">
-          <p className="text-sm text-ink-3">
+          <p className="text-sm text-fg-3">
             {card.inks.map((i) => (
               <span key={i} className="mr-3 whitespace-nowrap">
                 <span className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
@@ -244,15 +270,15 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
             {RARITY_PT[card.rarity] ?? card.rarity} · {card.setName ?? `Coleção ${card.set}`} · nº {card.num}
           </p>
           <h2 className="mt-2 text-3xl font-bold sm:text-4xl">{card.namePt ?? card.name}</h2>
-          {(card.versionPt ?? card.version) && <p className="mt-1 text-xl text-ink-2">{card.versionPt ?? card.version}</p>}
+          {(card.versionPt ?? card.version) && <p className="mt-1 text-xl text-fg-2">{card.versionPt ?? card.version}</p>}
           {(card.namePt || card.versionPt) && (
-            <p className="mt-1 text-sm text-ink-3">
+            <p className="mt-1 text-sm text-fg-3">
               Em inglês: {card.name}
               {card.version && `, ${card.version}`}
             </p>
           )}
 
-          <dl className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] border-y border-rule">
+          <dl className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] border-y border-line">
             {stats.map(([k, v]) => (
               <div key={k} className="py-2.5 pr-3">
                 <dt className="label">{k}</dt>
@@ -261,16 +287,16 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
             ))}
           </dl>
 
-          <p className="mt-4 text-sm text-ink-3">{typeLine(card, true)}</p>
+          <p className="mt-4 text-sm text-fg-3">{typeLine(card, true)}</p>
 
-          <div className="mt-2 divide-y divide-rule">
-            {card.en.length === 0 && <p className="py-3 italic text-ink-2">Sem habilidades. Uma carta "baunilha": só os números.</p>}
+          <div className="mt-2 divide-y divide-line">
+            {card.en.length === 0 && <p className="py-3 italic text-fg-2">Sem habilidades. Uma carta "baunilha": só os números.</p>}
             {card.en.map((en, i) => (
               <div key={i} className="py-3">
                 <p className="leading-relaxed">
                   <RulesLine line={card.pt[i] ?? en} />
                 </p>
-                <p className="mt-1 text-sm leading-snug text-ink-3">
+                <p className="mt-1 text-sm leading-snug text-fg-3">
                   <span className="label mr-1.5">EN</span>
                   <RulesLine line={en} plain />
                 </p>
@@ -279,13 +305,13 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
           </div>
 
           {card.flavorEn && (
-            <blockquote className="mt-3 border-l-2 border-ink pl-3 text-[0.95rem] italic">
+            <blockquote className="mt-3 border-l-2 border-gold/40 pl-3 text-[0.95rem] italic">
               <p className="whitespace-pre-line">{card.flavorPt ?? card.flavorEn}</p>
-              {card.flavorPt && <p className="mt-1 whitespace-pre-line text-ink-3">{card.flavorEn}</p>}
+              {card.flavorPt && <p className="mt-1 whitespace-pre-line text-fg-3">{card.flavorEn}</p>}
             </blockquote>
           )}
 
-          <p className="mt-5 text-sm text-ink-3">
+          <p className="mt-5 text-sm text-fg-3">
             {card.reviewed ? 'Tradução revisada à mão.' : 'Tradução automática ajustada com o glossário do site. Pode ter erros.'}
           </p>
         </div>

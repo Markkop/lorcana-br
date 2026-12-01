@@ -67,9 +67,9 @@ export function ExertIcon({ size, ...p }: P) {
 export function CostBadge({ cost, inkable = true, size = 40 }: { cost: number | string; inkable?: boolean; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-label={`Custo ${cost}${inkable ? ', tintável' : ''}`} className="shrink-0">
-      {inkable && <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />}
-      <path d="M24 7 38.7 15.5v17L24 41 9.3 32.5v-17z" fill="currentColor" />
-      <text x="24" y="30.5" textAnchor="middle" fontSize="18" fontWeight="700" fill="#f4f2ec" fontFamily="Literata, Georgia, serif">
+      {inkable && <circle cx="24" cy="24" r="22" fill="none" stroke="var(--color-gold)" strokeWidth="1.5" strokeDasharray="3 3" />}
+      <path d="M24 7 38.7 15.5v17L24 41 9.3 32.5v-17z" fill="var(--color-night-3)" stroke="var(--color-gold)" strokeWidth="2" />
+      <text x="24" y="30.5" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--color-gold-2)" fontFamily="Cinzel, Literata, Georgia, serif">
         {cost}
       </text>
     </svg>

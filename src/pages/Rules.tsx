@@ -44,8 +44,8 @@ export default function Rules() {
           <ol className="grid grid-cols-1 gap-x-6 text-[0.95rem] min-[480px]:grid-cols-2 lg:grid-cols-1">
             {TOC.map(([id, t], i) => (
               <li key={id}>
-                <a href={`#${id}`} className={`flex gap-2 py-1 ${active === id ? 'font-semibold text-ink' : 'text-ink-3 hover:text-ink'}`}>
-                  <span className="w-5 shrink-0 text-right tabular-nums">{i + 1}</span>
+                <a href={`#${id}`} className={`flex gap-2 py-1 transition-colors ${active === id ? 'font-semibold text-gold-2' : 'text-fg-3 hover:text-fg'}`}>
+                  <span className={`w-5 shrink-0 text-right tabular-nums ${active === id ? 'text-gold' : ''}`}>{i + 1}</span>
                   {t}
                 </a>
               </li>
@@ -97,9 +97,9 @@ export default function Rules() {
                   ['Principal', 'Faça as ações da seção 6 na ordem que quiser, quantas vezes puder.'],
                   ['Fim', 'Resolva efeitos de "no fim do turno" e passe a vez.'],
                 ].map(([t, d], i) => (
-                  <tr key={t} className="border-b border-rule align-baseline">
+                  <tr key={t} className="border-b border-line align-baseline">
                     <th scope="row" className="w-32 py-3 pr-4 font-semibold">
-                      <span className="mr-2 text-ink-3 tabular-nums">{i + 1}</span>
+                      <span className="mr-2 text-fg-3 tabular-nums">{i + 1}</span>
                       {t}
                     </th>
                     <td className="py-3">
@@ -165,7 +165,7 @@ export default function Rules() {
                   </div>
                   <figcaption className="mt-3">
                     <b>{t}</b>
-                    <span className="block text-[0.95rem] text-ink-2">{d}</span>
+                    <span className="block text-[0.95rem] text-fg-2">{d}</span>
                   </figcaption>
                 </figure>
               ))}
@@ -223,7 +223,7 @@ export default function Rules() {
             />
           </Sec>
 
-          <p className="mt-16 border-t border-rule pt-6 text-lg">
+          <p className="mt-16 border-t border-line pt-6 text-lg">
             Ficou abstrato?{' '}
             <Link to="/aprender" className="link font-semibold">
               Jogue a partida guiada
@@ -239,16 +239,22 @@ export default function Rules() {
 /* ------------------------------------------------------------------ */
 function Sec({ id, n, title, note, children }: { id: string; n: number; title: string; note?: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-20 border-t border-rule pb-14 pt-6 first:border-t-0 first:pt-0">
-      <h2 className="flex items-baseline gap-3 text-[1.75rem] font-bold sm:text-3xl">
-        <span className="text-ink-3 tabular-nums">{n}</span>
+    <section id={id} className="scroll-mt-20 border-t border-line pb-14 pt-6 first:border-t-0 first:pt-0">
+      <h2 className="flex items-center gap-3.5 text-[1.6rem] sm:text-[1.9rem]">
+        <span className="relative grid h-11 w-10 shrink-0 place-items-center text-[1.05rem] text-gold-2" aria-hidden>
+          <svg viewBox="0 0 40 44" className="absolute inset-0 h-full w-full">
+            <path d="M20 1.5 38 11.75v20.5L20 42.5 2 32.25v-20.5z" fill="var(--color-night-3)" stroke="var(--color-gold)" strokeWidth="1.5" />
+          </svg>
+          <span className="relative tabular-nums">{n}</span>
+        </span>
+        <span className="sr-only">{n}. </span>
         {title}
       </h2>
       <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-10">
         <div className="min-w-0">{children}</div>
         {note && (
-          <aside className="border-l border-ink pl-4 text-[0.95rem] leading-relaxed text-ink-2 xl:mt-1 xl:self-start">
-            <p className="label mb-1">Na margem</p>
+          <aside className="rounded-md border border-gilt/80 bg-gold/[0.05] px-4 py-3 text-[0.95rem] leading-relaxed text-fg-2 xl:mt-1 xl:self-start">
+            <p className="label mb-1 !text-gold">Na margem</p>
             <Icons text={note} />
           </aside>
         )}
@@ -265,11 +271,11 @@ function Dl({ items }: { items: [string, string][] }) {
   return (
     <dl className="max-w-[40rem]">
       {items.map(([t, d]) => (
-        <div key={t} className="grid gap-1 border-b border-rule py-3 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
+        <div key={t} className="grid gap-1 border-b border-line py-3 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
           <dt className="font-semibold">
             <Icons text={t} />
           </dt>
-          <dd className="text-ink-2">
+          <dd className="text-fg-2">
             <Icons text={d} />
           </dd>
         </div>
@@ -282,8 +288,8 @@ function PlayMat() {
   const lbl = 'label block'
   return (
     <figure className="max-w-[40rem]">
-      <div className="grid grid-cols-[1fr_auto] gap-px overflow-hidden rounded border border-ink bg-ink">
-        <div className="bg-paper-2 p-3 sm:p-4">
+      <div className="grid grid-cols-[1fr_auto] gap-px overflow-hidden rounded border border-gilt bg-gilt">
+        <div className="bg-night-2 p-3 sm:p-4">
           <span className={lbl}>Área de jogo</span>
           <div className="mt-3 flex flex-wrap items-end gap-2 sm:gap-3">
             {['mickey-friend', 'aurora-regal', 'dinglehopper'].map((k) => (
@@ -297,18 +303,18 @@ function PlayMat() {
           </div>
         </div>
         <div className="grid grid-rows-2 gap-px">
-          <div className="bg-paper-2 p-3">
+          <div className="bg-night-2 p-3">
             <span className={lbl}>Deck</span>
             <div className="mt-2 w-9 sm:w-11">
               <CardBack />
             </div>
           </div>
-          <div className="bg-paper-2 p-3">
+          <div className="bg-night-2 p-3">
             <span className={lbl}>Descarte</span>
-            <span className="mt-1 block text-sm text-ink-3">para cima</span>
+            <span className="mt-1 block text-sm text-fg-3">para cima</span>
           </div>
         </div>
-        <div className="bg-paper-2 p-3 sm:p-4">
+        <div className="bg-night-2 p-3 sm:p-4">
           <span className={lbl}>Tinteiro</span>
           <div className="mt-2 flex gap-2">
             {[0, 1, 2, 3].map((i) => (
@@ -318,14 +324,14 @@ function PlayMat() {
             ))}
           </div>
         </div>
-        <div className="bg-paper-2 p-3">
+        <div className="bg-night-2 p-3">
           <span className={lbl}>Lore</span>
           <span className="mt-1 block text-2xl font-bold">
             12 <GameIcon k="L" />
           </span>
         </div>
       </div>
-      <figcaption className="mt-2 text-[0.95rem] text-ink-2">
+      <figcaption className="mt-2 text-[0.95rem] text-fg-2">
         Duas das quatro tintas estão exauridas: elas já pagaram algo neste turno e voltam a ficar prontas no próximo.
       </figcaption>
     </figure>
@@ -342,7 +348,7 @@ function State({ k, t, d, exerted, drying }: { k: string; t: string; d: string; 
       </div>
       <figcaption className="mt-2">
         <b>{t}</b>
-        <span className="block text-[0.92rem] leading-snug text-ink-2">{d}</span>
+        <span className="block text-[0.92rem] leading-snug text-fg-2">{d}</span>
       </figcaption>
     </figure>
   )
@@ -364,7 +370,7 @@ function Challenge() {
             {a.strength} <GameIcon k="S" /> · {a.willpower} <GameIcon k="W" />
           </p>
         </div>
-        <p className="text-center text-sm text-ink-3">
+        <p className="text-center text-sm text-fg-3">
           dano ao
           <br />
           mesmo tempo
@@ -382,7 +388,7 @@ function Challenge() {
           </p>
         </div>
       </div>
-      <figcaption className="mt-4 text-ink-2">
+      <figcaption className="mt-4 text-fg-2">
         Pumba causa 3 de dano e Iago (vontade 4) sobrevive com 3. Iago causa 1 de volta e Pumba fica com 1. O atacante também fica exaurido.
       </figcaption>
     </figure>
@@ -402,20 +408,20 @@ function AbilityList() {
       {rows.map(([k, t, d]) => {
         const c = fc(k)
         return (
-          <div key={k} className="grid gap-1 border-b border-rule py-3 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
+          <div key={k} className="grid gap-1 border-b border-line py-3 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
             <dt className="font-semibold">{t}</dt>
-            <dd className="text-ink-2">
+            <dd className="text-fg-2">
               <Icons text={d} />
-              <button onClick={() => modal.open(c)} className="mt-1.5 block text-left text-[0.92rem] text-ink">
+              <button onClick={() => modal.open(c)} className="mt-1.5 block text-left text-[0.92rem] text-fg">
                 <span className="link">
                   Exemplo: {c.namePt ?? c.name}, {c.versionPt ?? c.version}
                 </span>
-                <span className="mt-0.5 block italic text-ink-3">
+                <span className="mt-0.5 block italic text-fg-3">
                   <RulesLine line={c.pt[k === 'hercules' ? 0 : c.pt.length - 1] ?? ''} plain />
                 </span>
               </button>
               {k === 'hercules' && (
-                <Link to="/palavras-chave" className="link mt-1 inline-block text-[0.92rem] text-ink">
+                <Link to="/palavras-chave" className="link mt-1 inline-block text-[0.92rem] text-fg">
                   Todas as palavras-chave
                 </Link>
               )}

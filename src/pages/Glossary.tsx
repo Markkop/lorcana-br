@@ -113,14 +113,14 @@ export default function Glossary() {
             {quiz ? 'Mostrar traduções' : 'Esconder traduções para treinar'}
           </button>
         </div>
-        {quiz && <p className="mt-3 text-ink-2">Tente lembrar a tradução e toque no termo para conferir.</p>}
+        {quiz && <p className="mt-3 text-fg-2">Tente lembrar a tradução e toque no termo para conferir.</p>}
 
-        {list.length === 0 && <p className="mt-10 text-ink-2">Nenhum termo com essa busca.</p>}
+        {list.length === 0 && <p className="mt-10 text-fg-2">Nenhum termo com essa busca.</p>}
 
         <div className="mt-8">
           {letters.map(([L, items]) => (
-            <section key={L} className="grid border-t border-ink pt-2 sm:grid-cols-[4rem_minmax(0,1fr)]">
-              <h2 className="text-3xl font-bold leading-none text-ink-3">{L}</h2>
+            <section key={L} className="grid border-t border-gilt pt-2 sm:grid-cols-[4rem_minmax(0,1fr)]">
+              <h2 className="text-3xl font-bold leading-none text-fg-3">{L}</h2>
               <dl>
                 {items.map((g) => {
                   const hide = quiz && !shown.has(g.en)
@@ -128,13 +128,13 @@ export default function Glossary() {
                     <div
                       key={g.en}
                       onClick={() => quiz && setShown((s) => new Set(s).add(g.en))}
-                      className={`grid gap-x-6 gap-y-0.5 border-b border-rule py-3 last:border-0 md:grid-cols-[10rem_10rem_minmax(0,1fr)] lg:grid-cols-[14rem_14rem_minmax(0,1fr)] ${quiz ? 'cursor-pointer' : ''}`}
+                      className={`grid gap-x-6 gap-y-0.5 border-b border-line py-3 last:border-0 md:grid-cols-[10rem_10rem_minmax(0,1fr)] lg:grid-cols-[14rem_14rem_minmax(0,1fr)] ${quiz ? 'cursor-pointer' : ''}`}
                     >
                       <dt className="font-semibold">{g.en}</dt>
-                      <dd className={hide ? 'text-ink-3' : ''}>{hide ? 'toque para ver' : g.pt}</dd>
-                      <dd className="text-[0.95rem] text-ink-2">
+                      <dd className={hide ? 'text-fg-3' : ''}>{hide ? 'toque para ver' : g.pt}</dd>
+                      <dd className="text-[0.95rem] text-fg-2">
                         {!hide && <Icons text={g.d} />}
-                        <span className="ml-2 inline-block text-ink-3">{g.cat}</span>
+                        <span className="ml-2 inline-block text-fg-3">{g.cat}</span>
                       </dd>
                     </div>
                   )

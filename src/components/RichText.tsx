@@ -66,7 +66,7 @@ export function RulesLine({ line, plain = false }: { line: string; plain?: boole
       {ability && <span className="ability-name mr-1">{ability}</span>}
       {segs.map((s, i) =>
         s.startsWith('(') ? (
-          <span key={i} className="italic text-ink-2">
+          <span key={i} className="italic opacity-75">
             <Icons text={s} />
           </span>
         ) : plain ? (

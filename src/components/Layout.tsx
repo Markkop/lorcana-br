@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
+import { motion } from 'motion/react'
 
 export const NAV = [
   { to: '/aprender', label: 'Aprender jogando' },
@@ -11,11 +12,38 @@ export const NAV = [
   { to: '/glossario', label: 'Glossário' },
 ]
 
+/** Hexágono de tinta com uma gota: o custo de toda carta do jogo */
+export function InkMark({ size = 26, className = '' }: { size?: number; className?: string }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden className={className}>
+      <path d="M32 4 56 18v28L32 60 8 46V18z" fill="var(--color-night-3)" stroke="var(--color-gold)" strokeWidth="3.5" />
+      <path d="M32 11 50 21.5v21L32 53 14 42.5v-21z" fill="none" stroke="var(--color-gold)" strokeOpacity=".35" strokeWidth="1.5" />
+      <path d="M32 19c6.5 7.5 9.5 11.6 9.5 15.6a9.5 9.5 0 0 1-19 0c0-4 3-8.1 9.5-15.6z" fill="var(--color-gold-2)" />
+    </svg>
+  )
+}
+
 export function Wordmark() {
   return (
-    <Link to="/" className="whitespace-nowrap text-[1.15rem] font-bold tracking-tight" aria-label="Lorcana BR, página inicial">
-      Lorcana BR
+    <Link to="/" className="group flex items-center gap-2.5 whitespace-nowrap" aria-label="Lorcana BR, página inicial">
+      <InkMark className="transition-transform duration-300 group-hover:rotate-[60deg]" />
+      <span className="font-display text-[1.1rem] font-bold tracking-[0.06em] text-gold-2">
+        Lorcana <span className="text-fg">BR</span>
+      </span>
     </Link>
+  )
+}
+
+/** Filete dourado com o hexágono na ponta */
+export function Flourish({ className = '' }: { className?: string }) {
+  return (
+    <div className={`flex items-center gap-2 text-gold ${className}`} aria-hidden>
+      <svg width="12" height="14" viewBox="0 0 14 16" className="shrink-0">
+        <path d="M7 1 13 4.5v7L7 15 1 11.5v-7z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M7 5.2 9.4 8 7 10.8 4.6 8z" fill="currentColor" />
+      </svg>
+      <span className="h-px flex-1 bg-gradient-to-r from-gold/70 via-gilt to-transparent" />
+    </div>
   )
 }
 
@@ -62,31 +90,37 @@ export function Layout() {
     return () => window.removeEventListener('keydown', k)
   }, [open])
 
-  const navCls = ({ isActive }: { isActive: boolean }) =>
-    `whitespace-nowrap py-1 transition-colors ${isActive ? 'font-semibold text-ink underline decoration-2 underline-offset-[6px]' : 'text-ink-2 hover:text-ink'}`
+  const navCls = ({ isActive }: { isActive: boolean }) => `relative whitespace-nowrap py-1 transition-colors ${isActive ? 'text-gold-2' : 'text-fg-2 hover:text-fg'}`
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b border-rule bg-paper/95 backdrop-blur-[2px]">
-        <div className="mx-auto flex h-14 max-w-6xl items-center gap-8 px-4 sm:px-6">
+      <header className="sticky top-0 z-40 border-b border-gilt/70 bg-night/95">
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
           <Wordmark />
           <nav className="hidden items-center gap-5 text-[0.94rem] lg:flex" aria-label="Principal">
             {NAV.map((n) => (
               <NavLink key={n.to} to={n.to} className={navCls}>
-                {n.label}
+                {({ isActive }) => (
+                  <>
+                    {n.label}
+                    {isActive && (
+                      <motion.span layoutId="nav-underline" transition={{ duration: 0.25, ease: [0.2, 0.7, 0.3, 1] }} className="absolute inset-x-0 -bottom-[17px] h-[2px] bg-gold" />
+                    )}
+                  </>
+                )}
               </NavLink>
             ))}
           </nav>
-          <button className="ml-auto rounded border border-rule px-3 py-1.5 text-sm lg:hidden" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu">
+          <button className="btn-line ml-auto !px-3 !py-1.5 text-sm lg:hidden" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="menu">
             {open ? 'Fechar' : 'Menu'}
           </button>
         </div>
         {open && (
-          <nav id="menu" className="border-t border-rule lg:hidden" aria-label="Principal">
+          <nav id="menu" className="border-t border-line lg:hidden" aria-label="Principal">
             <ul className="mx-auto max-w-6xl px-4 py-2 sm:px-6">
               {NAV.map((n) => (
-                <li key={n.to} className="border-b border-rule last:border-0">
-                  <NavLink to={n.to} className={({ isActive }) => `block py-3 text-lg ${isActive ? 'font-semibold' : 'text-ink-2'}`}>
+                <li key={n.to} className="border-b border-line last:border-0">
+                  <NavLink to={n.to} className={({ isActive }) => `flex items-center gap-3 py-3 text-lg ${isActive ? 'font-semibold text-gold-2' : 'text-fg-2'}`}>
                     {n.label}
                   </NavLink>
                 </li>
@@ -100,11 +134,11 @@ export function Layout() {
         <Outlet />
       </main>
 
-      <footer className="mt-28 border-t border-rule">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-[0.92rem] text-ink-2 sm:px-6 md:grid-cols-[1fr_auto]">
+      <footer className="mt-28 border-t border-gilt/70 bg-night/60">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 text-[0.92rem] text-fg-2 sm:px-6 md:grid-cols-[1fr_auto]">
           <div className="max-w-xl">
-            <p className="font-bold text-ink">Lorcana BR</p>
-            <p className="mt-2">
+            <Wordmark />
+            <p className="mt-4">
               Fansite não oficial, feito por fãs brasileiros. Disney Lorcana é marca da Disney e da Ravensburger. Imagens das cartas © Disney, via{' '}
               <a className="link" href="https://lorcast.com" target="_blank" rel="noreferrer">
                 Lorcast
@@ -130,9 +164,17 @@ export function Layout() {
 /** Cabeçalho de página: o título diz o que a página é, uma linha explica. */
 export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
-    <div className="mx-auto max-w-6xl px-4 pb-8 pt-12 sm:px-6 sm:pt-16">
-      <h1 className="max-w-3xl text-[2.35rem] font-bold sm:text-[3.3rem]">{title}</h1>
-      {sub && <p className="mt-3 max-w-2xl text-lg text-ink-2">{sub}</p>}
+    <div className="mx-auto max-w-6xl px-4 pb-10 pt-12 sm:px-6 sm:pt-16">
+      <motion.h1
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.2, 0.7, 0.3, 1] }}
+        className="max-w-3xl text-[2.2rem] sm:text-[3.1rem]"
+      >
+        {title}
+      </motion.h1>
+      <Flourish className="mt-4 max-w-md" />
+      {sub && <p className="mt-4 max-w-2xl text-lg text-fg-2">{sub}</p>}
       {children}
     </div>
   )

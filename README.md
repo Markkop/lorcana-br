@@ -6,7 +6,7 @@ https://lorcanabr.com
 
 ## Design
 
-As decisões visuais e de texto estão em [`DESIGN.md`](DESIGN.md) (tinta no papel, uma família tipográfica, marca-texto só para guiar). Instruções para agentes em [`AGENTS.md`](AGENTS.md).
+As decisões visuais e de texto estão em [`DESIGN.md`](DESIGN.md) (o Iluminário à noite: azul-tinta, ouro e pergaminho; Cinzel nos títulos, Literata no texto). Instruções para agentes em [`AGENTS.md`](AGENTS.md).
 
 ## Stack
 

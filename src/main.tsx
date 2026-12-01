@@ -16,7 +16,7 @@ const Products = lazy(() => import('./pages/Products'))
 const Glossary = lazy(() => import('./pages/Glossary'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
-const Loading = () => <p className="mx-auto max-w-6xl px-4 py-20 text-ink-3 sm:px-6">Carregando…</p>
+const Loading = () => <p className="mx-auto max-w-6xl px-4 py-20 text-fg-3 sm:px-6">Carregando…</p>
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

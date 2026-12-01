@@ -43,14 +43,14 @@ function Covers({ p, db, size = 'sm' }: { p: Product; db: Db | null; size?: 'sm'
   const covers = (DECKS.covers[p.slug] ?? []).map((id) => db?.byId.get(id)).filter(Boolean) as Card[]
   const w = size === 'lg' ? 'w-[46%]' : 'w-[44%]'
   return (
-    <div className="flex aspect-[4/3] items-center justify-center gap-[3%] rounded bg-paper-2 px-[6%]">
+    <div className="plate mat flex aspect-[4/3] items-center justify-center gap-[3%] px-[6%] transition-[border-color] duration-200 group-hover:border-gold/70">
       {covers.length
         ? covers.map((c) => (
             <div key={c.id} className={w}>
               <CardImage card={size === 'lg' ? { ...c, imgSmall: c.img } : c} foil onClick={size === 'lg' ? undefined : null} eager />
             </div>
           ))
-        : [0, 1].map((i) => <div key={i} className={`${w} aspect-[674/940] rounded bg-rule/60`} />)}
+        : [0, 1].map((i) => <div key={i} className={`${w} aspect-[674/940] rounded bg-line/60`} />)}
     </div>
   )
 }
@@ -79,11 +79,11 @@ function ProductList({ db }: { db: Db | null }) {
             <li key={p.slug}>
               <Link to={`/produtos/${p.slug}`} className="group block">
                 <Covers p={p} db={db} />
-                <p className="mt-4 text-ink-3">
+                <p className="mt-4 text-fg-3">
                   {p.kind} · {p.setName}
                 </p>
                 <h2 className="mt-1 text-xl font-bold group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{p.kind === 'Deck Inicial' ? p.short : p.title}</h2>
-                <p className="mt-1 text-ink-2">{p.blurb}</p>
+                <p className="mt-1 text-fg-2">{p.blurb}</p>
                 {p.inks.length > 0 && (
                   <p className="mt-2 text-[0.95rem]">
                     <Inks inks={p.inks} />
@@ -93,7 +93,7 @@ function ProductList({ db }: { db: Db | null }) {
             </li>
           ))}
         </ul>
-        <p className="mt-14 max-w-2xl text-[0.95rem] text-ink-3">
+        <p className="mt-14 max-w-2xl text-[0.95rem] text-fg-3">
           Listas compiladas de lojas e sites da comunidade; a Ravensburger não publica as listas dos decks. As fontes estão em cada produto. Preço e disponibilidade variam
           por loja.
         </p>
@@ -113,33 +113,33 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
-      <Link to="/produtos" className="link text-ink-2">
+      <Link to="/produtos" className="link text-fg-2">
         Todos os produtos
       </Link>
 
       <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-14">
         <div>
-          <p className="text-ink-3">
+          <p className="text-fg-3">
             {p.kind} · {p.release}
           </p>
           <h1 className="mt-1 text-[2rem] font-bold [overflow-wrap:anywhere] sm:text-[2.8rem]">{p.title.replace(' · ', ': ')}</h1>
-          <p className="mt-3 text-lg text-ink-2">{p.blurb}</p>
+          <p className="mt-3 text-lg text-fg-2">{p.blurb}</p>
           {p.inks.length > 0 && (
             <p className="mt-3">
               <Inks inks={p.inks} />
             </p>
           )}
-          {p.note && <p className="mt-5 border-l border-ink pl-4 text-ink-2">{p.note}</p>}
+          {p.note && <p className="mt-5 rounded-md border border-gilt/80 bg-gold/[0.05] px-4 py-3 text-fg-2">{p.note}</p>}
 
           <h2 className="mt-10 text-xl font-bold">Na caixa</h2>
           <table className="mt-2 w-full border-collapse">
             <tbody>
               {p.contents.map((c) => (
-                <tr key={c.label} className="border-b border-rule align-baseline">
+                <tr key={c.label} className="border-b border-line align-baseline">
                   <td className="w-12 py-2.5 pr-3 text-right text-xl font-bold tabular-nums">{c.n}</td>
                   <td className="py-2.5">
                     {c.label}
-                    {c.sub && <span className="block text-[0.92rem] text-ink-3">{c.sub}</span>}
+                    {c.sub && <span className="block text-[0.92rem] text-fg-3">{c.sub}</span>}
                   </td>
                 </tr>
               ))}
@@ -159,7 +159,7 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
           </button>
         </div>
       )}
-      {!db && !err && <p className="mt-12 text-ink-3">Carregando as cartas…</p>}
+      {!db && !err && <p className="mt-12 text-fg-3">Carregando as cartas…</p>}
 
       {db && promo && (
         <Section title="A carta promocional" sub="Vem em todo kit, com acabamento foil.">
@@ -169,7 +169,7 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
               <h3 className="text-2xl font-bold">
                 {promo.namePt ?? promo.name}, {promo.versionPt ?? promo.version}
               </h3>
-              <p className="mt-1 text-ink-3">
+              <p className="mt-1 text-fg-3">
                 {TYPE_PT[promo.type]} · custo {promo.cost} · {promo.inks.map((i) => INK_BY_ID[i].pt).join(' e ')}
               </p>
               <div className="mt-4 space-y-3">
@@ -187,11 +187,11 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
       {db && p.decks.length > 0 && (
         <Section title={p.decks.length > 1 ? 'Os dois decks' : 'O deck'} sub="Estas 60 cartas vêm sempre, em toda caixa. Toque numa carta para ler a tradução.">
           {p.decks.length > 1 && (
-            <div className="mb-6 inline-flex rounded border border-ink" role="group" aria-label="Deck">
+            <div className="mb-6 inline-flex rounded border border-gilt" role="group" aria-label="Deck">
               {p.decks.map((d, i) => (
-                <button key={d.key} onClick={() => setDeckIdx(i)} aria-pressed={deckIdx === i} className={`px-4 py-2 text-left ${deckIdx === i ? 'bg-ink text-paper' : ''}`}>
+                <button key={d.key} onClick={() => setDeckIdx(i)} aria-pressed={deckIdx === i} className={`px-4 py-2 text-left ${deckIdx === i ? 'bg-gold text-night' : ''}`}>
                   <span className="font-semibold">{d.name}</span>
-                  <span className={`block text-sm ${deckIdx === i ? 'text-paper/75' : 'text-ink-3'}`}>{d.inks.map((x) => INK_BY_ID[x].pt).join(' e ')}</span>
+                  <span className={`block text-sm ${deckIdx === i ? 'text-night/75' : 'text-fg-3'}`}>{d.inks.map((x) => INK_BY_ID[x].pt).join(' e ')}</span>
                 </button>
               ))}
             </div>
@@ -202,7 +202,7 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
 
       {db && p.boosters && <BoosterSection b={p.boosters} db={db} />}
 
-      <div className="mt-16 border-t border-rule pt-4 text-[0.92rem] text-ink-3">
+      <div className="mt-16 border-t border-line pt-4 text-[0.92rem] text-fg-3">
         Fontes:{' '}
         {p.sources.map((s, i) => (
           <span key={s.url}>
@@ -219,9 +219,9 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
 
 function Section({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
   return (
-    <section className="mt-16 border-t border-ink pt-6">
+    <section className="mt-16 border-t border-gilt pt-6">
       <h2 className="text-[1.75rem] font-bold">{title}</h2>
-      {sub && <p className="mt-1 max-w-2xl text-ink-2">{sub}</p>}
+      {sub && <p className="mt-1 max-w-2xl text-fg-2">{sub}</p>}
       <div className="mt-6">{children}</div>
     </section>
   )
@@ -272,7 +272,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
     <div>
       <p className="max-w-2xl text-lg">{deck.style}</p>
 
-      <div className="mt-6 grid gap-8 border-y border-rule py-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="mt-6 grid gap-8 border-y border-line py-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div>
           <p className="label">Curva de custo · toque para filtrar</p>
           <div className="mt-3 flex h-28 items-end gap-1.5">
@@ -284,12 +284,12 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
                 className="flex h-full flex-1 flex-col items-center justify-end gap-1"
                 aria-label={`Custo ${i === 7 ? '8 ou mais' : i + 1}: ${n} ${n === 1 ? 'carta' : 'cartas'}`}
               >
-                <span className="text-[0.8rem] tabular-nums text-ink-2">{n || ''}</span>
+                <span className="text-[0.8rem] tabular-nums text-fg-2">{n || ''}</span>
                 <span
-                  className={`w-full rounded-[2px] transition-colors ${cost === i + 1 ? 'bg-ink' : cost == null ? 'bg-ink/75' : 'bg-ink/20'}`}
+                  className={`w-full rounded-[2px] transition-colors ${cost === i + 1 ? 'bg-gold' : cost == null ? 'bg-gold/80' : 'bg-gold/25'}`}
                   style={{ height: `${maxC ? (n / maxC) * 72 : 0}%` }}
                 />
-                <span className="text-[0.8rem] tabular-nums text-ink-3">{i === 7 ? '8+' : i + 1}</span>
+                <span className="text-[0.8rem] tabular-nums text-fg-3">{i === 7 ? '8+' : i + 1}</span>
               </button>
             ))}
           </div>
@@ -300,7 +300,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
             {byInk.map((b) => (
               <span key={b.ink} style={{ width: `${(b.n / total) * 100}%`, background: INK_BY_ID[b.ink].color }} />
             ))}
-            {dual > 0 && <span className="bg-ink-3" style={{ width: `${(dual / total) * 100}%` }} />}
+            {dual > 0 && <span className="bg-fg-3" style={{ width: `${(dual / total) * 100}%` }} />}
           </div>
           <table className="mt-3 w-full text-[0.95rem]">
             <tbody>
@@ -316,7 +316,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
               {dual > 0 && (
                 <tr>
                   <td className="py-0.5">
-                    <span className="swatch mr-1.5 bg-ink-3" />
+                    <span className="swatch mr-1.5 bg-fg-3" />
                     Duas tintas
                   </td>
                   <td className="text-right tabular-nums">{dual}</td>
@@ -339,14 +339,14 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
               <dd className="text-2xl font-bold tabular-nums">{n}</dd>
             </div>
           ))}
-          {deck.foilNote && <p className="col-span-2 text-sm text-ink-3">{deck.foilNote}</p>}
+          {deck.foilNote && <p className="col-span-2 text-sm text-fg-3">{deck.foilNote}</p>}
         </dl>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded border border-ink text-[0.95rem]" role="group" aria-label="Ver como">
+        <div className="inline-flex rounded border border-gilt text-[0.95rem]" role="group" aria-label="Ver como">
           {(['cards', 'list'] as const).map((v) => (
-            <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`px-3 py-1.5 ${view === v ? 'bg-ink text-paper' : ''}`}>
+            <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`px-3 py-1.5 ${view === v ? 'bg-gold text-night' : ''}`}>
               {v === 'cards' ? 'Cartas' : 'Lista'}
             </button>
           ))}
@@ -360,7 +360,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
           {copied ? 'Lista copiada' : 'Copiar a lista'}
         </button>
         {cost != null && (
-          <button onClick={() => setCost(null)} className="link text-ink-2">
+          <button onClick={() => setCost(null)} className="link text-fg-2">
             Mostrando custo {cost === 8 ? '8+' : cost}. Ver todas
           </button>
         )}
@@ -373,7 +373,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
           return (
             <div key={g.label} className="mt-8">
               <h3 className="text-xl font-bold">
-                {g.label} <span className="font-normal text-ink-3">{gl.reduce((s, l) => s + l.q, 0)}</span>
+                {g.label} <span className="font-normal text-fg-3">{gl.reduce((s, l) => s + l.q, 0)}</span>
               </h3>
               <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                 {gl.map((l) => (
@@ -386,7 +386,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
       ) : (
         <table className="mt-5 w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink">
+            <tr className="border-b border-gilt">
               <th className="label py-2 pr-3 text-right">Qtd</th>
               <th className="label py-2 pr-3">Custo</th>
               <th className="label py-2 pr-3">Carta</th>
@@ -395,7 +395,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
           </thead>
           <tbody>
             {shown.map((l) => (
-              <tr key={l.card.id} onClick={() => modal.open(l.card)} className="cursor-pointer border-b border-rule hover:bg-paper-2">
+              <tr key={l.card.id} onClick={() => modal.open(l.card)} className="cursor-pointer border-b border-line hover:bg-night-2">
                 <td className="py-2 pr-3 text-right font-bold tabular-nums">{l.q}</td>
                 <td className="py-2 pr-3">
                   <CostBadge cost={l.card.cost} inkable={l.card.inkwell} size={26} />
@@ -405,10 +405,10 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
                     <span key={i} className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
                   ))}
                   <span className="font-semibold">{l.card.namePt ?? l.card.name}</span>
-                  {l.card.version && <span className="text-ink-2">, {l.card.versionPt ?? l.card.version}</span>}
-                  {l.foil && <span className="ml-2 text-sm text-ink-3">foil</span>}
+                  {l.card.version && <span className="text-fg-2">, {l.card.versionPt ?? l.card.version}</span>}
+                  {l.foil && <span className="ml-2 text-sm text-fg-3">foil</span>}
                 </td>
-                <td className="hidden py-2 text-ink-3 sm:table-cell">
+                <td className="hidden py-2 text-fg-3 sm:table-cell">
                   {TYPE_PT[l.card.type]} · {CARD_RARITY_PT[l.card.rarity] ?? l.card.rarity}
                 </td>
               </tr>
@@ -428,7 +428,7 @@ function DeckCard({ card, q, foil, tr }: { card: Card; q: number; foil?: boolean
         {Array.from({ length: Math.min(q, 4) - 1 }).map((_, i) => (
           <div
             key={i}
-            className="absolute inset-0 rounded-[4.6%/3.3%] border border-rule bg-paper-2"
+            className="absolute inset-0 rounded-[4.6%/3.3%] border border-line bg-night-2"
             style={{ transform: `translate(${(i + 1) * 4}px, ${-(i + 1) * 4}px)`, zIndex: -1 - i, aspectRatio: card.landscape ? '940/674' : '674/940' }}
           />
         ))}
@@ -436,13 +436,13 @@ function DeckCard({ card, q, foil, tr }: { card: Card; q: number; foil?: boolean
           card={card}
           foil={foil}
           translate={tr}
-          badge={<span className="absolute -right-1.5 -top-2 z-10 rounded bg-ink px-1.5 py-0.5 text-sm font-bold tabular-nums text-paper">{q}×</span>}
+          badge={<span className="absolute -right-1.5 -top-2 z-10 rounded bg-gold px-1.5 py-0.5 text-sm font-bold tabular-nums text-night">{q}×</span>}
         />
       </div>
       <p className="mt-2 truncate text-[0.9rem] leading-snug">
         {card.namePt ?? card.name}
-        {foil && <span className="text-ink-3"> · foil</span>}
-        <span className="block truncate text-ink-3">{card.versionPt ?? card.version}</span>
+        {foil && <span className="text-fg-3"> · foil</span>}
+        <span className="block truncate text-fg-3">{card.versionPt ?? card.version}</span>
       </p>
     </div>
   )
@@ -501,7 +501,7 @@ function BoosterSection({ b, db }: { b: NonNullable<Product['boosters']>; db: Db
     <Section title={b.count > 1 ? `${b.count} boosters de ${b.setName}` : `1 booster de ${b.setName}`} sub="Cada pacote tem 12 cartas sorteadas desta coleção. Estas variam de caixa para caixa.">
       <table className="w-full max-w-xl border-collapse text-left">
         <thead>
-          <tr className="border-b border-ink">
+          <tr className="border-b border-gilt">
             <th className="label py-2 pr-4">Cartas</th>
             <th className="label py-2">Raridade</th>
           </tr>
@@ -513,7 +513,7 @@ function BoosterSection({ b, db }: { b: NonNullable<Product['boosters']>; db: Db
             ['2', 'Rara, Super Rara ou Lendária'],
             ['1', 'Foil de qualquer raridade. É aqui que às vezes sai uma Encantada, Épica ou Icônica.'],
           ].map(([n, r]) => (
-            <tr key={n + r} className="border-b border-rule align-baseline">
+            <tr key={n + r} className="border-b border-line align-baseline">
               <td className="w-20 py-2.5 pr-4 text-xl font-bold tabular-nums">{n}</td>
               <td className="py-2.5">{r}</td>
             </tr>
@@ -531,7 +531,7 @@ function BoosterSection({ b, db }: { b: NonNullable<Product['boosters']>; db: Db
           </button>
         ))}
       </div>
-      <p className="mt-3 text-ink-2">
+      <p className="mt-3 text-fg-2">
         {PACK_ODDS[tab]
           ? `Chance aproximada: ${PACK_ODDS[tab]}. É estimativa da comunidade; a Ravensburger não publica as taxas.`
           : tab === 'Common' || tab === 'Uncommon'
@@ -577,11 +577,11 @@ function PackOpener({ pool, count, setName }: { pool: Record<string, Card[]>; co
   const label = !pack ? (count > 1 ? `Abrir o pacote 1 de ${count}` : 'Abrir o booster') : n < count ? `Abrir o pacote ${n + 1} de ${count}` : count > 1 ? 'Abrir os pacotes de novo' : 'Abrir outro'
 
   return (
-    <div className="mt-10 rounded border border-rule p-4 sm:p-6">
+    <div className="mt-10 rounded border border-line p-4 sm:p-6">
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <h3 className="text-xl font-bold">Simular a abertura</h3>
-          <p className="text-ink-2">Sorteio com as chances estimadas. Só para ter uma ideia do que costuma vir.</p>
+          <p className="text-fg-2">Sorteio com as chances estimadas. Só para ter uma ideia do que costuma vir.</p>
         </div>
         <div className="flex gap-2">
           {pack && !allUp && (
@@ -596,10 +596,10 @@ function PackOpener({ pool, count, setName }: { pool: Record<string, Card[]>; co
       </div>
 
       {!pack ? (
-        <p className="mt-6 text-ink-3">O pacote de {setName} aparece aqui com as 12 cartas viradas para baixo.</p>
+        <p className="mt-6 text-fg-3">O pacote de {setName} aparece aqui com as 12 cartas viradas para baixo.</p>
       ) : (
         <>
-          {!allUp && <p className="mt-5 text-ink-3">Toque numa carta para virar.</p>}
+          {!allUp && <p className="mt-5 text-fg-3">Toque numa carta para virar.</p>}
           <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3">
             {pack.map((x, i) => (
               <div key={n + '-' + i}>
@@ -616,7 +616,7 @@ function PackOpener({ pool, count, setName }: { pool: Record<string, Card[]>; co
                     </button>
                   )}
                 </div>
-                <p className="mt-1 min-h-[1.2em] text-[0.8rem] text-ink-3">{up.has(i) ? `${RARITY_PT[x.card.rarity as Rarity] ?? x.card.rarity}${x.foil ? ', foil' : ''}` : ''}</p>
+                <p className="mt-1 min-h-[1.2em] text-[0.8rem] text-fg-3">{up.has(i) ? `${RARITY_PT[x.card.rarity as Rarity] ?? x.card.rarity}${x.foil ? ', foil' : ''}` : ''}</p>
               </div>
             ))}
           </div>
@@ -625,7 +625,7 @@ function PackOpener({ pool, count, setName }: { pool: Record<string, Card[]>; co
               Melhor carta: <span className="mark font-semibold">{RARITY_PT[best.card.rarity as Rarity]}</span>, {best.card.namePt ?? best.card.name}
               {(best.card.versionPt ?? best.card.version) ? `, ${best.card.versionPt ?? best.card.version}` : ''}.
               {count > 1 && (
-                <span className="mt-1 block text-ink-2">
+                <span className="mt-1 block text-fg-2">
                   Em {n} de {count} pacotes:{' '}
                   {RARITY_ORDER.filter((r) => tally[r])
                     .map((r) => `${tally[r]} ${RARITY_PT[r].toLowerCase()}`)

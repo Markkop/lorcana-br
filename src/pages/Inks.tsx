@@ -26,7 +26,7 @@ export default function Inks() {
       <PageHeader title="As seis tintas" sub="Cada carta tem uma tinta (cor). Um deck usa no máximo duas, e cada tinta joga de um jeito." />
 
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <nav aria-label="Tintas" className="flex flex-wrap gap-x-6 gap-y-2 border-y border-rule py-3 text-[0.95rem]">
+        <nav aria-label="Tintas" className="flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-3 text-[0.95rem]">
           {INKS.map((i) => (
             <a key={i.id} href={`#${i.id}`} className="link whitespace-nowrap">
               <span className="swatch mr-1.5" style={{ background: i.color }} />
@@ -39,24 +39,24 @@ export default function Inks() {
         </nav>
 
         {INKS.map((ink) => (
-          <section key={ink.id} id={ink.id} className="grid scroll-mt-20 gap-6 border-b border-rule py-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10">
+          <section key={ink.id} id={ink.id} className="grid scroll-mt-20 gap-6 border-b border-line py-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10">
             <div>
               <h2 className="flex items-center gap-3 text-3xl font-bold">
-                <span className="inline-block h-7 w-7 rounded-sm shadow-[inset_0_0_0_1px_rgb(0_0_0/.15)]" style={{ background: ink.color }} />
+                <span className="inline-block h-6 w-6 rotate-45 rounded-[3px] shadow-[inset_0_0_0_1px_rgb(255_255_255/.25)]" style={{ background: ink.color }} />
                 {ink.pt}
               </h2>
-              <p className="mt-1 text-ink-3">
+              <p className="mt-1 text-fg-3">
                 {ink.id} nas cartas, "{ink.nick}" na mesa
               </p>
             </div>
             <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
               <div>
                 <p className="text-lg">{ink.vibe}</p>
-                <p className="mt-3 text-ink-2">
-                  <span className="font-semibold text-ink">Costuma ter:</span> {ink.traits.join(', ').toLowerCase()}.
+                <p className="mt-3 text-fg-2">
+                  <span className="font-semibold text-fg">Costuma ter:</span> {ink.traits.join(', ').toLowerCase()}.
                 </p>
-                <p className="mt-3 text-ink-2">
-                  <span className="font-semibold text-ink">Combina com:</span>{' '}
+                <p className="mt-3 text-fg-2">
+                  <span className="font-semibold text-fg">Combina com:</span>{' '}
                   {ink.pairs.map((p, i) => (
                     <span key={p}>
                       {i > 0 && ' e '}
@@ -77,7 +77,7 @@ export default function Inks() {
           </section>
         ))}
 
-        <section className="grid gap-6 border-b border-rule py-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10">
+        <section className="grid gap-6 border-b border-line py-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10">
           <h2 className="text-3xl font-bold">Cartas de duas tintas</h2>
           <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <p className="max-w-[40rem] text-lg">
@@ -100,13 +100,13 @@ function PairMatrix() {
   return (
     <section id="combinacoes" className="scroll-mt-20 py-10">
       <h2 className="text-3xl font-bold">Combinações</h2>
-      <p className="mt-2 max-w-2xl text-ink-2">
+      <p className="mt-2 max-w-2xl text-fg-2">
         As 15 duplas possíveis. Marcamos as que costumam funcionar bem e as que já têm deck pronto à venda, para começar sem montar nada.
       </p>
       <div className="mt-6">
         <table className="w-full border-collapse text-left text-[0.95rem]">
           <thead>
-            <tr className="border-b border-ink">
+            <tr className="border-b border-gilt">
               <th className="py-2 pr-4 font-semibold">Dupla</th>
               <th className="hidden py-2 pr-4 font-semibold sm:table-cell">Combina bem</th>
               <th className="py-2 font-semibold">Deck pronto</th>
@@ -118,16 +118,16 @@ function PairMatrix() {
               const prods = PRODUCT_PAIRS.get(k) ?? []
               const rec = RECOMMENDED.has(k)
               return (
-                <tr key={k} className="border-b border-rule">
+                <tr key={k} className="border-b border-line">
                   <td className="py-2.5 pr-4 align-top">
                     <span className="whitespace-nowrap">
                       <span className="swatch mr-1" style={{ background: a.color }} />
                       <span className="swatch mr-2" style={{ background: b.color }} />
                       {a.pt} e {b.pt}
                     </span>
-                    {rec && <span className="block text-sm text-ink-3 sm:hidden">combina bem</span>}
+                    {rec && <span className="block text-sm text-fg-3 sm:hidden">combina bem</span>}
                   </td>
-                  <td className="hidden py-2.5 pr-4 align-top text-ink-2 sm:table-cell">{rec ? 'Sim' : ''}</td>
+                  <td className="hidden py-2.5 pr-4 align-top text-fg-2 sm:table-cell">{rec ? 'Sim' : ''}</td>
                   <td className="py-2.5 align-top">
                     {prods.map((p, j) => (
                       <span key={p.slug + j}>
