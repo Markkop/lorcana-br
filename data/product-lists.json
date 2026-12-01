@@ -1,0 +1,42 @@
+{
+  "ai-amethyst-steel": { "set": "7", "foils": ["Jafar - Newly Crowned", "Iago - Giant Spectral Parrot"], "list": [
+    "2 Akela - Wolf Pack Elder", "2 Arthur - Wart", "1 Fa Zhou - War Hero", "3 Giant Cobra - Ghostly Serpent", "3 HeiHei - Rambling Rooster",
+    "2 Helga Sinclair - Tough as Nails", "1 Iago - Giant Spectral Parrot", "3 Jafar - Aspiring Ruler", "1 Jafar - Newly Crowned", "2 Kashekim - Ancient Ruler",
+    "2 King Hubert - Phillip's Father", "1 Madam Mim - Cheating Spellcaster", "3 Mufasa - Respected King", "2 Pain - Impudent Imp", "2 Panic - High-Strung Imp",
+    "3 Rajah - Ghostly Tiger", "1 Raya - Guidance Seeker", "3 Razoul - Menacing Guard", "2 Royal Guard - Bovine Protector", "2 Tanana - Tribal Elder",
+    "2 Te Kā - Lava Monster", "2 The Carpenter - Dinner Companion", "2 Treasure Guardian - Foreboding Sentry", "2 Amethyst Coil", "2 A Very Merry Unbirthday",
+    "2 Double Trouble", "2 Magical Maneuvers", "1 Restoring the Crown", "2 Retrosphere", "2 Training Dummy"] },
+  "ai-ruby-sapphire": { "set": "7", "foils": ["Belle - Mechanic Extraordinaire", "Beast - Frustrated Designer"], "list": [
+    "2 Beagle Boys - Small-Time Crooks", "3 Belle - Apprentice Inventor", "1 Beast - Frustrated Designer", "1 Belle - Mechanic Extraordinaire", "2 Chaca - Impressive Daughter",
+    "3 Cogsworth - Climbing Clock", "2 Cy-Bug - Invasive Enemy", "2 Donald Duck - Focused Flatfoot", "2 Edgar Balthazar - Ambitious Butler", "2 Gaetan Moliere - The Mole",
+    "3 Jebidiah Farnsworth - Expedition Cook", "1 Kida - Creative Thinker", "1 Lyle Tiberius Rourke - Crystallized Mercenary", "2 Marie - Favored Kitten", "1 Maurice - Unconventional Inventor",
+    "2 Moana - Island Explorer", "2 Monsieur D'Arque - Despicable Proprietor", "2 Robin Hood - Eye for Detail", "2 Sir Kay - Unruly Knight", "3 Stabbington Brother - Without a Patch",
+    "3 Toby - Dogged Companion", "1 All Is Found", "2 Ever as Before", "2 Gold Coin", "2 Helping Hand", "2 Longboat", "3 Maurice's Machine", "2 Medal of Heroes", "2 Ruby Coil", "2 Unconventional Tool"] },
+  "rj-amber-amethyst": { "set": "8", "foils": ["Tiana - Natural Talent", "Bruno Madrigal - Singing Seer"], "list": [
+    "3 Alma Madrigal - Accepting Grandmother", "1 Antonio Madrigal - Friend to All", "2 Antonio's Jaguar - Faithful Companion", "1 Bruno Madrigal - Singing Seer", "2 Charlotte La Bouff - Mardi Gras Princess",
+    "1 Clawhauser - Front Desk Officer", "2 Dewey - Lovable Showoff", "2 Huey - Reliable Leader", "2 Louie - One Cool Duck", "2 Mariano Guzman - Handsome Suitor",
+    "3 Mirabel Madrigal - Curious Child", "3 Pepa Madrigal - Sensitive Sister", "1 Tiana - Natural Talent", "2 Bambi - Prince of the Forest", "3 Bruno Madrigal - Single-Minded",
+    "3 Camilo Madrigal - Center Stage", "2 Dolores Madrigal - Within Earshot", "2 Druun - Ravenous Plague", "1 Flower - Shy Skunk", "2 Madam Mim - Up to No Good",
+    "2 Poe De Spell - Magica's Brother", "2 Ryder - Fleet-Footed Infiltrator", "3 So Much to Give", "3 Trials and Tribulations", "2 Try Everything",
+    "1 Fantastical and Magical", "2 Forest Duel", "2 They Never Come Back", "3 This Is My Family"] },
+  "rj-ruby-steel": { "set": "8", "foils": ["Mulan - Charging Ahead", "Stitch - Alien Troublemaker"], "list": [
+    "3 Cri-Kee - Part of the Team", "3 Friend Owl - Cantankerous Neighbor", "2 Grandmother Fa - Spirited Elder", "2 Honest John - Shameless Schemer", "2 Kakamora - Boarding Party",
+    "3 Lafayette - Sleepy Basset Hound", "3 Mushu - Fast-Talking Dragon", "1 Prince John - Fraidy-Cat", "3 The Matchmaker - Unforgiving Expert", "3 Thumper - Young Bunny",
+    "2 Light the Fuse", "2 Twitterpated", "1 The Sword of Shan-Yu", "1 Mulan - Charging Ahead", "1 Mushu - Your Worst Nightmare",
+    "3 Atitaya - Fang General", "3 Bobby - Purple Pigeon", "3 Captain Hook - Forceful Duelist", "3 General Li - Head of the Imperial Army", "3 Khan - War Horse",
+    "2 Mulan - Disguised Soldier", "1 Stitch - Alien Troublemaker", "1 Vinnie - Green Pigeon", "2 Zipper - Flying Ranger", "2 Beyond the Horizon", "2 Quick Shot", "3 Training Staff"] },
+  "hc-technically-terrific": { "set": "14", "foils": ["Baymax - Amped Up"], "list": [
+    "1 Baymax - Amped Up", "1 Baymax - Lab Assistant", "3 Baymax - Qualified Physician", "2 Captain Hook - Concerned Captain", "2 Don Karnage - Debonair Pirate",
+    "3 Don Karnage - Khan's Courier", "1 Dug - Good Boy", "3 Fred - Assembling the Team", "1 Fred - Awesome Boss", "2 Fred - Big Stomper",
+    "2 Go Go Tomago - Extreme Tester", "3 Hiro Hamada - Pioneering Inventor", "2 Hiro Hamada - Versatile Inventor", "3 Honey Lemon - Endlessly Curious", "2 Honey Lemon - Ingenious Researcher",
+    "2 Honey Lemon - Testing the Limits", "3 Jock - Enjoying the Sights", "1 Minnie Mouse - Urban Visionary", "2 Pluto - Suspicious Sentry", "3 Trusty - Along for the Ride",
+    "2 Wasabi - Future Thinker", "1 A Dark Age No More", "3 Air Drop", "3 Blinding Chem Ball", "2 Chemical Reaction", "2 Intense Research", "3 Prototype Chem Ball",
+    "1 Upgraded Chem Purse", "1 Institute of Technology - Honey Lemon's Lab"] },
+  "hc-madcap-whimsy": { "set": "14", "foils": [], "list": [
+    "3 Archimedes - Has Had Enough", "1 Archimedes - Messenger Owl", "2 Arthur - Jousting Knight", "1 Arthur - Merlin's Assistant", "3 Arthur - Novice Blacksmith",
+    "3 David Xanatos - Arcane Industrialist", "3 Kit Cloudkicker - Unpredictable Courier", "2 Lumpy - Hunny Druid", "3 Madam Mim - Bauble Chaser", "1 Madam Mim - Resourceful Trickster",
+    "1 Marie - Caught in the Act", "3 Merlin - Bauble Expert", "2 Merlin - Ink Drop Tinkerer", "1 Merlin - Profoundly Curious", "2 Napoleon - Patient Watchdog",
+    "2 Scuttle - Directing Traffic", "2 Sir Ector - Blustery Knight", "3 Sir Kay - Determined to Win", "2 Sir Pellinore - Tougher Than He Looks", "2 Tick-Tock - Canal Croc",
+    "1 Creative Inspiration", "3 Ink Explosion", "2 Jousting Match", "2 Magnificent, Marvelous", "2 Merlin's Wand", "2 Mim's Malice",
+    "2 Central Station - Transportation Hub", "1 Zootopia - Police Headquarters", "3 Merlin's Shop and Smithy - Magical Market"] }
+}

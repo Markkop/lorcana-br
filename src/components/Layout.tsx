@@ -8,6 +8,7 @@ export const NAV = [
   { to: '/tintas', label: 'Tintas', icon: '🎨' },
   { to: '/palavras-chave', label: 'Palavras-chave', icon: '✨' },
   { to: '/cartas', label: 'Cartas', icon: '🃏' },
+  { to: '/produtos', label: 'Produtos', icon: '📦' },
   { to: '/glossario', label: 'Glossário', icon: '📖' },
 ]
 

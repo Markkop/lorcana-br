@@ -15,6 +15,7 @@ Fansite brasileiro (não oficial) de **Disney Lorcana**: aula guiada interativa,
 node scripts/fetch-cards.mjs   # baixa as cartas da API pública do Lorcast → data/raw-cards.json
 node scripts/translate.mjs     # tradução automática (cache em data/translations.json)
 node scripts/build-data.mjs    # gera public/data/cards.json, src/data/featured.json e imagens curadas
+node scripts/build-products.mjs # resolve as listas de data/product-lists.json → src/data/product-decks.json
 ```
 
 - `data/featured-pt.json`: traduções revisadas à mão das cartas usadas nas aulas.

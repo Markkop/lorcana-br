@@ -11,6 +11,7 @@ const Rules = lazy(() => import('./pages/Rules'))
 const Inks = lazy(() => import('./pages/Inks'))
 const Keywords = lazy(() => import('./pages/Keywords'))
 const Cards = lazy(() => import('./pages/Cards'))
+const Products = lazy(() => import('./pages/Products'))
 const Glossary = lazy(() => import('./pages/Glossary'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
@@ -33,6 +34,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="tintas" element={<Inks />} />
               <Route path="palavras-chave" element={<Keywords />} />
               <Route path="cartas" element={<Cards />} />
+              <Route path="produtos/:slug?" element={<Products />} />
               <Route path="glossario" element={<Glossary />} />
               <Route path="*" element={<NotFound />} />
             </Route>

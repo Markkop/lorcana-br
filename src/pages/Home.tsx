@@ -16,7 +16,7 @@ export default function Home() {
   return (
     <div>
       {/* HERO */}
-      <section className="relative mx-auto grid max-w-7xl items-center gap-10 px-4 pb-20 pt-10 sm:pt-16 lg:grid-cols-[1fr_1fr]">
+      <section className="relative mx-auto grid max-w-7xl items-center gap-10 overflow-x-clip px-4 pb-20 pt-10 sm:pt-16 lg:grid-cols-[1fr_1fr]">
         <div className="relative z-10">
           <motion.span initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="chip">
             ✦ Fansite brasileiro de Disney Lorcana
@@ -25,7 +25,7 @@ export default function Home() {
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.08 }}
-            className="mt-5 font-display text-4xl font-bold leading-[1.08] sm:text-6xl xl:text-[4.2rem]"
+            className="mt-5 font-display text-[2.15rem] font-bold min-[420px]:text-4xl leading-[1.08] sm:text-6xl xl:text-[4.2rem]"
           >
             Desperte o <span className="shimmer-text">Iluminador</span> em você.
           </motion.h1>
@@ -53,16 +53,16 @@ export default function Home() {
                 transition={{ delay: 0.4 + i * 0.08 }}
                 className="panel px-3 py-3 text-center"
               >
-                <div className="flex items-center justify-center gap-1 font-display text-3xl font-bold text-gold-100">
+                <div className="flex items-center justify-center gap-1 font-display text-2xl font-bold text-gold-100 min-[420px]:text-3xl">
                   {n} {k && <GameIcon k={k} size="0.7em" />}
                 </div>
-                <div className="text-xs font-bold uppercase tracking-wider text-white/50">{l}</div>
+                <div className="text-[10px] font-bold uppercase tracking-wider text-white/50 min-[420px]:text-xs">{l}</div>
               </motion.div>
             ))}
           </div>
         </div>
 
-        <motion.div style={{ y }} className="relative h-[330px] [--half:70px] [--spread:52px] sm:h-[460px] sm:[--half:95px] sm:[--spread:74px]">
+        <motion.div style={{ y }} className="relative h-[280px] [--half:56px] [--spread:34px] min-[420px]:h-[330px] min-[420px]:[--half:70px] min-[420px]:[--spread:52px] sm:h-[460px] sm:[--half:95px] sm:[--spread:74px]">
           <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(232,196,104,.25),transparent_60%)] blur-2xl" />
           {FAN.map((k, i) => {
             const off = i - 2
@@ -73,7 +73,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: Math.abs(off) * 18, rotate: off * 7.5 }}
                 transition={{ delay: 0.2 + i * 0.08, type: 'spring', stiffness: 90, damping: 14 }}
                 whileHover={{ y: Math.abs(off) * 18 - 30, scale: 1.06, zIndex: 20 }}
-                className="absolute left-1/2 top-6 w-[140px] sm:w-[190px]"
+                className="absolute left-1/2 top-6 w-[112px] min-[420px]:w-[140px] sm:w-[190px]"
                 style={{ marginLeft: `calc(var(--half) * -1 + ${off} * var(--spread))`, zIndex: 10 - Math.abs(off), transformOrigin: '50% 120%' }}
               >
                 <HoloCard card={fc(k)} eager />
@@ -85,16 +85,17 @@ export default function Home() {
 
       {/* CAMINHOS */}
       <section className="mx-auto max-w-7xl px-4">
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[
             { to: '/aprender', t: 'Aula guiada', d: 'Do zero à primeira partida, passo a passo e com cartas de verdade.', e: '🎓', big: true },
             { to: '/regras', t: 'Regras completas', d: 'Turno, desafios, locais, canções e tudo mais.', e: '📜' },
             { to: '/tintas', t: 'As 6 tintas', d: 'Descubra a personalidade de cada cor.', e: '🎨' },
             { to: '/palavras-chave', t: 'Palavras-chave', d: 'Guarda-costas, Evasivo, Shift… em cartas que viram.', e: '✨' },
             { to: '/cartas', t: 'Cartas + tradutor', d: 'Mais de 3.500 cartas com tradução sobre a carta.', e: '🃏' },
+            { to: '/produtos', t: 'O que vem na caixa', d: 'Decks iniciais e kits: cartas garantidas e aleatórias.', e: '📦' },
             { to: '/glossario', t: 'Glossário EN → PT', d: 'Os termos em inglês que você vai ler nas cartas.', e: '📖' },
           ].map((c, i) => (
-            <motion.div key={c.to} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }}>
+            <motion.div key={c.to} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.05 }} className={c.big ? 'md:col-span-2' : ''}>
               <Link
                 to={c.to}
                 className={`panel group flex h-full flex-col p-6 transition hover:-translate-y-1 hover:border-gold-300/60 ${c.big ? 'bg-[linear-gradient(135deg,rgba(216,172,71,.18),rgba(28,40,82,.8))]' : ''}`}
