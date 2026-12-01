@@ -53,7 +53,12 @@ const N = (label?: string): Expect => ({ kind: 'next', label })
 
 export const STEPS: Step[] = [
   /* -------------------- PREPARAÇÃO -------------------- */
-  { chapter: 'Preparação', say: 'Partida guiada, passo a passo.', note: 'Toque no que estiver destacado.', expect: N('Começar') },
+  {
+    chapter: 'Preparação',
+    say: 'Partida guiada, passo a passo.',
+    note: 'Arraste as cartas para agir. Toque em qualquer carta para ler e traduzir.',
+    expect: N('Começar'),
+  },
   { chapter: 'Preparação', say: 'Sua metade embaixo. Oponente em cima.', hl: ['opp-area', 'me-area'], expect: N() },
   { chapter: 'Preparação', say: 'Objetivo: chegar a 20 de lore {L} primeiro.', hl: ['me-lore', 'opp-lore'], expect: N() },
   {
@@ -75,7 +80,7 @@ export const STEPS: Step[] = [
   {
     chapter: 'Preparação',
     say: 'Mulligan: devolva cartas pesadas ao fundo do deck e compre novas (1 vez).',
-    note: 'Hades custa 7 e não vira tinta. Marque-o e troque.',
+    note: 'Hades custa 7 e não vira tinta. Arraste-o até o seu deck.',
     hl: ['m-hades-schemer'],
     expect: { kind: 'mulligan', uid: 'm-hades-schemer' },
     win: 'Carta trocada e deck embaralhado!',
@@ -98,7 +103,7 @@ export const STEPS: Step[] = [
   },
   {
     chapter: 'Turno 1',
-    say: 'Ponha a Mansão McPato no tinteiro.',
+    say: 'Arraste a Mansão McPato para o tinteiro.',
     note: '1 por turno, só cartas com anel dourado.',
     hl: ['m-mcduck-manor'],
     expect: { kind: 'ink', uid: 'm-mcduck-manor' },
@@ -112,13 +117,13 @@ export const STEPS: Step[] = [
   },
   {
     chapter: 'Turno 1',
-    say: 'Jogue o Stitch (1 {I}).',
+    say: 'Arraste o Stitch para a mesa (1 {I}).',
     hl: ['m-stitch-newdog'],
     expect: { kind: 'play', uid: 'm-stitch-newdog' },
   },
   {
     chapter: 'Turno 1',
-    say: 'Tente mandar o Stitch em missão.',
+    say: 'Tente arrastar o Stitch para o Lore (Missão).',
     hl: ['m-stitch-newdog'],
     expect: { kind: 'quest', uid: 'm-stitch-newdog', fail: true },
   },
@@ -152,15 +157,15 @@ export const STEPS: Step[] = [
     hl: ['m-lilo-wish'],
     expect: N(),
   },
-  { chapter: 'Turno 2', say: 'Ponha o Mickey no tinteiro.', hl: ['m-mickey-friend'], expect: { kind: 'ink', uid: 'm-mickey-friend' } },
+  { chapter: 'Turno 2', say: 'Arraste o Mickey para o tinteiro.', hl: ['m-mickey-friend'], expect: { kind: 'ink', uid: 'm-mickey-friend' } },
   {
     chapter: 'Turno 2',
-    say: 'Mande o Stitch em missão: ele exaure e dá +1 {L}.',
+    say: 'Arraste o Stitch para o Lore: ele exaure e dá +1 {L}.',
     hl: ['m-stitch-newdog'],
     expect: { kind: 'quest', uid: 'm-stitch-newdog' },
     win: '+1 lore!',
   },
-  { chapter: 'Turno 2', say: 'Com 2 tintas, jogue a Aurora (2 {I}).', hl: ['m-aurora-regal'], expect: { kind: 'play', uid: 'm-aurora-regal' } },
+  { chapter: 'Turno 2', say: 'Com 2 tintas, arraste a Aurora para a mesa (2 {I}).', hl: ['m-aurora-regal'], expect: { kind: 'play', uid: 'm-aurora-regal' } },
   { chapter: 'Turno 2', say: 'Passe o turno.', hl: ['pass'], expect: { kind: 'pass' } },
   {
     chapter: 'Turno 2',
@@ -174,7 +179,7 @@ export const STEPS: Step[] = [
   /* -------------------- TURNO 3 -------------------- */
   {
     chapter: 'Turno 3',
-    say: 'Comprou Cri-Kee. Ponha-o no tinteiro.',
+    say: 'Comprou Cri-Kee. Arraste-o para o tinteiro.',
     hl: ['m-cri-kee'],
     auto: [...turn('me'), { op: 'draw', who: 'me' }, main],
     expect: { kind: 'ink', uid: 'm-cri-kee' },
@@ -188,7 +193,7 @@ export const STEPS: Step[] = [
   {
     chapter: 'Turno 3',
     say: 'Desafie o Gancho com a Aurora.',
-    note: 'Aurora → Desafiar → Gancho.',
+    note: 'Arraste a Aurora até o Capitão Gancho.',
     hl: ['m-aurora-regal'],
     expect: { kind: 'challenge', uid: 'm-aurora-regal', target: 'o-captain-hook' },
   },
@@ -199,10 +204,10 @@ export const STEPS: Step[] = [
     hl: ['m-aurora-regal', 'opp-discard'],
     expect: N(),
   },
-  { chapter: 'Turno 3', say: 'Stitch em missão.', hl: ['m-stitch-newdog'], expect: { kind: 'quest', uid: 'm-stitch-newdog' } },
+  { chapter: 'Turno 3', say: 'Arraste o Stitch para o Lore.', hl: ['m-stitch-newdog'], expect: { kind: 'quest', uid: 'm-stitch-newdog' } },
   {
     chapter: 'Turno 3',
-    say: 'Jogue a Ariel (3 {I}). Ela tem Cantora 5.',
+    say: 'Arraste a Ariel para a mesa (3 {I}). Ela tem Cantora 5.',
     hl: ['m-ariel-singer'],
     expect: { kind: 'play', uid: 'm-ariel-singer' },
   },
@@ -226,7 +231,7 @@ export const STEPS: Step[] = [
   /* -------------------- TURNO 4 -------------------- */
   {
     chapter: 'Turno 4',
-    say: 'Ponha Hakuna Matata no tinteiro.',
+    say: 'Arraste Hakuna Matata para o tinteiro.',
     hl: ['m-hakuna-matata'],
     auto: [...turn('me'), { op: 'draw', who: 'me' }, main],
     expect: { kind: 'ink', uid: 'm-hakuna-matata' },
@@ -241,6 +246,7 @@ export const STEPS: Step[] = [
   {
     chapter: 'Turno 4',
     say: 'Cante Let It Go com a Ariel no Hércules.',
+    note: 'Arraste Let It Go até a Ariel e escolha Hércules.',
     hl: ['m-let-it-go'],
     expect: { kind: 'sing', uid: 'm-let-it-go', singer: 'm-ariel-singer', target: 'o-hercules' },
   },
@@ -252,13 +258,13 @@ export const STEPS: Step[] = [
   },
   {
     chapter: 'Turno 4',
-    say: 'Shift: jogue Stitch Rock Star sobre o Stitch por 4 {I} em vez de 6.',
+    say: 'Shift: arraste Stitch Rock Star sobre o Stitch por 4 {I}.',
     hl: ['m-stitch-rockstar'],
     expect: { kind: 'shift', uid: 'm-stitch-rockstar', base: 'm-stitch-newdog' },
   },
   {
     chapter: 'Turno 4',
-    say: 'Herda o estado da base: já está seco! Missão: +3 {L}.',
+    say: 'Herda o estado da base: já está seco! Arraste para o Lore (+3 {L}).',
     hl: ['m-stitch-rockstar'],
     expect: { kind: 'quest', uid: 'm-stitch-rockstar' },
   },
@@ -274,19 +280,19 @@ export const STEPS: Step[] = [
   /* -------------------- TURNO 5 -------------------- */
   {
     chapter: 'Turno 5',
-    say: 'Locais dão lore {L} no começo do turno. Jogue Pedra do Reino (2 {I}).',
+    say: 'Locais dão lore {L} no começo do turno. Arraste Pedra do Reino para a mesa (2 {I}).',
     hl: ['m-pride-lands'],
     auto: [...turn('me'), { op: 'draw', who: 'me' }, main],
     expect: { kind: 'play', uid: 'm-pride-lands' },
   },
   {
     chapter: 'Turno 5',
-    say: 'Mova o Rock Star para o local (2 {I}). Lá ele ganha +2 {W}.',
+    say: 'Arraste o Rock Star até Pedra do Reino (2 {I}). Lá ele ganha +2 {W}.',
     hl: ['m-stitch-rockstar'],
     expect: { kind: 'move', uid: 'm-stitch-rockstar', loc: 'm-pride-lands' },
   },
-  { chapter: 'Turno 5', say: 'Personagens em locais também fazem missão.', hl: ['m-stitch-rockstar'], expect: { kind: 'quest', uid: 'm-stitch-rockstar' } },
-  { chapter: 'Turno 5', say: 'Ariel em missão também.', hl: ['m-ariel-singer'], expect: { kind: 'quest', uid: 'm-ariel-singer' } },
+  { chapter: 'Turno 5', say: 'Personagens em locais também fazem missão. Arraste para o Lore.', hl: ['m-stitch-rockstar'], expect: { kind: 'quest', uid: 'm-stitch-rockstar' } },
+  { chapter: 'Turno 5', say: 'Arraste a Ariel para o Lore também.', hl: ['m-ariel-singer'], expect: { kind: 'quest', uid: 'm-ariel-singer' } },
   { chapter: 'Turno 5', say: 'Passe o turno.', hl: ['pass'], expect: { kind: 'pass' } },
 
   /* -------------------- FINAL -------------------- */

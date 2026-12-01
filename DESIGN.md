@@ -107,9 +107,13 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   sobre mesa de madeira escura (`wood`). Pilha de 60 cartas com espessura
   física, trilhas de Lore (0–20) com pino deslizante, fichas 3D de dano,
   moeda de passar turno, mão do oponente sobreposta à borda superior do
-  tapete e sua mão em leque curvo à frente. Orientação em balão contextual
-  ancorado junto à carta ou área destacada, com os botões de ação e avanço
-  no próprio balão, sem faixa fixa no topo nem barra lateral verbosa.
+  tapete e sua mão em leque curvo à frente. Ações feitas por arrastar e
+  soltar direto na mesa (carta 3D inclinada da mão para tinteiro, campo,
+  deck ou base de Shift/Canção; arco dourado de personagens na mesa para
+  Lore, desafio ou local; anel hexagonal de tinta ao soltar), com toque
+  curto reservado para inspecionar e traduzir a carta. Orientação em balão
+  contextual ancorado junto à carta ou área destacada, sem faixa fixa no
+  topo nem barra lateral verbosa.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,

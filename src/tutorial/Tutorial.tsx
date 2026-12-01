@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type ReactNode,
   type RefObject,
 } from 'react'
@@ -18,7 +19,6 @@ import { CardBack } from '../components/CardBack'
 import { InkMark } from '../components/Layout'
 import { TYPE_PT } from '../lib/cards'
 import {
-  actionsFor,
   apply,
   card,
   has,
@@ -26,6 +26,7 @@ import {
   inZone,
   PHASES,
   readyInk,
+  shiftCost,
   singerValue,
   whyNot,
   type GS,
@@ -70,13 +71,39 @@ const DELAY: Record<Op['op'], number> = {
 }
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const EASE = { duration: 0.34, ease: [0.2, 0.7, 0.3, 1] as const }
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge'; uid: string; n?: number; dir?: number }
-type Targeting = {
-  kind: 'challenge' | 'sing' | 'shift' | 'move'
+type Burst = { id: number; x: number; y: number; danger?: boolean }
+type Targeting = { kind: 'sing'; uid: string; singer: string }
+
+type DropTarget = {
+  kind: 'mulligan' | 'ink' | 'play' | 'shift' | 'sing' | 'quest' | 'challenge' | 'move'
+  id: string
+  label: string
+  danger?: boolean
+}
+
+type DragState = {
   uid: string
-  stage: 'target' | 'singer' | 'base' | 'loc'
-  singer?: string
+  from: 'hand' | 'board'
+  startX: number
+  startY: number
+  x: number
+  y: number
+  vx: number
+  originX: number
+  originY: number
+  cardW: number
+  cardH: number
+  active: boolean
+  hover: DropTarget | null
+}
+
+type DropHint = { label: string; danger?: boolean }
+
+function inRect(x: number, y: number, r: DOMRect, padX: number, padTop = padX, padBottom = padX) {
+  return x >= r.left - padX && x <= r.right + padX && y >= r.top - padTop && y <= r.bottom + padBottom
 }
 
 /* ------------------------------------------------------------------ */
@@ -85,19 +112,28 @@ export default function Tutorial() {
   const [s, setS] = useState<GS>(() => replay(0, true))
   const [busy, setBusy] = useState(false)
   const [fx, setFx] = useState<Fx[]>([])
+  const [bursts, setBursts] = useState<Burst[]>([])
   const [sheet, setSheet] = useState<string | null>(null)
   const [tg, setTg] = useState<Targeting | null>(null)
-  const [mulliganSel, setMulliganSel] = useState(false)
+  const [tgCursor, setTgCursor] = useState<{ x: number; y: number } | null>(null)
+  const [drag, setDrag] = useState<DragState | null>(null)
   const [shuffling, setShuffling] = useState(false)
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'bad' | 'info'; id: number } | null>(null)
   const [shake, setShake] = useState<string | null>(null)
   const [won, setWon] = useState(false)
   const stageRef = useRef<HTMLDivElement>(null)
+  const dragRef = useRef<DragState | null>(null)
   const token = useRef(0)
   const sRef = useRef(s)
   sRef.current = s
 
   const step = STEPS[idx]
+  const e = step?.expect
+  const eRef = useRef(e)
+  eRef.current = e
+  const idxRef = useRef(idx)
+  idxRef.current = idx
+
   useEffect(() => {
     document.title = 'Aprender jogando · Lorcana BR'
   }, [])
@@ -110,6 +146,12 @@ export default function Tutorial() {
     const t = setTimeout(() => setToast(null), 2400)
     return () => clearTimeout(t)
   }, [toast])
+
+  const spawnBurst = useCallback((x: number, y: number, danger = false) => {
+    const id = Date.now() + Math.random()
+    setBursts((b) => [...b, { id, x, y, danger }])
+    setTimeout(() => setBursts((b) => b.filter((item) => item.id !== id)), 420)
+  }, [])
 
   /** Executa operações com animação */
   const run = useCallback(async (ops: Op[]) => {
@@ -156,7 +198,9 @@ export default function Tutorial() {
       setIdx(i)
       setSheet(null)
       setTg(null)
-      setMulliganSel(false)
+      setTgCursor(null)
+      dragRef.current = null
+      setDrag(null)
       if (i >= STEPS.length) {
         setWon(true)
         return
@@ -173,7 +217,9 @@ export default function Tutorial() {
     setWon(false)
     setSheet(null)
     setTg(null)
-    setMulliganSel(false)
+    setTgCursor(null)
+    dragRef.current = null
+    setDrag(null)
     setShuffling(false)
     setFx([])
     const ns = replay(i, true)
@@ -184,112 +230,330 @@ export default function Tutorial() {
 
   /** Conclui o passo atual executando a ação esperada */
   const complete = useCallback(
-    async (e: Expect) => {
+    async (exp: Expect) => {
       setSheet(null)
       setTg(null)
-      setMulliganSel(false)
-      const ok = await run(expectOps(e))
+      setTgCursor(null)
+      dragRef.current = null
+      setDrag(null)
+      const ok = await run(expectOps(exp))
       if (!ok) return
-      const w = STEPS[idx].win
+      const w = STEPS[idxRef.current]?.win
       if (w) say(w, 'ok')
-      enter(idx + 1)
+      enter(idxRef.current + 1)
     },
-    [idx, run, enter, say],
+    [run, enter, say],
   )
 
-  const e = step?.expect
-  const expectsCard = e && 'uid' in e ? e.uid : null
-
-  /* Atalho de teclado: Enter/Seta avança passos informativos ou confirma Mulligan; Esc cancela alvo */
+  /* Atalho de teclado: Enter/Seta avança passos informativos; Esc cancela alvo */
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if (sheet || won) return
       if (ev.key === 'Escape' && tg) {
         setTg(null)
+        setTgCursor(null)
         return
       }
       if (document.activeElement?.tagName === 'BUTTON' || document.activeElement?.tagName === 'A') return
       if (!busy && e?.kind === 'next' && (ev.key === 'Enter' || ev.key === 'ArrowRight')) {
         ev.preventDefault()
         enter(idx + 1)
-      } else if (!busy && e?.kind === 'mulligan' && mulliganSel && ev.key === 'Enter') {
-        ev.preventDefault()
-        complete(e)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, won, tg, busy, e, mulliganSel, enter, complete, idx])
+  }, [sheet, won, tg, busy, e, enter, idx])
 
-  /* ---------- ações do jogador ---------- */
-  const onAction = (kind: string, uid: string) => {
-    if (busy || !e) return
-    const reason = whyNot(s, kind, uid)
-    const isExpected = e.kind === kind && 'uid' in e && e.uid === uid
-    if (isExpected && e.kind === 'quest' && e.fail) {
-      setSheet(null)
-      setShake(uid)
-      setTimeout(() => setShake(null), 600)
-      say(reason ?? 'Não pode agora.', 'bad')
-      setTimeout(() => enter(idx + 1), 900)
-      return
-    }
-    if (reason) {
-      setSheet(null)
-      return say(reason, 'bad')
-    }
-    if (!isExpected) {
-      setSheet(null)
-      return say('Siga o destaque do guia primeiro.', 'info')
-    }
-    if (e.kind === 'challenge') setTg({ kind: 'challenge', uid, stage: 'target' })
-    else if (e.kind === 'sing') setTg({ kind: 'sing', uid, stage: 'singer' })
-    else if (e.kind === 'shift') setTg({ kind: 'shift', uid, stage: 'base' })
-    else if (e.kind === 'move') setTg({ kind: 'move', uid, stage: 'loc' })
-    else return complete(e)
-    setSheet(null)
-  }
+  /* Cursor vivo para o arco da canção depois de soltar sobre o cantor */
+  useEffect(() => {
+    if (!tg) return
+    const onMove = (ev: PointerEvent) => setTgCursor({ x: ev.clientX, y: ev.clientY })
+    window.addEventListener('pointermove', onMove)
+    return () => window.removeEventListener('pointermove', onMove)
+  }, [tg])
 
-  const tgExpected = (): string | null => {
-    if (!tg || !e) return null
-    if (e.kind === 'challenge') return e.target
-    if (e.kind === 'sing') return tg.stage === 'singer' ? e.singer : e.target
-    if (e.kind === 'shift') return e.base
-    if (e.kind === 'move') return e.loc
+  /* ---------- detecção de zonas de soltar ---------- */
+  const hitTestDrop = useCallback((x: number, y: number, uid: string, from: 'hand' | 'board'): DropTarget | null => {
+    const root = stageRef.current
+    if (!root) return null
+    const st = sRef.current
+    const exp = eRef.current
+    const c = card(st, uid)
+    const inst = st.cards[uid]
+    if (!inst) return null
+
+    if (from === 'hand') {
+      if (exp?.kind === 'mulligan') {
+        const deckEl = root.querySelector<HTMLElement>('[data-zone="me-deck"]')
+        if (deckEl && inRect(x, y, deckEl.getBoundingClientRect(), 28)) {
+          return { kind: 'mulligan', id: 'me-deck', label: 'Devolver ao deck' }
+        }
+        return null
+      }
+
+      // 1. Shift sobre personagem base na mesa
+      const sc = shiftCost(c)
+      if (sc != null) {
+        for (const p of inZone(st, 'me', 'play')) {
+          if (card(st, p.uid).name === c.name) {
+            const el = root.querySelector<HTMLElement>(`[data-uid="${p.uid}"]`)
+            if (el && inRect(x, y, el.getBoundingClientRect(), 16)) {
+              return { kind: 'shift', id: p.uid, label: `Shift (${sc} {I})` }
+            }
+          }
+        }
+      }
+
+      // 2. Canção sobre personagem cantor na mesa
+      if (c.type === 'Song') {
+        for (const p of inZone(st, 'me', 'play')) {
+          if (card(st, p.uid).type === 'Character') {
+            const el = root.querySelector<HTMLElement>(`[data-uid="${p.uid}"]`)
+            if (el && inRect(x, y, el.getBoundingClientRect(), 16)) {
+              return { kind: 'sing', id: p.uid, label: 'Cantar (0 {I})' }
+            }
+          }
+        }
+      }
+
+      // 3. Tinteiro
+      const inkEl = root.querySelector<HTMLElement>('[data-zone="me-ink"]')
+      if (inkEl && inRect(x, y, inkEl.getBoundingClientRect(), 14)) {
+        return { kind: 'ink', id: 'me-ink', label: '+1 Tinta' }
+      }
+
+      // 4. Mesa (jogar carta)
+      const playEl = root.querySelector<HTMLElement>('[data-zone="me-play"]')
+      if (playEl && inRect(x, y, playEl.getBoundingClientRect(), 14, 26, 10)) {
+        return { kind: 'play', id: 'me-play', label: `Jogar (${c.cost} {I})` }
+      }
+      return null
+    }
+
+    // from === 'board'
+    // 1. Desafiar personagem do oponente
+    for (const o of inZone(st, 'opp', 'play')) {
+      if (card(st, o.uid).type === 'Character') {
+        const el = root.querySelector<HTMLElement>(`[data-uid="${o.uid}"]`)
+        if (el && inRect(x, y, el.getBoundingClientRect(), 16)) {
+          return { kind: 'challenge', id: o.uid, label: 'Desafiar', danger: true }
+        }
+      }
+    }
+
+    // 2. Mover para um local próprio
+    for (const l of inZone(st, 'me', 'play')) {
+      const lc = card(st, l.uid)
+      if (lc.type === 'Location' && inst.at !== l.uid) {
+        const el = root.querySelector<HTMLElement>(`[data-uid="${l.uid}"]`)
+        if (el && inRect(x, y, el.getBoundingClientRect(), 16)) {
+          return { kind: 'move', id: l.uid, label: `Mover (${lc.move ?? 1} {I})` }
+        }
+      }
+    }
+
+    // 3. Missão no marcador de Lore
+    const loreEl = root.querySelector<HTMLElement>('[data-zone="me-lore"]')
+    if (loreEl && inRect(x, y, loreEl.getBoundingClientRect(), 30)) {
+      return { kind: 'quest', id: 'me-lore', label: `Missão (+${c.lore ?? 0} {L})` }
+    }
+
     return null
-  }
+  }, [])
 
-  const onTarget = (uid: string) => {
-    if (!tg || !e) return
-    const want = tgExpected()
-    if (uid !== want) {
-      const c = card(s, uid)
-      if (tg.kind === 'challenge' && s.cards[uid].owner === 'opp' && !s.cards[uid].exerted)
-        return say(`${c.namePt ?? c.name} está pronto. Só exauridos podem ser desafiados.`, 'bad')
-      if (tg.stage === 'singer' && singerValue(c) < card(s, tg.uid).cost)
-        return say(`Custo ${c.cost} é menor que o da canção.`, 'bad')
-      return say('Toque na carta destacada.', 'info')
-    }
-    if (e.kind === 'sing' && tg.stage === 'singer') return setTg({ ...tg, stage: 'target', singer: uid })
-    complete(e)
-  }
+  /* ---------- execução ao soltar carta ---------- */
+  const handleDrop = useCallback(
+    (uid: string, hit: DropTarget, dropX: number, dropY: number) => {
+      const st = sRef.current
+      const exp = eRef.current
+      if (!exp) return
 
-  const onTapCard = (uid: string) => {
-    if (busy) return
-    if (tg) return onTarget(uid)
-    if (e?.kind === 'mulligan') {
-      if (uid === e.uid) {
-        setMulliganSel((v) => !v)
+      if (hit.kind === 'mulligan') {
+        if (exp.kind === 'mulligan' && exp.uid === uid) {
+          spawnBurst(dropX, dropY)
+          complete(exp)
+        } else {
+          say('Boa carta inicial. Arraste o Hades (custo 7) até o deck.', 'info')
+        }
         return
       }
-      const inst = s.cards[uid]
-      if (inst?.owner === 'me' && inst.zone === 'hand') {
-        say('Boa carta inicial. Marque o Hades (custo 7).', 'info')
+
+      const reason = whyNot(st, hit.kind, uid)
+      const isExpectedCard = exp.kind === hit.kind && 'uid' in exp && exp.uid === uid
+
+      if (isExpectedCard && exp.kind === 'quest' && exp.fail) {
+        setShake(uid)
+        setTimeout(() => setShake(null), 600)
+        say(reason ?? 'Está secando: entrou neste turno.', 'bad')
+        setTimeout(() => enter(idxRef.current + 1), 900)
         return
       }
+
+      if (reason) {
+        say(reason, 'bad')
+        return
+      }
+
+      if (hit.kind === 'challenge') {
+        const oppInst = st.cards[hit.id]
+        const oppCard = card(st, hit.id)
+        if (!oppInst.exerted) {
+          say(`${oppCard.namePt ?? oppCard.name} está pronto. Só exauridos podem ser desafiados.`, 'bad')
+          return
+        }
+        if (exp.kind === 'challenge' && exp.uid === uid && exp.target === hit.id) {
+          spawnBurst(dropX, dropY, true)
+          complete(exp)
+        } else {
+          say('Siga o destaque do guia primeiro.', 'info')
+        }
+        return
+      }
+
+      if (hit.kind === 'shift') {
+        if (exp.kind === 'shift' && exp.uid === uid && exp.base === hit.id) {
+          spawnBurst(dropX, dropY)
+          complete(exp)
+        } else {
+          say('Siga o destaque do guia primeiro.', 'info')
+        }
+        return
+      }
+
+      if (hit.kind === 'move') {
+        if (exp.kind === 'move' && exp.uid === uid && exp.loc === hit.id) {
+          spawnBurst(dropX, dropY)
+          complete(exp)
+        } else {
+          say('Siga o destaque do guia primeiro.', 'info')
+        }
+        return
+      }
+
+      if (hit.kind === 'sing') {
+        const singerCard = card(st, hit.id)
+        if (singerValue(singerCard) < card(st, uid).cost) {
+          say(`Custo ${singerCard.cost} é menor que o da canção.`, 'bad')
+          return
+        }
+        if (exp.kind === 'sing' && exp.uid === uid && exp.singer === hit.id) {
+          spawnBurst(dropX, dropY)
+          setTg({ kind: 'sing', uid, singer: hit.id })
+          setTgCursor({ x: dropX, y: dropY })
+        } else {
+          say('Siga o destaque do guia primeiro.', 'info')
+        }
+        return
+      }
+
+      // ink, play, quest
+      if (!isExpectedCard) {
+        say('Siga o destaque do guia primeiro.', 'info')
+        return
+      }
+      spawnBurst(dropX, dropY)
+      complete(exp)
+    },
+    [complete, enter, say, spawnBurst],
+  )
+
+  const onTapCard = useCallback(
+    (uid: string) => {
+      if (busy) return
+      if (tg) {
+        const exp = eRef.current
+        if (exp?.kind === 'sing' && uid === exp.target) {
+          const el = stageRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"]`)
+          if (el) {
+            const r = el.getBoundingClientRect()
+            spawnBurst(r.left + r.width / 2, r.top + r.height / 2)
+          }
+          complete(exp)
+        } else {
+          say('Toque na carta destacada como alvo.', 'info')
+        }
+        return
+      }
+      setSheet(uid)
+    },
+    [busy, tg, complete, say, spawnBurst],
+  )
+
+  const onCardPointerDown = useCallback(
+    (ev: ReactPointerEvent<HTMLElement>, uid: string, from: 'hand' | 'board') => {
+      if (busy || ev.button !== 0) return
+      if (tg) {
+        ev.preventDefault()
+        onTapCard(uid)
+        return
+      }
+      ev.preventDefault()
+      const rect = ev.currentTarget.getBoundingClientRect()
+      const initialDrag: DragState = {
+        uid,
+        from,
+        startX: ev.clientX,
+        startY: ev.clientY,
+        x: ev.clientX,
+        y: ev.clientY,
+        vx: 0,
+        originX: rect.left + rect.width / 2,
+        originY: rect.top + rect.height / 2,
+        cardW: rect.width,
+        cardH: rect.height,
+        active: false,
+        hover: null,
+      }
+      dragRef.current = initialDrag
+      setDrag(initialDrag)
+    },
+    [busy, tg, onTapCard],
+  )
+
+  /* Listeners globais enquanto há um gesto de ponteiro em curso */
+  const hasPointerGesture = drag !== null
+  useEffect(() => {
+    if (!hasPointerGesture) return
+
+    const onMove = (ev: PointerEvent) => {
+      const prev = dragRef.current
+      if (!prev) return
+      const dist = Math.hypot(ev.clientX - prev.startX, ev.clientY - prev.startY)
+      const active = prev.active || dist >= 8
+      const vx = prev.vx * 0.55 + (ev.clientX - prev.x) * 0.45
+      const hover = active ? hitTestDrop(ev.clientX, ev.clientY, prev.uid, prev.from) : null
+      const next: DragState = { ...prev, x: ev.clientX, y: ev.clientY, vx, active, hover }
+      dragRef.current = next
+      setDrag(next)
     }
-    setSheet(uid)
-  }
+
+    const onUp = (ev: PointerEvent) => {
+      const prev = dragRef.current
+      dragRef.current = null
+      setDrag(null)
+      if (!prev) return
+      if (!prev.active) {
+        onTapCard(prev.uid)
+        return
+      }
+      const hit = hitTestDrop(ev.clientX, ev.clientY, prev.uid, prev.from) ?? prev.hover
+      if (hit) handleDrop(prev.uid, hit, ev.clientX, ev.clientY)
+    }
+
+    const onCancel = () => {
+      dragRef.current = null
+      setDrag(null)
+    }
+
+    window.addEventListener('pointermove', onMove)
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onCancel)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onCancel)
+    }
+  }, [hasPointerGesture, hitTestDrop, handleDrop, onTapCard])
 
   const onPass = () => {
     if (busy || !e) return
@@ -300,22 +564,71 @@ export default function Tutorial() {
 
   const doForMe = () => {
     if (!e || busy) return
-    if (e.kind === 'quest' && e.fail) return onAction('quest', e.uid)
+    if (e.kind === 'quest' && e.fail) {
+      setShake(e.uid)
+      setTimeout(() => setShake(null), 600)
+      say(whyNot(s, 'quest', e.uid) ?? 'Está secando: entrou neste turno.', 'bad')
+      setTimeout(() => enter(idx + 1), 900)
+      return
+    }
     complete(e)
   }
 
-  /* ---------- destaques ---------- */
+  /* ---------- destaques & zonas de soltar ---------- */
   const hlIds = useMemo(() => {
-    if (tg) {
-      const t = tgExpected()
-      return t ? [t] : []
-    }
+    if (tg && e?.kind === 'sing') return [e.target]
     return step?.hl ?? []
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, tg, e])
 
   const hl = useMemo(() => new Set(hlIds), [hlIds])
-  const dimming = hl.size > 0 && !busy
+  const isDragging = !!drag?.active
+  const dimming = hl.size > 0 && !busy && !isDragging
+
+  const dropHints = useMemo(() => {
+    const map = new Map<string, DropHint>()
+    if (!drag?.active) return map
+    const c = card(s, drag.uid)
+    const inst = s.cards[drag.uid]
+    if (!inst) return map
+
+    if (drag.from === 'hand') {
+      if (e?.kind === 'mulligan') {
+        map.set('me-deck', { label: 'Devolver ao deck' })
+        return map
+      }
+      if (c.inkwell && !s.inked) map.set('me-ink', { label: 'Solte · +1 Tinta' })
+      if (c.type !== 'Song') map.set('me-play', { label: `Solte na mesa (${c.cost})` })
+      const sc = shiftCost(c)
+      if (sc != null) {
+        for (const p of inZone(s, 'me', 'play')) {
+          if (card(s, p.uid).name === c.name) map.set(p.uid, { label: `Shift (${sc})` })
+        }
+      }
+      if (c.type === 'Song') {
+        for (const p of inZone(s, 'me', 'play')) {
+          if (card(s, p.uid).type === 'Character' && !p.exerted && !p.drying && singerValue(card(s, p.uid)) >= c.cost) {
+            map.set(p.uid, { label: 'Cantar grátis' })
+          }
+        }
+      }
+    } else {
+      if (c.type === 'Character') {
+        map.set('me-lore', { label: `Missão +${c.lore ?? 0}` })
+        for (const o of inZone(s, 'opp', 'play')) {
+          if (card(s, o.uid).type === 'Character' && o.exerted) {
+            map.set(o.uid, { label: 'Desafiar', danger: true })
+          }
+        }
+        for (const l of inZone(s, 'me', 'play')) {
+          const lc = card(s, l.uid)
+          if (lc.type === 'Location' && inst.at !== l.uid) {
+            map.set(l.uid, { label: `Mover (${lc.move ?? 1})` })
+          }
+        }
+      }
+    }
+    return map
+  }, [drag, s, e])
 
   const ctx: BoardCtx = {
     s,
@@ -324,9 +637,11 @@ export default function Tutorial() {
     fx,
     shake,
     tapCard: onTapCard,
-    hint: !tg && !sheet && !busy ? expectsCard : null,
-    targeting: !!tg,
-    mulliganUid: e?.kind === 'mulligan' && mulliganSel ? e.uid : null,
+    startDrag: onCardPointerDown,
+    dragUid: isDragging ? drag.uid : null,
+    dragFrom: isDragging ? drag.from : null,
+    dropHints,
+    hotDropId: isDragging ? (drag.hover?.id ?? null) : null,
     shuffling,
   }
 
@@ -335,7 +650,8 @@ export default function Tutorial() {
       data-step={idx}
       data-busy={busy ? 1 : 0}
       data-expect={JSON.stringify(e ?? null)}
-      className="fixed inset-0 flex flex-col overflow-hidden bg-night text-fg"
+      data-dragging={isDragging ? 1 : 0}
+      className="fixed inset-0 flex select-none flex-col overflow-hidden bg-night text-fg"
     >
       <TopBar idx={idx} jump={jump} />
 
@@ -349,15 +665,19 @@ export default function Tutorial() {
           idx={idx}
           hlIds={hlIds}
           busy={busy}
-          hidden={!!sheet || won}
+          hidden={!!sheet || won || isDragging}
           next={() => enter(idx + 1)}
           back={() => idx > 0 && jump(idx - 1)}
           doForMe={doForMe}
           tg={tg}
-          cancelTg={() => setTg(null)}
-          mulliganSel={mulliganSel}
-          confirmMulligan={() => e && complete(e)}
+          cancelTg={() => {
+            setTg(null)
+            setTgCursor(null)
+          }}
         />
+
+        {/* Camada de efeitos de arrastar e soltar: carta flutuante 3D, arco de mira e anéis hexagonais */}
+        <DragOverlay drag={drag} s={s} tg={tg} tgCursor={tgCursor} stageRef={stageRef} bursts={bursts} />
 
         <AnimatePresence>
           {toast && (
@@ -383,10 +703,180 @@ export default function Tutorial() {
       </div>
 
       <AnimatePresence>
-        {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} onAction={onAction} expected={e} />}
+        {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} expected={e} />}
       </AnimatePresence>
       <AnimatePresence>{won && <Victory s={s} restart={() => jump(0)} />}</AnimatePresence>
     </div>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/* Camada visual de Drag & Drop (carta 3D, arco de mira, impacto hex)   */
+/* ------------------------------------------------------------------ */
+function DragOverlay({
+  drag,
+  s,
+  tg,
+  tgCursor,
+  stageRef,
+  bursts,
+}: {
+  drag: DragState | null
+  s: GS
+  tg: Targeting | null
+  tgCursor: { x: number; y: number } | null
+  stageRef: RefObject<HTMLDivElement | null>
+  bursts: Burst[]
+}) {
+  const activeHand = drag?.active && drag.from === 'hand'
+  const activeBoard = drag?.active && drag.from === 'board'
+
+  // Origem para arco de canção (após soltar Let It Go na Ariel)
+  let singOrigin: { x: number; y: number } | null = null
+  if (tg && tgCursor && stageRef.current) {
+    const el = stageRef.current.querySelector<HTMLElement>(`[data-uid="${tg.singer}"]`)
+    if (el) {
+      const r = el.getBoundingClientRect()
+      singOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+    }
+  }
+
+  const arcFrom = activeBoard
+    ? { x: drag.originX, y: drag.originY }
+    : singOrigin
+  const arcTo = activeBoard
+    ? { x: drag.x, y: drag.y }
+    : tgCursor
+  const arcDanger = activeBoard ? !!drag.hover?.danger : false
+  const arcHot = activeBoard ? !!drag.hover : false
+  const arcLabel = activeBoard ? drag.hover?.label : null
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+      {/* Carta física arrastada da mão com inclinação dinâmica e sombra de altura */}
+      {activeHand && (
+        <div
+          data-drag-ghost="1"
+          style={{
+            position: 'fixed',
+            left: drag.x,
+            top: drag.y,
+            width: drag.cardW,
+            transform: `translate(-50%, -58%) rotate(${clamp(drag.vx * 0.55, -14, 14).toFixed(1)}deg) scale(${
+              drag.hover?.kind === 'ink' ? 0.86 : drag.hover ? 1.05 : 1.02
+            })`,
+            transition: 'transform 65ms linear',
+          }}
+          className="will-change-transform"
+        >
+          <div
+            className={`relative rounded-[5%/3.5%] shadow-[0_26px_46px_rgb(0_0_0/.9)] ${
+              drag.hover ? 'ring-2 ring-mark shadow-[0_26px_46px_rgb(0_0_0/.9),0_0_24px_rgb(255_217_90/.55)]' : ''
+            }`}
+          >
+            <CardImage card={card(s, drag.uid)} onClick={null} eager />
+            {drag.hover && (
+              <span className="token-3d absolute -top-3.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border border-mark bg-gold px-2.5 py-0.5 text-[0.72rem] font-extrabold tracking-[0.03em] text-night shadow-[0_6px_14px_rgb(0_0_0/.85)]">
+                <Icons text={drag.hover.label} />
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Arco curvo dourado/carmesim para ações de personagens na mesa e alvo de canção */}
+      {arcFrom && arcTo && <TargetArc from={arcFrom} to={arcTo} danger={arcDanger} hot={arcHot} label={arcLabel} />}
+
+      {/* Anel hexagonal de tinta ao soltar em um alvo válido */}
+      <AnimatePresence>
+        {bursts.map((b) => (
+          <motion.svg
+            key={b.id}
+            viewBox="0 0 80 80"
+            initial={{ scale: 0.45, opacity: 0.95 }}
+            animate={{ scale: 1.7, opacity: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.38, ease: [0.2, 0.7, 0.3, 1] }}
+            style={{ position: 'fixed', left: b.x - 40, top: b.y - 40, width: 80, height: 80 }}
+            className={b.danger ? 'text-danger' : 'text-mark'}
+          >
+            <path d="M40 6 70 23v34L40 74 10 57V23z" fill="none" stroke="currentColor" strokeWidth="3" />
+          </motion.svg>
+        ))}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+/** Curva Bézier dourada/carmesim ligando o personagem ao cursor durante o arraste */
+function TargetArc({
+  from,
+  to,
+  danger,
+  hot,
+  label,
+}: {
+  from: { x: number; y: number }
+  to: { x: number; y: number }
+  danger: boolean
+  hot: boolean
+  label: string | null | undefined
+}) {
+  const dx = to.x - from.x
+  const dy = to.y - from.y
+  const dist = Math.hypot(dx, dy)
+  if (dist < 14) return null
+
+  const lift = clamp(dist * 0.24, 24, 95)
+  const cx = (from.x + to.x) / 2
+  const cy = Math.min(from.y, to.y) - lift
+  const d = `M ${from.x} ${from.y} Q ${cx} ${cy} ${to.x} ${to.y}`
+
+  // Ângulo tangente no ponto final da curva quadrática (vetor de controle -> destino)
+  const angle = Math.atan2(to.y - cy, to.x - cx) * (180 / Math.PI)
+  const stroke = danger ? 'var(--color-danger)' : hot ? 'var(--color-mark)' : 'var(--color-gold)'
+
+  return (
+    <>
+      <svg className="fixed inset-0 h-full w-full overflow-visible" aria-hidden>
+        {/* Sombra escura para contraste sobre cartas e tapete */}
+        <path d={d} fill="none" stroke="rgb(6 9 20 / 0.78)" strokeWidth={8} strokeLinecap="round" />
+        {/* Trilha dourada tracejada */}
+        <path
+          d={d}
+          fill="none"
+          stroke={stroke}
+          strokeWidth={hot ? 4 : 3}
+          strokeDasharray="10 7"
+          strokeLinecap="round"
+        />
+        {/* Hexágono na origem */}
+        <circle cx={from.x} cy={from.y} r={6} fill="#0c1126" stroke={stroke} strokeWidth={2.5} />
+        {/* Ponta de seta hexagonal no cursor */}
+        <g transform={`translate(${to.x}, ${to.y}) rotate(${angle})`}>
+          <path
+            d="M 10 0 L -8 -8 L -4 0 L -8 8 Z"
+            fill={stroke}
+            stroke="#0c1126"
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+          />
+        </g>
+      </svg>
+
+      {label && (
+        <span
+          style={{ position: 'fixed', left: to.x, top: to.y - 26, transform: 'translate(-50%, -100%)' }}
+          className={`token-3d whitespace-nowrap rounded border px-2.5 py-0.5 text-[0.74rem] font-extrabold shadow-[0_6px_16px_rgb(0_0_0/.85)] ${
+            danger
+              ? 'border-[#ffb4a8] bg-danger text-night'
+              : 'border-mark bg-gold text-night'
+          }`}
+        >
+          <Icons text={label} />
+        </span>
+      )}
+    </>
   )
 }
 
@@ -454,8 +944,6 @@ type CalloutPos = {
   arrowX: number
 }
 
-const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
-
 function CoachCallout({
   stageRef,
   idx,
@@ -467,8 +955,6 @@ function CoachCallout({
   doForMe,
   tg,
   cancelTg,
-  mulliganSel,
-  confirmMulligan,
 }: {
   stageRef: RefObject<HTMLDivElement | null>
   idx: number
@@ -480,8 +966,6 @@ function CoachCallout({
   doForMe: () => void
   tg: Targeting | null
   cancelTg: () => void
-  mulliganSel: boolean
-  confirmMulligan: () => void
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<CalloutPos | null>(null)
@@ -530,7 +1014,6 @@ function CoachCallout({
       return
     }
 
-    // Dois ou mais alvos em metades opostas: posiciona entre eles sem cobrir nenhum
     if (rects.length >= 2) {
       const sorted = [...rects].sort((a, b) => a.cy - b.cy)
       const upper = sorted[0]
@@ -560,7 +1043,6 @@ function CoachCallout({
       }
     }
 
-    // Alvo único ou alvos agrupados na mesma metade
     const target =
       rects.length === 1
         ? rects[0]
@@ -576,7 +1058,6 @@ function CoachCallout({
     const spaceAbove = target.top - PAD - GAP
     const spaceBelow = H - target.bottom - PAD - GAP
 
-    // Se o alvo está na metade inferior, prefere acima; na superior, prefere abaixo
     let placeAbove = target.cy >= H * 0.46
     if (placeAbove && spaceAbove < bh && spaceBelow >= bh) placeAbove = false
     else if (!placeAbove && spaceBelow < bh && spaceAbove >= bh) placeAbove = true
@@ -611,23 +1092,11 @@ function CoachCallout({
       ro.disconnect()
       window.removeEventListener('resize', measure)
     }
-  }, [measure, visible, idx, hlKey, tg?.stage, mulliganSel, stageRef])
+  }, [measure, visible, idx, hlKey, tg?.singer, stageRef])
 
   if (!visible || !step) return null
   const e = step.expect
-  const tgText =
-    tg &&
-    (tg.stage === 'target'
-      ? tg.kind === 'sing'
-        ? 'Escolha o alvo da canção.'
-        : 'Escolha quem desafiar.'
-      : tg.stage === 'singer'
-        ? 'Quem vai cantar?'
-        : tg.stage === 'base'
-          ? 'Sobre qual personagem?'
-          : 'Para qual local?')
-
-  const mulliganReady = e.kind === 'mulligan' && mulliganSel
+  const tgText = tg ? 'Escolha o alvo da canção.' : null
 
   return (
     <motion.div
@@ -649,7 +1118,6 @@ function CoachCallout({
       style={{ position: 'absolute', left: 0, top: 0 }}
       className="z-40 w-[min(calc(100%-20px),340px)] rounded-[8px] border border-gold/80 bg-night/96 px-3.5 py-2.5 shadow-[0_16px_38px_rgb(0_0_0/.88),0_0_0_1px_rgb(226_188_98/.18)] sm:w-[min(calc(100%-24px),368px)] sm:px-4 sm:py-3"
     >
-      {/* Ponteiro dourado voltado para a área destacada */}
       {pos?.arrow === 'bottom' && (
         <span
           aria-hidden
@@ -689,13 +1157,6 @@ function CoachCallout({
             <button onClick={next} className="btn !px-3.5 !py-1 text-[0.82rem] sm:!px-4 sm:!py-1.5 sm:text-[0.86rem]">
               {e.label ?? 'Continuar'}
             </button>
-          ) : mulliganReady ? (
-            <button
-              onClick={confirmMulligan}
-              className="btn !px-3.5 !py-1 text-[0.82rem] sm:!px-4 sm:!py-1.5 sm:text-[0.86rem]"
-            >
-              Trocar (1)
-            </button>
           ) : tg ? (
             <button onClick={cancelTg} className="btn-line !px-2.5 !py-1 text-[0.8rem]">
               Cancelar
@@ -721,9 +1182,11 @@ type BoardCtx = {
   fx: Fx[]
   shake: string | null
   tapCard: (uid: string) => void
-  hint: string | null
-  targeting: boolean
-  mulliganUid: string | null
+  startDrag: (ev: ReactPointerEvent<HTMLElement>, uid: string, from: 'hand' | 'board') => void
+  dragUid: string | null
+  dragFrom: 'hand' | 'board' | null
+  dropHints: Map<string, DropHint>
+  hotDropId: string | null
   shuffling: boolean
 }
 
@@ -766,7 +1229,6 @@ function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; pas
 function PlaymatEtching() {
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[12px]" aria-hidden>
-      {/* Cantoneiras hexagonais */}
       <svg className="absolute left-2.5 top-2.5 h-6 w-6 text-gold/25 sm:h-8 sm:w-8" viewBox="0 0 32 32">
         <path d="M2 18V6l4-4h12" fill="none" stroke="currentColor" strokeWidth="1.2" />
         <path d="M6 6h4v4H6z" fill="currentColor" opacity="0.45" />
@@ -784,7 +1246,6 @@ function PlaymatEtching() {
         <path d="M6 6h4v4H6z" fill="currentColor" opacity="0.45" />
       </svg>
 
-      {/* Marca d'água central do Grande Iluminário no tecido */}
       <svg
         viewBox="0 0 220 220"
         className="absolute left-1/2 top-1/2 w-[150px] -translate-x-1/2 -translate-y-1/2 text-gold/[0.08] sm:w-[220px]"
@@ -798,7 +1259,7 @@ function PlaymatEtching() {
   )
 }
 
-/** Destaque de guia em volta de uma zona do tapete */
+/** Destaque de guia ou alvo de soltar em volta de uma zona do tapete */
 function Zone({
   id,
   ctx,
@@ -813,13 +1274,36 @@ function Zone({
   style?: CSSProperties
 }) {
   const on = ctx.hl.has(id)
+  const hint = ctx.dropHints.get(id)
+  const hot = ctx.hotDropId === id
+  const ringClass = hot
+    ? hint?.danger
+      ? 'z-30 drop-danger'
+      : 'z-30 drop-hot'
+    : hint
+      ? 'z-20 drop-ready'
+      : on
+        ? 'z-20 hl-halo'
+        : ''
+
   return (
     <div
       data-zone={id}
-      className={`relative rounded-lg transition-shadow ${on ? 'z-20 hl-halo' : ''} ${className}`}
+      className={`relative rounded-lg transition-all duration-150 ${ringClass} ${className}`}
       style={style}
     >
       {children}
+      {hint && (
+        <span
+          className={`token-3d pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border px-2 py-0.5 text-[0.64rem] font-extrabold uppercase tracking-[0.06em] shadow-[0_4px_10px_rgb(0_0_0/.85)] ${
+            hot
+              ? 'border-mark bg-gold text-night'
+              : 'border-gold/75 bg-night/95 text-gold-2'
+          }`}
+        >
+          {hint.label}
+        </span>
+      )}
     </div>
   )
 }
@@ -864,7 +1348,6 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
 
   return (
     <div className="token-3d flex items-center gap-2 rounded-lg border border-gilt/80 bg-gradient-to-b from-[#1a234a] to-[#0d1229] px-2 py-1 sm:gap-2.5 sm:px-2.5 sm:py-1.5">
-      {/* Ficha hexagonal 3D com valor de Lore */}
       <div className="relative grid h-8 w-8 shrink-0 place-items-center sm:h-9 sm:w-9">
         <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full drop-shadow-[0_2px_3px_rgb(0_0_0/.7)]" aria-hidden>
           <path
@@ -885,7 +1368,6 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
         </motion.span>
       </div>
 
-      {/* Trilha física 0 -> 20 */}
       <div className="hidden flex-col gap-1 sm:flex">
         <div className="flex items-center justify-between gap-2 text-[0.66rem] uppercase tracking-[0.08em] text-fg-3">
           <span className="flex items-center gap-1 font-semibold text-fg-2">
@@ -900,19 +1382,16 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
         </div>
 
         <div className="relative h-2.5 w-24 rounded-full border border-gilt/50 bg-[#080c1c] p-[2px] shadow-[inset_0_1px_3px_rgb(0_0_0/.8)] md:w-28">
-          {/* Marcações de 5 em 5 */}
           <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-gold/20" />
           <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-gold/25" />
           <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-gold/20" />
 
-          {/* Barra preenchida */}
           <motion.div
             className={`h-full rounded-full ${mine ? 'bg-gradient-to-r from-gold-3 to-gold' : 'bg-gradient-to-r from-[#7e1a2b] to-[#d9586d]'}`}
             animate={{ width: `${pct}%` }}
             transition={EASE}
           />
 
-          {/* Pino 3D deslizante */}
           <motion.span
             className={`pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] border shadow-[0_2px_4px_rgb(0_0_0/.85)] ${
               mine
@@ -925,7 +1404,6 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
         </div>
       </div>
 
-      {/* Mobile: apenas símbolo compacto */}
       <span className="flex items-center gap-0.5 text-[0.68rem] text-fg-3 sm:hidden">
         <GameIcon k="L" size={11} className="text-gold" />
         <span>/20</span>
@@ -946,25 +1424,21 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
 
   return (
     <div className={`relative z-[1] flex items-center gap-2 sm:gap-3 ${mine ? '' : 'flex-row-reverse'}`}>
-      {/* Contador físico de Lore */}
       <Zone id={`${owner}-lore`} ctx={ctx} className="shrink-0">
         <LoreTracker owner={owner} s={s} />
       </Zone>
 
-      {/* Tinteiro gravado no tapete */}
       <Zone
         id={`${owner}-ink`}
         ctx={ctx}
         className="mat-slot relative flex min-h-[calc(var(--cw)*0.56)] min-w-0 max-w-[calc(var(--cw)*4.1)] flex-1 items-center gap-1.5 px-2 py-1"
       >
-        {/* Etiqueta gravada sutil quando vazio */}
         {ink.length === 0 && (
           <span className="pointer-events-none absolute inset-0 grid place-items-center font-display text-[0.6rem] uppercase tracking-[0.22em] text-gold/25 sm:text-[0.68rem]">
             Tinteiro
           </span>
         )}
 
-        {/* Ficha de tinta pronta/total */}
         <div
           className="token-3d relative z-10 flex shrink-0 items-center gap-1 rounded border border-gilt/80 bg-[#121936] px-1.5 py-0.5 text-[0.74rem] font-bold tabular-nums text-gold-2"
           title={`${ready} tinta(s) pronta(s) de ${ink.length}`}
@@ -974,7 +1448,6 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
           <span className="font-normal text-fg-3">/{ink.length}</span>
         </div>
 
-        {/* Cartas viradas para baixo no tinteiro */}
         <div className={`relative z-10 flex min-w-0 flex-1 items-center gap-1 ${mine ? '' : 'flex-row-reverse'}`}>
           {ink.map((c) => (
             <motion.div
@@ -991,7 +1464,6 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
 
       <div className="hidden flex-1 sm:block" />
 
-      {/* Pilha de Descarte gravada */}
       <Zone
         id={`${owner}-discard`}
         ctx={ctx}
@@ -1019,7 +1491,6 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
         )}
       </Zone>
 
-      {/* Baralho 3D com espessura física de pilha de cartas */}
       <Zone
         id={`${owner}-deck`}
         ctx={ctx}
@@ -1055,9 +1526,35 @@ function PlayRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
   const play = inZone(s, owner, 'play')
   const locs = play.filter((c) => card(s, c.uid).type === 'Location')
   const loose = play.filter((c) => card(s, c.uid).type !== 'Location' && !c.at)
+  const zoneId = `${owner}-play`
+  const hint = ctx.dropHints.get(zoneId)
+  const hot = ctx.hotDropId === zoneId
 
   return (
-    <div className="relative flex min-h-[calc(var(--cw)*1.42)] items-center justify-center gap-[calc(var(--cw)*0.16)] px-1 py-0.5">
+    <div
+      data-zone={zoneId}
+      className={`relative flex min-h-[calc(var(--cw)*1.42)] items-center justify-center gap-[calc(var(--cw)*0.16)] rounded-lg px-1 py-0.5 transition-all duration-150 ${
+        hot ? 'drop-hot' : hint ? 'drop-ready' : ''
+      }`}
+    >
+      {hint && play.length === 0 && (
+        <span
+          className={`pointer-events-none font-display text-[0.72rem] font-bold uppercase tracking-[0.14em] ${
+            hot ? 'text-mark' : 'text-gold-2/80'
+          }`}
+        >
+          {hint.label}
+        </span>
+      )}
+      {hint && play.length > 0 && (
+        <span
+          className={`token-3d pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border px-2 py-0.5 text-[0.64rem] font-extrabold uppercase tracking-[0.06em] ${
+            hot ? 'border-mark bg-gold text-night' : 'border-gold/75 bg-night/95 text-gold-2'
+          }`}
+        >
+          {hint.label}
+        </span>
+      )}
       {loose.map((c) => (
         <BoardCard key={c.uid} inst={c} ctx={ctx} />
       ))}
@@ -1079,15 +1576,29 @@ function PlayRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
   )
 }
 
-/** Carta física apoiada sobre o tapete, com fichas 3D de dano e tinta úmida */
+/** Carta física apoiada sobre o tapete, com arraste para Missão/Desafio/Mover */
 function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
-  const { s, hl, dimming, fx } = ctx
+  const { s, hl, dimming, fx, dragUid, dropHints, hotDropId } = ctx
   const c = card(s, inst.uid)
   const on = hl.has(inst.uid)
+  const isSource = dragUid === inst.uid
+  const dropHint = dropHints.get(inst.uid)
+  const isHot = hotDropId === inst.uid
   const lunge = fx.find((f) => f.kind === 'lunge' && f.uid === inst.uid)
   const pops = fx.filter((f) => f.uid === inst.uid && f.kind !== 'lunge')
   const width = c.landscape ? 'calc(var(--cw) * 1.4)' : 'var(--cw)'
   const base = inst.under ? card(s, inst.under) : null
+  const canDrag = inst.owner === 'me' && c.type === 'Character'
+
+  const haloClass = isHot
+    ? dropHint?.danger
+      ? 'drop-danger'
+      : 'drop-hot'
+    : dropHint
+      ? 'drop-ready'
+      : on || isSource
+        ? 'hl-halo'
+        : ''
 
   return (
     <motion.div
@@ -1098,26 +1609,45 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
           ? { y: [0, lunge.dir! * 38, 0], scale: [1, 1.09, 1] }
           : ctx.shake === inst.uid
             ? { x: [0, -6, 6, -4, 4, 0] }
-            : { y: on ? -5 : 0, x: 0, scale: on ? 1.03 : 1 }
+            : { y: isSource ? -10 : isHot ? -6 : on ? -5 : 0, x: 0, scale: isSource || isHot ? 1.06 : on ? 1.03 : 1 }
       }
-      whileHover={{ y: -7, scale: 1.05 }}
-      className={`card-on-mat relative shrink-0 cursor-pointer transition-opacity ${dimming && !on ? 'opacity-45' : ''} ${on ? 'z-20' : 'z-10'}`}
+      whileHover={dragUid ? undefined : { y: -7, scale: 1.05 }}
+      className={`card-on-mat relative shrink-0 transition-opacity ${
+        canDrag ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
+      } ${dimming && !on ? 'opacity-45' : ''} ${on || isSource || dropHint ? 'z-20' : 'z-10'}`}
       style={{ width }}
       data-uid={inst.uid}
-      onClick={() => ctx.tapCard(inst.uid)}
+      draggable={false}
+      onPointerDown={canDrag ? (ev) => ctx.startDrag(ev, inst.uid, 'board') : undefined}
+      onClick={canDrag ? undefined : () => ctx.tapCard(inst.uid)}
     >
-      {/* Carta base por baixo (Shift) */}
       {base && (
         <div className="pointer-events-none absolute inset-0 -z-10 -translate-y-[9%] translate-x-[9%] opacity-90 drop-shadow-[0_4px_6px_rgb(0_0_0/.8)]">
           <CardImage card={base} onClick={null} />
         </div>
       )}
 
-      <div className={`relative rounded-[5%/3.5%] ${inst.drying ? 'drying' : ''} ${on ? 'hl-halo' : ''}`}>
+      <div className={`relative rounded-[5%/3.5%] ${inst.drying ? 'drying' : ''} ${haloClass}`}>
         <CardImage card={c} exerted={inst.exerted} onClick={null} eager />
       </div>
 
-      {/* Ficha 3D física de dano (estilo contador real de Lorcana) */}
+      {/* Etiqueta de alvo ao arrastar outra carta sobre esta */}
+      {dropHint && (
+        <span
+          className={`token-3d pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border px-1.5 py-0.5 text-[0.6rem] font-extrabold uppercase tracking-[0.06em] shadow-[0_4px_10px_rgb(0_0_0/.85)] ${
+            isHot
+              ? dropHint.danger
+                ? 'border-[#ffb4a8] bg-danger text-night'
+                : 'border-mark bg-gold text-night'
+              : dropHint.danger
+                ? 'border-danger/80 bg-night/95 text-danger'
+                : 'border-gold/75 bg-night/95 text-gold-2'
+          }`}
+        >
+          {dropHint.label}
+        </span>
+      )}
+
       {inst.dmg > 0 && (
         <span
           className="token-damage absolute -right-2 -top-2 z-30 grid h-6 w-6 place-items-center rounded-full text-[0.75rem] font-extrabold leading-none tabular-nums sm:h-7 sm:w-7 sm:text-[0.82rem]"
@@ -1127,7 +1657,6 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
         </span>
       )}
 
-      {/* Selo discreto de tinta úmida (secando) */}
       {inst.drying && (
         <span
           className="token-3d pointer-events-none absolute -bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-gold/45 bg-night/95 px-1.5 py-0.5 text-[0.58rem] font-semibold uppercase tracking-[0.06em] text-fg-2"
@@ -1140,14 +1669,12 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
         </span>
       )}
 
-      {/* Clipe dourado de Shift */}
       {inst.under && (
         <span className="token-3d pointer-events-none absolute -left-1.5 -top-1.5 z-20 rounded border border-gold-2/60 bg-gold px-1 py-0.5 text-[0.56rem] font-bold uppercase tracking-wider text-night">
           Shift
         </span>
       )}
 
-      {/* Efeitos flutuantes de Lore e Dano */}
       <AnimatePresence>
         {pops.map((p) => (
           <motion.span
@@ -1183,21 +1710,16 @@ function CenterRail({
   const mine = s.active === 'me'
   return (
     <div className="relative z-[3] flex items-center gap-2 py-0.5 sm:gap-3">
-      {/* Fio dourado gravado atrás da linha central */}
       <div className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-gold/35 to-transparent" />
 
-      {/* Plaquinha do turno */}
       <span
         className={`shrink-0 rounded border px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-[0.06em] sm:px-2.5 sm:text-[0.76rem] ${
-          mine
-            ? 'border-gilt bg-night/90 text-gold-2'
-            : 'border-line bg-night/80 text-fg-3'
+          mine ? 'border-gilt bg-night/90 text-gold-2' : 'border-line bg-night/80 text-fg-3'
         }`}
       >
         {s.phase < 0 ? 'Preparação' : mine ? `Turno ${s.turn.me}` : 'Oponente'}
       </span>
 
-      {/* Fases do turno gravadas */}
       <Zone
         id="phases"
         ctx={ctx}
@@ -1225,17 +1747,12 @@ function CenterRail({
         })}
       </Zone>
 
-      {/* Moeda física 3D de Passar Turno */}
       <button
         data-zone="pass"
         onClick={onPass}
         disabled={!mine}
         className={`relative shrink-0 rounded-full px-3.5 py-1 text-[0.76rem] font-bold tracking-[0.03em] transition-all disabled:opacity-45 sm:px-4 sm:py-1.5 sm:text-[0.82rem] ${
-          passHl
-            ? 'token-coin hl-halo'
-            : mine
-              ? 'token-coin'
-              : 'token-coin-idle'
+          passHl ? 'token-coin hl-halo' : mine ? 'token-coin' : 'token-coin-idle'
         }`}
       >
         Passar
@@ -1244,9 +1761,9 @@ function CenterRail({
   )
 }
 
-/** Sua mão em leque 3D natural na borda frontal da mesa */
+/** Sua mão em leque 3D natural na borda frontal da mesa (arraste para agir, toque para ler) */
 function Hand({ ctx }: { ctx: BoardCtx }) {
-  const { s, hl, dimming, mulliganUid } = ctx
+  const { s, hl, dimming, dragUid } = ctx
   const hand = inZone(s, 'me', 'hand')
   const mid = (hand.length - 1) / 2
   const spread = hand.length > 6 ? 2.6 : 3.4
@@ -1259,34 +1776,33 @@ function Hand({ ctx }: { ctx: BoardCtx }) {
     >
       {hand.map((c, i) => {
         const on = hl.has(c.uid)
-        const marked = mulliganUid === c.uid
+        const draggingThis = dragUid === c.uid
         const offset = i - mid
-        const angle = on || marked ? 0 : offset * spread
-        const arcY = marked ? -24 : on ? -14 : Math.pow(Math.abs(offset), 1.5) * 2.2
+        const angle = on ? 0 : offset * spread
+        const arcY = on ? -14 : Math.pow(Math.abs(offset), 1.5) * 2.2
         return (
           <motion.div
             key={c.uid}
             layoutId={c.uid}
             transition={EASE}
-            animate={{ rotate: angle, y: arcY, scale: marked ? 1.05 : 1 }}
-            whileHover={{ y: -24, rotate: 0, scale: 1.09, zIndex: 40 }}
-            className={`relative w-[calc(var(--cw)*1.08)] shrink-0 origin-bottom cursor-pointer drop-shadow-[0_10px_18px_rgb(0_0_0/.85)] transition-opacity ${
-              dimming && !on ? 'opacity-50' : ''
-            }`}
+            animate={{
+              rotate: angle,
+              y: arcY,
+              opacity: draggingThis ? 0.14 : dimming && !on ? 0.5 : 1,
+              scale: draggingThis ? 0.94 : 1,
+            }}
+            whileHover={dragUid ? undefined : { y: -24, rotate: 0, scale: 1.09, zIndex: 40 }}
+            className="relative w-[calc(var(--cw)*1.08)] shrink-0 origin-bottom cursor-grab touch-none drop-shadow-[0_10px_18px_rgb(0_0_0/.85)] active:cursor-grabbing"
             style={{
               marginLeft: i ? `calc(var(--cw) * ${hand.length > 5 ? -0.36 : -0.22})` : 0,
-              zIndex: marked ? 35 : on ? 30 : i + 1,
+              zIndex: on ? 30 : i + 1,
             }}
             data-uid={c.uid}
-            onClick={() => ctx.tapCard(c.uid)}
+            draggable={false}
+            onPointerDown={(ev) => ctx.startDrag(ev, c.uid, 'hand')}
           >
-            <div className={`relative rounded-[5%/3.5%] ${on ? 'hl-halo' : ''}`}>
+            <div className={`relative rounded-[5%/3.5%] ${on && !draggingThis ? 'hl-halo' : ''}`}>
               <CardImage card={card(s, c.uid)} onClick={null} eager />
-              {marked && (
-                <span className="token-3d pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border border-mark bg-gold px-2 py-0.5 text-[0.64rem] font-extrabold uppercase tracking-[0.08em] text-night shadow-[0_4px_10px_rgb(0_0_0/.8)]">
-                  Devolver
-                </span>
-              )}
             </div>
           </motion.div>
         )
@@ -1296,19 +1812,41 @@ function Hand({ ctx }: { ctx: BoardCtx }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Painel direto de inspeção e ações da carta                           */
+/* Painel limpo de inspeção e tradução da carta (sem botões de ação)    */
 /* ------------------------------------------------------------------ */
+function dragHintText(expected?: Expect, uid?: string): string | null {
+  if (!expected || !('uid' in expected) || expected.uid !== uid) return null
+  switch (expected.kind) {
+    case 'mulligan':
+      return 'Arraste esta carta até o seu deck para trocá-la.'
+    case 'ink':
+      return 'Arraste esta carta até o tinteiro para gerar +1 tinta.'
+    case 'play':
+      return 'Arraste esta carta para a mesa para jogá-la.'
+    case 'quest':
+      return 'Arraste este personagem até o marcador de Lore para missão.'
+    case 'challenge':
+      return 'Arraste este personagem sobre um personagem exaurido do oponente.'
+    case 'sing':
+      return 'Arraste esta canção sobre a Ariel para cantá-la de graça.'
+    case 'shift':
+      return 'Arraste sobre o Stitch na mesa para fazer Shift.'
+    case 'move':
+      return 'Arraste este personagem até Pedra do Reino para movê-lo.'
+    default:
+      return null
+  }
+}
+
 function CardSheet({
   s,
   uid,
   close,
-  onAction,
   expected,
 }: {
   s: GS
   uid: string
   close: () => void
-  onAction: (k: string, uid: string) => void
   expected?: Expect
 }) {
   const [tr, setTr] = useState(false)
@@ -1323,10 +1861,10 @@ function CardSheet({
 
   const i = s.cards[uid]
   const c = card(s, uid)
-  const acts = actionsFor(s, uid)
   const kws = ['Bodyguard', 'Rush', 'Reckless', 'Evasive', 'Challenger', 'Singer', 'Shift', 'Ward', 'Resist', 'Support'].filter((k) =>
     has(c, k),
   )
+  const tip = dragHintText(expected, uid)
 
   return (
     <motion.div
@@ -1345,7 +1883,6 @@ function CardSheet({
         className="plate max-h-[92dvh] w-full max-w-[490px] overflow-y-auto !bg-night p-4 sm:p-5"
       >
         <div className="flex flex-col gap-4 sm:flex-row">
-          {/* Carta + botão de tradução direto */}
           <div className={`mx-auto shrink-0 sm:mx-0 ${c.landscape ? 'w-52' : 'w-40 sm:w-44'}`}>
             <CardImage card={c} translate={tr} onClick={() => setTr(!tr)} eager />
             <button
@@ -1357,7 +1894,6 @@ function CardSheet({
             </button>
           </div>
 
-          {/* Ações diretas */}
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
@@ -1393,41 +1929,20 @@ function CardSheet({
               </div>
             )}
 
-            {acts.length > 0 ? (
-              <div className="mt-3 flex flex-col gap-1.5">
-                {acts.map((a) => {
-                  const r = whyNot(s, a.kind, uid)
-                  const isExp = expected && 'uid' in expected && expected.uid === uid && expected.kind === a.kind
-                  return (
-                    <button
-                      key={a.kind}
-                      onClick={() => onAction(a.kind, uid)}
-                      className={`flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left transition-colors ${
-                        isExp
-                          ? 'border-mark bg-gold text-night font-bold shadow-[0_2px_10px_rgb(226_188_98/.35)]'
-                          : r
-                            ? 'border-line/70 bg-night-2/50 text-fg-3'
-                            : 'border-gilt/60 bg-night-2 text-fg hover:border-gold hover:bg-night-3'
-                      }`}
-                    >
-                      <span className="text-[0.9rem] font-semibold">
-                        <Icons text={a.label} />
-                      </span>
-                      {r && !isExp && <span className="max-w-[55%] text-right text-[0.74rem] leading-tight">{r}</span>}
-                    </button>
-                  )
-                })}
+            {c.pt.length > 0 && (
+              <div className="mt-3 space-y-1.5 text-[0.86rem] leading-snug text-fg-2">
+                {c.pt.map((l, k) => (
+                  <p key={k}>
+                    <Icons text={l} />
+                  </p>
+                ))}
               </div>
-            ) : (
-              c.pt.length > 0 && (
-                <div className="mt-3 space-y-1.5 text-[0.84rem] leading-snug text-fg-2">
-                  {c.pt.slice(0, 2).map((l, k) => (
-                    <p key={k}>
-                      <Icons text={l} />
-                    </p>
-                  ))}
-                </div>
-              )
+            )}
+
+            {tip && (
+              <p className="mt-auto pt-3 text-[0.8rem] italic text-gold-2/90">
+                {tip}
+              </p>
             )}
           </div>
         </div>
