@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { PageHeader } from '../components/Layout'
 import { INKS, INK_BY_ID, type InkId } from '../data/inks'
 import { PRODUCTS } from '../data/products'
@@ -17,11 +17,9 @@ for (const p of PRODUCTS)
 const RECOMMENDED = new Set(INKS.flatMap((i) => i.pairs.map((p) => pairKey(i.id, p))))
 
 export default function Inks() {
-  const loc = useLocation()
   useEffect(() => {
     document.title = 'Tintas · Lorcana BR'
-    if (loc.hash) setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView(), 100)
-  }, [loc.hash])
+  }, [])
 
   return (
     <div>
@@ -105,12 +103,12 @@ function PairMatrix() {
       <p className="mt-2 max-w-2xl text-ink-2">
         As 15 duplas possíveis. Marcamos as que costumam funcionar bem e as que já têm deck pronto à venda, para começar sem montar nada.
       </p>
-      <div className="mt-6 overflow-x-auto">
-        <table className="w-full min-w-[34rem] border-collapse text-left text-[0.95rem]">
+      <div className="mt-6">
+        <table className="w-full border-collapse text-left text-[0.95rem]">
           <thead>
             <tr className="border-b border-ink">
               <th className="py-2 pr-4 font-semibold">Dupla</th>
-              <th className="py-2 pr-4 font-semibold">Combina bem</th>
+              <th className="hidden py-2 pr-4 font-semibold sm:table-cell">Combina bem</th>
               <th className="py-2 font-semibold">Deck pronto</th>
             </tr>
           </thead>
@@ -121,13 +119,16 @@ function PairMatrix() {
               const rec = RECOMMENDED.has(k)
               return (
                 <tr key={k} className="border-b border-rule">
-                  <td className="whitespace-nowrap py-2.5 pr-4">
-                    <span className="swatch mr-1" style={{ background: a.color }} />
-                    <span className="swatch mr-2" style={{ background: b.color }} />
-                    {a.pt} e {b.pt}
+                  <td className="py-2.5 pr-4 align-top">
+                    <span className="whitespace-nowrap">
+                      <span className="swatch mr-1" style={{ background: a.color }} />
+                      <span className="swatch mr-2" style={{ background: b.color }} />
+                      {a.pt} e {b.pt}
+                    </span>
+                    {rec && <span className="block text-sm text-ink-3 sm:hidden">combina bem</span>}
                   </td>
-                  <td className="py-2.5 pr-4 text-ink-2">{rec ? 'Sim' : ''}</td>
-                  <td className="py-2.5">
+                  <td className="hidden py-2.5 pr-4 align-top text-ink-2 sm:table-cell">{rec ? 'Sim' : ''}</td>
+                  <td className="py-2.5 align-top">
                     {prods.map((p, j) => (
                       <span key={p.slug + j}>
                         {j > 0 && ', '}

@@ -3,10 +3,10 @@ import { PageHeader } from '../components/Layout'
 import { Icons } from '../components/RichText'
 import { KEYWORDS } from '../data/keywords'
 
-type G = { en: string; pt: string; d: string; cat: string }
+type G = { en: string; pt: string; d: string; cat: string; alias?: string }
 
 const BASE: G[] = [
-  { en: 'Lore', pt: 'Lore', d: 'Os pontos de vitória. 20 vence. Símbolo {L}.', cat: 'Jogo' },
+  { en: 'Lore', pt: 'Lore', d: 'Os pontos de vitória. 20 vence. Símbolo {L}.', cat: 'Jogo', alias: 'pontos sabedoria conhecimento' },
   { en: 'Ink', pt: 'Tinta', d: 'O recurso para pagar cartas. Símbolo {I}.', cat: 'Jogo' },
   { en: 'Inkwell', pt: 'Tinteiro', d: 'Onde ficam suas tintas, viradas para baixo.', cat: 'Jogo' },
   { en: 'Inkable', pt: 'Tintável', d: 'Carta com o anel dourado no custo: pode ir para o tinteiro.', cat: 'Jogo' },
@@ -16,12 +16,12 @@ const BASE: G[] = [
   { en: 'Willpower', pt: 'Força de vontade', d: 'Quanto dano o personagem aguenta. Símbolo {W}.', cat: 'Atributos' },
   { en: 'Cost', pt: 'Custo', d: 'Tinta necessária para jogar a carta.', cat: 'Atributos' },
   { en: 'Move cost', pt: 'Custo de movimento', d: 'Tinta para mover um personagem para um local.', cat: 'Atributos' },
-  { en: 'Exert', pt: 'Exaurir', d: 'Virar a carta de lado. Símbolo {E}.', cat: 'Ações' },
-  { en: 'Exerted', pt: 'Exaurido', d: 'De lado. Já agiu e pode ser desafiado.', cat: 'Estados' },
+  { en: 'Exert', pt: 'Exaurir', d: 'Virar a carta de lado. Símbolo {E}.', cat: 'Ações', alias: 'exausto exaustar cansar tap virar de lado' },
+  { en: 'Exerted', pt: 'Exaurido', d: 'De lado. Já agiu e pode ser desafiado.', cat: 'Estados', alias: 'exausto cansado tapped virado de lado' },
   { en: 'Ready', pt: 'Preparar / Pronto', d: 'Desvirar a carta; ou a carta em pé.', cat: 'Estados' },
   { en: 'Dry / Drying', pt: 'Seco / Secando', d: 'Personagem que entrou neste turno está “secando” e não pode agir.', cat: 'Estados' },
   { en: 'Damaged', pt: 'Com dano', d: 'Personagem ou local com contadores de dano.', cat: 'Estados' },
-  { en: 'Quest', pt: 'Sair em missão', d: 'Exaurir um personagem para ganhar o lore dele.', cat: 'Ações' },
+  { en: 'Quest', pt: 'Sair em missão', d: 'Exaurir um personagem para ganhar o lore dele.', cat: 'Ações', alias: 'questar missao atacar' },
   { en: 'Challenge', pt: 'Desafiar', d: 'Atacar um personagem exaurido ou um local.', cat: 'Ações' },
   { en: 'Sing', pt: 'Cantar', d: 'Exaurir um personagem para jogar uma canção de graça.', cat: 'Ações' },
   { en: 'Move', pt: 'Mover', d: 'Levar um personagem para um local.', cat: 'Ações' },
@@ -71,7 +71,7 @@ export default function Glossary() {
   useEffect(() => {
     document.title = 'Glossário · Lorcana BR'
   }, [])
-  const list = useMemo(() => ALL.filter((g) => (cat === 'Todas' || g.cat === cat) && norm(g.en + ' ' + g.pt + ' ' + g.d).includes(norm(q))), [q, cat])
+  const list = useMemo(() => ALL.filter((g) => (cat === 'Todas' || g.cat === cat) && norm(g.en + ' ' + g.pt + ' ' + g.d + ' ' + (g.alias ?? '')).includes(norm(q))), [q, cat])
   const letters = useMemo(() => {
     const m = new Map<string, G[]>()
     for (const g of list) {
@@ -128,13 +128,13 @@ export default function Glossary() {
                     <div
                       key={g.en}
                       onClick={() => quiz && setShown((s) => new Set(s).add(g.en))}
-                      className={`grid gap-x-6 gap-y-0.5 border-b border-rule py-3 last:border-0 md:grid-cols-[14rem_14rem_minmax(0,1fr)] ${quiz ? 'cursor-pointer' : ''}`}
+                      className={`grid gap-x-6 gap-y-0.5 border-b border-rule py-3 last:border-0 md:grid-cols-[10rem_10rem_minmax(0,1fr)] lg:grid-cols-[14rem_14rem_minmax(0,1fr)] ${quiz ? 'cursor-pointer' : ''}`}
                     >
                       <dt className="font-semibold">{g.en}</dt>
                       <dd className={hide ? 'text-ink-3' : ''}>{hide ? 'toque para ver' : g.pt}</dd>
                       <dd className="text-[0.95rem] text-ink-2">
                         {!hide && <Icons text={g.d} />}
-                        <span className="ml-2 text-ink-3">{g.cat}</span>
+                        <span className="ml-2 inline-block text-ink-3">{g.cat}</span>
                       </dd>
                     </div>
                   )

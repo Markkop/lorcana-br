@@ -2,7 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { PageHeader } from '../components/Layout'
 import { loadAllCards, type Card, type CardType, TYPE_PT } from '../lib/cards'
-import { INKS, type InkId } from '../data/inks'
+import { INKS, INK_BY_ID, type InkId } from '../data/inks'
 import { CardImage } from '../components/CardView'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -31,7 +31,7 @@ export default function Cards() {
     loadAllCards()
       .then((d) => {
         // indexa texto para busca
-        d.cards.forEach((c) => ((c as Card & { _s?: string })._s = norm([c.name, c.version, c.namePt, c.versionPt, ...c.en, ...c.pt, ...c.classifications].join(' '))))
+        d.cards.forEach((c) => ((c as Card & { _s?: string })._s = norm([c.name, c.version, c.namePt, c.versionPt, ...c.inks, ...c.inks.map((i) => INK_BY_ID[i].pt), ...c.en, ...c.pt, ...c.classifications].join(' '))))
         setData(d)
       })
       .catch(() => setErr(true))

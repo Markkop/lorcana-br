@@ -1,0 +1,21 @@
+{
+  "_doc": "Correções de nomes e versões traduzidos por máquina. Valor vazio = manter o inglês.",
+  "exact": {
+    "Twitterpated": "",
+    "Fraidy-Cat": "Medroso",
+    "Fang": "Fang",
+    "Fang Chief": "Chefe de Fang",
+    "Fang Crossbow": "Besta de Fang",
+    "Fang General": "General de Fang",
+    "Talon Chief": "Chefe de Talon",
+    "Leader of Heart": "Líder de Heart",
+    "Queen of Corona": "Rainha de Corona",
+    "Arendelle General": "General de Arendelle"
+  },
+  "replace": [
+    ["Terras do Orgulho", "Terras do Reino"],
+    ["Rocha do Orgulho", "Pedra do Reino"],
+    ["Orgulho Rock", "Pedra do Reino"],
+    ["Madeira de Cem Acres", "Bosque dos Cem Acres"]
+  ]
+}

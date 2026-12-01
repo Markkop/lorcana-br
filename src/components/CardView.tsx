@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { type Card, RARITY_PT, typeLine } from '../lib/cards'
 import { INK_BY_ID } from '../data/inks'
@@ -32,7 +32,7 @@ export function CardImage({
 }) {
   const modal = useCardModal()
   const [loaded, setLoaded] = useState(false)
-  const click = onClick === null ? undefined : (onClick ?? (() => modal.open(card)))
+  const click = onClick === null ? undefined : (onClick ?? (() => modal.open(card, translate)))
   const label = `${card.namePt ?? card.name}${card.version ? ', ' + (card.versionPt ?? card.version) : ''}`
 
   return (
@@ -70,10 +70,14 @@ export function CardImage({
 export function TranslationOverlay({ card }: { card: Card }) {
   const name = card.namePt ?? card.name
   const version = card.versionPt ?? card.version
-  const top = card.landscape ? '46%' : '50%'
   const lines = card.pt.length ? card.pt : []
-  const len = lines.join(' ').length + (card.flavorPt?.length ?? 0) * 0.6
-  const fs = card.landscape ? (len > 260 ? 2.1 : 2.5) : len > 380 ? 2.9 : len > 300 ? 3.2 : len > 200 ? 3.7 : len > 120 ? 4.2 : 4.6
+  // texto da ambientação some primeiro quando falta espaço
+  const rules = lines.join(' ').length
+  const showFlavor = !!card.flavorPt && rules + card.flavorPt.length < 230
+  const len = rules + (showFlavor ? card.flavorPt!.length * 0.6 : 0)
+  // textos longos ganham mais altura na carta
+  const top = card.landscape ? '46%' : len > 260 ? '38%' : len > 170 ? '44%' : '50%'
+  const fs = card.landscape ? (len > 260 ? 2.1 : 2.5) : len > 380 ? 3.1 : len > 260 ? 3.4 : len > 170 ? 3.8 : len > 120 ? 4.2 : 4.6
   return (
     <motion.div
       initial={{ opacity: 0, y: '4%' }}
@@ -105,7 +109,7 @@ export function TranslationOverlay({ card }: { card: Card }) {
             <RulesLine line={l} plain />
           </p>
         ))}
-        {card.flavorPt && (
+        {showFlavor && (
           <p className="whitespace-pre-line italic text-ink-2" style={{ fontSize: '0.88em' }}>
             {card.flavorPt}
           </p>
@@ -119,28 +123,57 @@ export function TranslationOverlay({ card }: { card: Card }) {
 /* Ficha da carta                                                      */
 /* ------------------------------------------------------------------ */
 interface Ctx {
-  open: (c: Card) => void
+  open: (c: Card, pt?: boolean) => void
 }
 const ModalCtx = createContext<Ctx>({ open: () => {} })
 export const useCardModal = () => useContext(ModalCtx)
 
 export function CardModalProvider({ children }: { children: ReactNode }) {
-  const [card, setCard] = useState<Card | null>(null)
-  const open = useCallback((c: Card) => setCard(c), [])
+  const [state, setState] = useState<{ card: Card; pt: boolean } | null>(null)
+  const opener = useRef<HTMLElement | null>(null)
+  const open = useCallback((c: Card, pt = false) => {
+    opener.current = document.activeElement as HTMLElement | null
+    setState({ card: c, pt })
+  }, [])
+  const close = useCallback(() => {
+    setState(null)
+    // devolve o foco para a carta que abriu a ficha
+    setTimeout(() => opener.current?.focus?.(), 0)
+  }, [])
   return (
     <ModalCtx.Provider value={{ open }}>
       {children}
-      <AnimatePresence>{card && <CardModal card={card} onClose={() => setCard(null)} />}</AnimatePresence>
+      <AnimatePresence>{state && <CardModal card={state.card} startPt={state.pt} onClose={close} />}</AnimatePresence>
     </ModalCtx.Provider>
   )
 }
 
-function CardModal({ card, onClose }: { card: Card; onClose: () => void }) {
-  const [pt, setPt] = useState(false)
+function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; onClose: () => void }) {
+  const [pt, setPt] = useState(startPt)
+  const panel = useRef<HTMLDivElement>(null)
+  const closeBtn = useRef<HTMLButtonElement>(null)
   useEffect(() => {
+    closeBtn.current?.focus()
     const k = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose()
-      if (e.key.toLowerCase() === 't') setPt((v) => !v)
+      if (e.key.toLowerCase() === 't' && !(e.target instanceof HTMLInputElement)) setPt((v) => !v)
+      // mantém o Tab dentro da ficha
+      if (e.key === 'Tab' && panel.current) {
+        const f = [...panel.current.querySelectorAll<HTMLElement>('button, [href], [tabindex]:not([tabindex="-1"])')]
+        if (!f.length) return
+        const first = f[0]
+        const last = f[f.length - 1]
+        if (!panel.current.contains(document.activeElement)) {
+          e.preventDefault()
+          first.focus()
+        } else if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault()
+          last.focus()
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault()
+          first.focus()
+        }
+      }
     }
     window.addEventListener('keydown', k)
     const prev = document.body.style.overflow
@@ -177,12 +210,15 @@ function CardModal({ card, onClose }: { card: Card; onClose: () => void }) {
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 8, opacity: 0 }}
         transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
+        ref={panel}
         onClick={(e) => e.stopPropagation()}
-        className="relative grid w-full max-w-5xl gap-6 rounded border border-rule bg-paper p-4 sm:p-7 md:grid-cols-[minmax(0,400px)_1fr] md:gap-9"
+        className="relative grid w-full max-w-5xl gap-x-9 gap-y-4 rounded border border-rule bg-paper p-4 sm:p-7 md:grid-cols-[minmax(0,400px)_1fr]"
       >
-        <button onClick={onClose} className="absolute right-3 top-3 z-10 rounded px-2 py-1 text-sm text-ink-2 hover:bg-paper-2" aria-label="Fechar">
-          Fechar
-        </button>
+        <div className="flex justify-end md:col-span-2 md:-mb-2">
+          <button ref={closeBtn} onClick={onClose} className="btn-line !py-1.5 text-sm">
+            Fechar
+          </button>
+        </div>
 
         <div className="flex flex-col gap-3">
           <CardImage card={big} translate={pt} onClick={() => setPt((v) => !v)} className={card.landscape ? 'w-full' : 'w-full max-w-[380px]'} eager />
@@ -197,7 +233,7 @@ function CardModal({ card, onClose }: { card: Card; onClose: () => void }) {
           <p className="text-sm text-ink-3">Toque na carta ou aperte T para trocar.</p>
         </div>
 
-        <div className="min-w-0 pr-8">
+        <div className="min-w-0">
           <p className="text-sm text-ink-3">
             {card.inks.map((i) => (
               <span key={i} className="mr-3 whitespace-nowrap">

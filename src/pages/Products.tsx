@@ -282,7 +282,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
                 onClick={() => setCost(cost === i + 1 ? null : i + 1)}
                 aria-pressed={cost === i + 1}
                 className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-                aria-label={`Custo ${i === 7 ? '8 ou mais' : i + 1}: ${n} cartas`}
+                aria-label={`Custo ${i === 7 ? '8 ou mais' : i + 1}: ${n} ${n === 1 ? 'carta' : 'cartas'}`}
               >
                 <span className="text-[0.8rem] tabular-nums text-ink-2">{n || ''}</span>
                 <span
@@ -375,7 +375,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
               <h3 className="text-xl font-bold">
                 {g.label} <span className="font-normal text-ink-3">{gl.reduce((s, l) => s + l.q, 0)}</span>
               </h3>
-              <div className="mt-4 grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+              <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 min-[400px]:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                 {gl.map((l) => (
                   <DeckCard key={l.card.id} card={l.card} q={l.q} foil={l.foil} tr={tr} />
                 ))}
@@ -622,8 +622,8 @@ function PackOpener({ pool, count, setName }: { pool: Record<string, Card[]>; co
           </div>
           {allUp && best && (
             <p className="mt-5">
-              Melhor carta: <span className="mark font-semibold">{RARITY_PT[best.card.rarity as Rarity]}</span>, {best.card.namePt ?? best.card.name},{' '}
-              {best.card.versionPt ?? best.card.version}.
+              Melhor carta: <span className="mark font-semibold">{RARITY_PT[best.card.rarity as Rarity]}</span>, {best.card.namePt ?? best.card.name}
+              {(best.card.versionPt ?? best.card.version) ? `, ${best.card.versionPt ?? best.card.version}` : ''}.
               {count > 1 && (
                 <span className="mt-1 block text-ink-2">
                   Em {n} de {count} pacotes:{' '}

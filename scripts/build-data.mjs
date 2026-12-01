@@ -10,6 +10,18 @@ const tr = existsSync(new URL('../data/translations.json', import.meta.url)) ? r
 const featuredIds = r('featured-ids.json')
 const featuredPt = r('featured-pt.json')
 const brNames = r('br-names.json')
+const nameFixes = r('name-fixes.json')
+// Nome/versão traduzido por máquina, com as correções conhecidas
+const fixName = (en, pt) => {
+  if (!pt) return undefined
+  if (en in nameFixes.exact) return nameFixes.exact[en] || undefined
+  for (const [from, to] of nameFixes.replace) pt = pt.split(from).join(to)
+  return pt
+}
+const fixText = (t) => {
+  for (const [from, to] of nameFixes.replace) t = t.split(from).join(to)
+  return t
+}
 
 // ---------- Linhas de palavra-chave com texto canônico ----------
 const KW = [
@@ -133,14 +145,17 @@ const cards = raw.cards
       st: c.set.code,
       no: c.collector_number,
       e: (c.text || '').split('\n').filter((l) => l.trim()).join('\n'),
-      p: ptText(c.text).join('\n'),
+      p: fixText(ptText(c.text).join('\n')),
       q: ver(c),
     }
     if (c.version) o.v = c.version
     // Nomes de personagens: só nomes oficiais conhecidos (tradução automática de nomes próprios é ruim)
-    const np = brNames[c.name] ?? (typeOf(c) === 'Character' ? undefined : tr[c.name])
+    // Personagens: só nomes oficiais conhecidos. Canções: título fica em inglês (o título
+    // oficial brasileiro não dá para adivinhar por tradução automática).
+    const auto = typeOf(c) === 'Character' || typeOf(c) === 'Song' ? undefined : fixName(c.name, tr[c.name])
+    const np = brNames[c.name] ?? auto
     if (np && np !== c.name) o.np = np
-    const vp = c.version && tr[c.version]
+    const vp = c.version && fixName(c.version, tr[c.version])
     if (vp && vp !== c.version) o.vp = vp
     if (c.classifications?.length) o.cl = c.classifications
     if (c.strength != null) o.s = c.strength

@@ -24,8 +24,43 @@ export function Layout() {
   const loc = useLocation()
   useEffect(() => {
     setOpen(false)
-    if (!loc.hash) window.scrollTo({ top: 0 })
+    if (!loc.hash) {
+      window.scrollTo({ top: 0 })
+      return
+    }
+    // A página é carregada sob demanda: tenta achar a seção algumas vezes
+    // e repete a rolagem enquanto imagens acima dela ainda mudam a altura.
+    const id = decodeURIComponent(loc.hash.slice(1))
+    let tries = 0
+    let lastTop = -1
+    const t = setInterval(() => {
+      const el = document.getElementById(id)
+      tries++
+      if (el) {
+        const top = el.getBoundingClientRect().top + window.scrollY
+        if (top !== lastTop) {
+          el.scrollIntoView({ behavior: 'auto' })
+          lastTop = top
+        } else if (tries > 4) clearInterval(t)
+      }
+      if (tries > 30) clearInterval(t)
+    }, 100)
+    const stop = () => clearInterval(t)
+    window.addEventListener('wheel', stop, { once: true, passive: true })
+    window.addEventListener('touchstart', stop, { once: true, passive: true })
+    return () => {
+      clearInterval(t)
+      window.removeEventListener('wheel', stop)
+      window.removeEventListener('touchstart', stop)
+    }
   }, [loc.pathname, loc.hash])
+
+  useEffect(() => {
+    if (!open) return
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [open])
 
   const navCls = ({ isActive }: { isActive: boolean }) =>
     `whitespace-nowrap py-1 transition-colors ${isActive ? 'font-semibold text-ink underline decoration-2 underline-offset-[6px]' : 'text-ink-2 hover:text-ink'}`

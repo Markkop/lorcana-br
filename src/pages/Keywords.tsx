@@ -72,6 +72,7 @@ export default function Keywords() {
           )
         })}
 
+        {(!q || norm('shift variacoes universal combo temporary').includes(norm(q)) || norm(q).includes('shift')) && (
         <section className="mt-12 max-w-3xl">
           <h2 className="border-b border-ink pb-2 text-2xl font-bold">Variações de Shift</h2>
           <dl>
@@ -88,6 +89,7 @@ export default function Keywords() {
             ))}
           </dl>
         </section>
+        )}
       </div>
     </div>
   )

@@ -7,7 +7,7 @@ tokens:
     paper-2: "#ebe7dd"    # superfícies rebaixadas: tapete do jogo, campos, linhas de tabela
     ink: "#1d1b22"        # texto principal e a ação principal
     ink-2: "#4a4752"      # texto secundário
-    ink-3: "#6c6873"      # metadados (contraste 4.6:1 sobre paper)
+    ink-3: "#5c5863"      # metadados (contraste 6:1 sobre paper, legível mesmo a 13px)
     rule: "#d6d1c4"       # fios divisórios e bordas
     mark: "#ffe15a"       # marca-texto: só para "olhe aqui"
     danger: "#b3261e"     # erro e jogada proibida
