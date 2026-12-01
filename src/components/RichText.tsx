@@ -5,8 +5,8 @@ import { KEYWORDS } from '../data/keywords'
 const KW_NAMES = KEYWORDS.flatMap((k) => [k.en, k.pt.replace(/ \(.*\)$/, '')]).sort((a, b) => b.length - a.length)
 const KW_TIP: Record<string, string> = {}
 for (const k of KEYWORDS) {
-  KW_TIP[k.en] = `${k.pt} — ${k.short}`
-  KW_TIP[k.pt.replace(/ \(.*\)$/, '')] = `${k.en} — ${k.short}`
+  KW_TIP[k.en] = `${k.pt}: ${k.short}`
+  KW_TIP[k.pt.replace(/ \(.*\)$/, '')] = `${k.en}: ${k.short}`
 }
 const kwRegex = new RegExp(`\\b(${KW_NAMES.map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'g')
 
@@ -66,7 +66,7 @@ export function RulesLine({ line, plain = false }: { line: string; plain?: boole
       {ability && <span className="ability-name mr-1">{ability}</span>}
       {segs.map((s, i) =>
         s.startsWith('(') ? (
-          <span key={i} className="italic opacity-75">
+          <span key={i} className="italic text-ink-2">
             <Icons text={s} />
           </span>
         ) : plain ? (

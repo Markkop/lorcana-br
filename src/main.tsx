@@ -1,12 +1,12 @@
 import { StrictMode, lazy, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import './index.css'
 import { Layout } from './components/Layout'
+import { MotionConfig } from 'motion/react'
 import { CardModalProvider } from './components/CardView'
 import Home from './pages/Home'
 
-const Learn = lazy(() => import('./lesson/Learn'))
 const Tutorial = lazy(() => import('./tutorial/Tutorial'))
 const Rules = lazy(() => import('./pages/Rules'))
 const Inks = lazy(() => import('./pages/Inks'))
@@ -16,20 +16,17 @@ const Products = lazy(() => import('./pages/Products'))
 const Glossary = lazy(() => import('./pages/Glossary'))
 const NotFound = lazy(() => import('./pages/NotFound'))
 
-const Loading = () => (
-  <div className="grid min-h-[60vh] place-items-center">
-    <div className="h-12 w-12 animate-spin rounded-full border-4 border-gold-300/20 border-t-gold-300" />
-  </div>
-)
+const Loading = () => <p className="mx-auto max-w-6xl px-4 py-20 text-ink-3 sm:px-6">Carregando…</p>
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <MotionConfig reducedMotion="user">
     <BrowserRouter>
       <CardModalProvider>
         <Suspense fallback={<Loading />}>
           <Routes>
             <Route path="/aprender" element={<Tutorial />} />
-            <Route path="/aprender/slides/:step?" element={<Learn />} />
+            <Route path="/aprender/*" element={<Navigate to="/aprender" replace />} />
             <Route element={<Layout />}>
               <Route index element={<Home />} />
               <Route path="regras" element={<Rules />} />
@@ -44,5 +41,6 @@ createRoot(document.getElementById('root')!).render(
         </Suspense>
       </CardModalProvider>
     </BrowserRouter>
+    </MotionConfig>
   </StrictMode>,
 )

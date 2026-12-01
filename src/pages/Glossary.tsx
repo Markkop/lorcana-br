@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
 import { PageHeader } from '../components/Layout'
 import { Icons } from '../components/RichText'
 import { KEYWORDS } from '../data/keywords'
@@ -61,90 +60,90 @@ const BASE: G[] = [
 ]
 
 const ALL: G[] = [...BASE, ...KEYWORDS.map((k) => ({ en: k.en, pt: k.pt, d: k.short, cat: 'Palavra-chave' }))].sort((a, b) => a.en.localeCompare(b.en))
-const CATS = ['Todos', ...new Set(ALL.map((g) => g.cat))]
+const CATS = ['Todas', ...new Set(ALL.map((g) => g.cat))]
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export default function Glossary() {
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState('Todos')
-  const [flash, setFlash] = useState(false)
+  const [cat, setCat] = useState('Todas')
+  const [quiz, setQuiz] = useState(false)
+  const [shown, setShown] = useState<Set<string>>(new Set())
   useEffect(() => {
     document.title = 'Glossário · Lorcana BR'
   }, [])
-  const list = useMemo(
-    () => ALL.filter((g) => (cat === 'Todos' || g.cat === cat) && (g.en + g.pt + g.d).toLowerCase().includes(q.toLowerCase())),
-    [q, cat],
-  )
+  const list = useMemo(() => ALL.filter((g) => (cat === 'Todas' || g.cat === cat) && norm(g.en + ' ' + g.pt + ' ' + g.d).includes(norm(q))), [q, cat])
+  const letters = useMemo(() => {
+    const m = new Map<string, G[]>()
+    for (const g of list) {
+      const L = g.en[0].toUpperCase()
+      m.set(L, [...(m.get(L) ?? []), g])
+    }
+    return [...m.entries()]
+  }, [list])
 
   return (
     <div>
-      <PageHeader kicker="Inglês → Português" title="Glossário" sub="Os termos que aparecem nas cartas e nas mesas, traduzidos." />
-      <div className="mx-auto max-w-7xl px-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Buscar termo…"
-            className="w-full rounded-full border border-white/15 bg-night-900/70 px-4 py-2.5 outline-none focus:border-gold-300/60 sm:w-72"
-          />
-          <button onClick={() => setFlash(!flash)} className={`rounded-full border px-4 py-2.5 text-sm font-bold transition ${flash ? 'border-gold-300 bg-gold-300 text-night-950' : 'border-gold-300/40 text-gold-100'}`}>
-            🧠 Modo flashcard
+      <PageHeader title="Glossário" sub="Os termos em inglês que aparecem nas cartas e nas mesas, com a tradução e o que significam." />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 flex-1 basis-56 sm:max-w-sm">
+            <label htmlFor="g-q" className="label">
+              Buscar termo
+            </label>
+            <input id="g-q" value={q} onChange={(e) => setQ(e.target.value)} placeholder="exert, missão, banish…" className="field mt-1" />
+          </div>
+          <div>
+            <label htmlFor="g-cat" className="label">
+              Categoria
+            </label>
+            <select id="g-cat" value={cat} onChange={(e) => setCat(e.target.value)} className="field mt-1 w-auto">
+              {CATS.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+          <button
+            onClick={() => {
+              setQuiz(!quiz)
+              setShown(new Set())
+            }}
+            aria-pressed={quiz}
+            className={quiz ? 'btn' : 'btn-line'}
+          >
+            {quiz ? 'Mostrar traduções' : 'Esconder traduções para treinar'}
           </button>
         </div>
-        <div className="scrollbar-thin mt-3 flex gap-2 overflow-x-auto pb-1">
-          {CATS.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCat(c)}
-              className={`shrink-0 rounded-full border px-3 py-1 text-xs font-bold transition ${cat === c ? 'border-gold-300 bg-gold-300/20 text-gold-100' : 'border-white/10 text-white/60'}`}
-            >
-              {c}
-            </button>
+        {quiz && <p className="mt-3 text-ink-2">Tente lembrar a tradução e toque no termo para conferir.</p>}
+
+        {list.length === 0 && <p className="mt-10 text-ink-2">Nenhum termo com essa busca.</p>}
+
+        <div className="mt-8">
+          {letters.map(([L, items]) => (
+            <section key={L} className="grid border-t border-ink pt-2 sm:grid-cols-[4rem_minmax(0,1fr)]">
+              <h2 className="text-3xl font-bold leading-none text-ink-3">{L}</h2>
+              <dl>
+                {items.map((g) => {
+                  const hide = quiz && !shown.has(g.en)
+                  return (
+                    <div
+                      key={g.en}
+                      onClick={() => quiz && setShown((s) => new Set(s).add(g.en))}
+                      className={`grid gap-x-6 gap-y-0.5 border-b border-rule py-3 last:border-0 md:grid-cols-[14rem_14rem_minmax(0,1fr)] ${quiz ? 'cursor-pointer' : ''}`}
+                    >
+                      <dt className="font-semibold">{g.en}</dt>
+                      <dd className={hide ? 'text-ink-3' : ''}>{hide ? 'toque para ver' : g.pt}</dd>
+                      <dd className="text-[0.95rem] text-ink-2">
+                        {!hide && <Icons text={g.d} />}
+                        <span className="ml-2 text-ink-3">{g.cat}</span>
+                      </dd>
+                    </div>
+                  )
+                })}
+              </dl>
+            </section>
           ))}
         </div>
-        {flash && <p className="mt-4 text-sm text-white/60">Tente lembrar a tradução e toque para conferir.</p>}
-        <motion.div layout className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <AnimatePresence>
-            {list.map((g) => (
-              <Term key={g.en} g={g} flash={flash} />
-            ))}
-          </AnimatePresence>
-        </motion.div>
-        {list.length === 0 && <p className="mt-10 text-center text-white/50">Nada encontrado.</p>}
       </div>
     </div>
-  )
-}
-
-function Term({ g, flash }: { g: G; flash: boolean }) {
-  const [open, setOpen] = useState(false)
-  const hidden = flash && !open
-  return (
-    <motion.button
-      layout
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={() => setOpen(!open)}
-      className="panel flex flex-col items-start p-4 text-left transition hover:border-gold-300/50"
-    >
-      <div className="flex w-full items-start justify-between gap-2">
-        <span className="font-display text-lg font-bold text-white">{g.en}</span>
-        <span className="shrink-0 rounded-full bg-white/5 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/40">{g.cat}</span>
-      </div>
-      <AnimatePresence mode="wait">
-        {hidden ? (
-          <motion.span key="h" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-1 text-gold-300/60">
-            ••• toque para revelar
-          </motion.span>
-        ) : (
-          <motion.div key="s" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-            <span className="mt-0.5 block text-lg font-bold text-gold-200">{g.pt}</span>
-            <span className="text-sm text-white/65">
-              <Icons text={g.d} />
-            </span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </motion.button>
   )
 }

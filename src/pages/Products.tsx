@@ -1,83 +1,67 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
 import { PageHeader } from '../components/Layout'
-import { HoloCard, useCardModal } from '../components/CardView'
+import { CardImage, useCardModal } from '../components/CardView'
 import { CostBadge } from '../components/Icons'
 import { RulesLine } from '../components/RichText'
-import { CardBack } from '../lesson/kit'
-import { loadAllCards, type Card, TYPE_PT, RARITY_PT } from '../lib/cards'
+import { CardBack } from '../components/CardBack'
+import { loadAllCards, type Card, TYPE_PT, RARITY_PT as CARD_RARITY_PT } from '../lib/cards'
 import { INK_BY_ID, type InkId } from '../data/inks'
-import { DECKS, PRODUCTS, PRODUCT_BY_SLUG, RARITY_ORDER, RARITY_STYLE, PACK_ODDS, type Product, type ProductDeck, type Rarity } from '../data/products'
+import { DECKS, PRODUCTS, PRODUCT_BY_SLUG, RARITY_ORDER, RARITY_PT, PACK_ODDS, type Product, type ProductDeck, type Rarity } from '../data/products'
 import NotFound from './NotFound'
 
 type Db = { byId: Map<string, Card>; cards: Card[] }
 
 function useDb() {
   const [db, setDb] = useState<Db | null>(null)
+  const [err, setErr] = useState(false)
   useEffect(() => {
-    loadAllCards().then((d) => setDb({ cards: d.cards, byId: new Map(d.cards.map((c) => [c.id, c])) }))
+    loadAllCards()
+      .then((d) => setDb({ cards: d.cards, byId: new Map(d.cards.map((c) => [c.id, c])) }))
+      .catch(() => setErr(true))
   }, [])
-  return db
+  return { db, err }
 }
 
-const inkGradient = (p: Product) => {
-  const cs = p.inks.length ? p.inks.map((i) => INK_BY_ID[i].color) : ['#7b5fd0', '#3aa776']
-  return `linear-gradient(135deg, ${cs.join(', ')})`
-}
-
-function InkDots({ inks, size = 12 }: { inks: InkId[]; size?: number }) {
+function Inks({ inks }: { inks: InkId[] }) {
   return (
-    <span className="inline-flex items-center gap-1">
-      {inks.map((i) => (
-        <span key={i} title={INK_BY_ID[i].pt} className="rounded-full ring-1 ring-black/40" style={{ width: size, height: size, background: INK_BY_ID[i].color, boxShadow: `0 0 8px ${INK_BY_ID[i].glow}` }} />
+    <span>
+      {inks.map((i, k) => (
+        <span key={i}>
+          {k > 0 && ', '}
+          <span className="whitespace-nowrap">
+            <span className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
+            {INK_BY_ID[i].pt}
+          </span>
+        </span>
       ))}
     </span>
   )
 }
 
-/* ------------------------------------------------------------------ */
-/* Caixa visual do produto                                             */
-/* ------------------------------------------------------------------ */
-function ProductBox({ p, db, big = false }: { p: Product; db: Db | null; big?: boolean }) {
+function Covers({ p, db, size = 'sm' }: { p: Product; db: Db | null; size?: 'sm' | 'lg' }) {
   const covers = (DECKS.covers[p.slug] ?? []).map((id) => db?.byId.get(id)).filter(Boolean) as Card[]
+  const w = size === 'lg' ? 'w-[46%]' : 'w-[44%]'
   return (
-    <div className={`relative overflow-hidden rounded-3xl border border-white/15 ${big ? 'aspect-[4/3.4]' : 'aspect-[4/3]'}`} style={{ background: inkGradient(p) }}>
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_120%,rgba(0,0,0,.75),transparent_70%),linear-gradient(180deg,rgba(9,12,30,.15),rgba(9,12,30,.85))]" />
-      <div className="absolute inset-0 opacity-30 mix-blend-overlay [background:repeating-linear-gradient(45deg,rgba(255,255,255,.15)_0_2px,transparent_2px_14px)]" />
-      <div className="absolute left-3 top-3 flex items-center gap-2">
-        <span className="rounded-full bg-night-950/70 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-gold-100 backdrop-blur">{p.kind}</span>
-      </div>
-      <div className="foil-live absolute inset-x-0 bottom-[-8%] flex justify-center">
-        {covers.map((c, i) => {
-          const off = covers.length === 1 ? 0 : i === 0 ? -1 : 1
-          return (
-            <motion.div
-              key={c.id}
-              initial={{ y: 40, opacity: 0, rotate: 0 }}
-              animate={{ y: 0, opacity: 1, rotate: off * 9 }}
-              transition={{ delay: 0.1 + i * 0.1, type: 'spring', stiffness: 110, damping: 15 }}
-              className={`${big ? 'w-[38%]' : 'w-[36%]'} -mx-[4%]`}
-              style={{ transformOrigin: '50% 110%', zIndex: i }}
-            >
-              <HoloCard card={c} foil onClick={big ? undefined : null} tilt={big} eager />
-            </motion.div>
-          )
-        })}
-      </div>
+    <div className="flex aspect-[4/3] items-center justify-center gap-[3%] rounded bg-paper-2 px-[6%]">
+      {covers.length
+        ? covers.map((c) => (
+            <div key={c.id} className={w}>
+              <CardImage card={size === 'lg' ? { ...c, imgSmall: c.img } : c} foil onClick={size === 'lg' ? undefined : null} eager />
+            </div>
+          ))
+        : [0, 1].map((i) => <div key={i} className={`${w} aspect-[674/940] rounded bg-rule/60`} />)}
     </div>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* Lista de produtos                                                   */
-/* ------------------------------------------------------------------ */
 export default function Products() {
   const { slug } = useParams()
-  const db = useDb()
+  const { db, err } = useDb()
   if (slug) {
     const p = PRODUCT_BY_SLUG[slug]
-    return p ? <ProductPage p={p} db={db} /> : <NotFound />
+    return p ? <ProductPage p={p} db={db} err={err} /> : <NotFound />
   }
   return <ProductList db={db} />
 }
@@ -88,54 +72,38 @@ function ProductList({ db }: { db: Db | null }) {
   }, [])
   return (
     <div>
-      <PageHeader kicker="Produtos" title="O que vem na caixa" sub="Abra cada produto e veja as cartas garantidas, as aleatórias e tudo que vem junto." />
-      <div className="mx-auto grid max-w-7xl gap-5 px-4 sm:grid-cols-2 lg:grid-cols-3">
-        {PRODUCTS.map((p, i) => (
-          <motion.div key={p.slug} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}>
-            <Link to={`/produtos/${p.slug}`} className="panel group block h-full p-3 transition hover:-translate-y-1 hover:border-gold-300/50">
-              <ProductBox p={p} db={db} />
-              <div className="px-1 pb-1 pt-3">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[11px] font-bold uppercase tracking-widest text-white/45">{p.setName}</p>
-                  <InkDots inks={p.inks} />
-                </div>
-                <h2 className="mt-1 font-display text-xl font-bold leading-tight text-gold-100">{p.kind === 'Deck Inicial' ? `Deck Inicial · ${p.short}` : p.title}</h2>
-                <p className="mt-1 text-sm text-white/65">{p.blurb}</p>
-                <div className="mt-3 flex flex-wrap gap-1.5">
-                  {p.contents.slice(0, 3).map((c) => (
-                    <span key={c.label} className="rounded-full bg-white/5 px-2 py-0.5 text-xs font-bold text-white/70">
-                      {c.icon} {c.n} {c.label.split(' ')[0]}
-                    </span>
-                  ))}
-                </div>
-                <p className="mt-3 text-sm font-bold text-gold-300 transition group-hover:translate-x-1">Abrir a caixa →</p>
-              </div>
-            </Link>
-          </motion.div>
-        ))}
+      <PageHeader title="Produtos" sub="Decks iniciais e kits: o que vem em cada caixa, carta por carta, e o que pode sair nos boosters." />
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <ul className="grid grid-cols-1 gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3 [&>li]:min-w-0">
+          {PRODUCTS.map((p) => (
+            <li key={p.slug}>
+              <Link to={`/produtos/${p.slug}`} className="group block">
+                <Covers p={p} db={db} />
+                <p className="mt-4 text-ink-3">
+                  {p.kind} · {p.setName}
+                </p>
+                <h2 className="mt-1 text-xl font-bold group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{p.kind === 'Deck Inicial' ? p.short : p.title}</h2>
+                <p className="mt-1 text-ink-2">{p.blurb}</p>
+                {p.inks.length > 0 && (
+                  <p className="mt-2 text-[0.95rem]">
+                    <Inks inks={p.inks} />
+                  </p>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-14 max-w-2xl text-[0.95rem] text-ink-3">
+          Listas compiladas de lojas e sites da comunidade; a Ravensburger não publica as listas dos decks. As fontes estão em cada produto. Preço e disponibilidade variam
+          por loja.
+        </p>
       </div>
-      <p className="mx-auto mt-8 max-w-7xl px-4 text-xs text-white/40">
-        Listas compiladas de lojas e sites da comunidade (fontes em cada produto). Preços e disponibilidade variam por loja.
-      </p>
     </div>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* Página do produto                                                   */
-/* ------------------------------------------------------------------ */
-function Section({ kicker, title, children, sub }: { kicker: string; title: string; sub?: ReactNode; children: ReactNode }) {
-  return (
-    <section className="mt-14">
-      <p className="text-xs font-bold uppercase tracking-[0.25em] text-gold-300/80">{kicker}</p>
-      <h2 className="mt-1 font-display text-2xl font-bold text-gold-100 sm:text-3xl">{title}</h2>
-      {sub && <p className="mt-1 text-white/65">{sub}</p>}
-      <div className="mt-5">{children}</div>
-    </section>
-  )
-}
-
-function ProductPage({ p, db }: { p: Product; db: Db | null }) {
+function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }) {
   const [deckIdx, setDeckIdx] = useState(0)
   useEffect(() => {
     document.title = `${p.title} · Produtos · Lorcana BR`
@@ -144,130 +112,118 @@ function ProductPage({ p, db }: { p: Product; db: Db | null }) {
   const promo = p.promo ? db?.byId.get(DECKS['rapunzel-promo'][0].id) : undefined
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 sm:pt-10">
-      <Link to="/produtos" className="text-sm font-bold text-white/55 hover:text-gold-200">
-        ← Todos os produtos
+    <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
+      <Link to="/produtos" className="link text-ink-2">
+        Todos os produtos
       </Link>
 
-      {/* Herói */}
-      <div className="mt-4 grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <ProductBox p={p} db={db} big />
+      <div className="mt-6 grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-14">
         <div>
-          <span className="chip">{p.kind}</span>
-          <h1 className="mt-3 font-display text-3xl font-bold leading-tight sm:text-5xl">
-            <span className="text-gold-gradient">{p.title}</span>
-          </h1>
-          <p className="mt-3 text-lg text-white/75">{p.blurb}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-            <span className="rounded-full border border-white/15 px-3 py-1 font-bold text-white/70">{p.release}</span>
-            {p.inks.map((i) => (
-              <span key={i} className="flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 font-bold text-white/80">
-                <InkDots inks={[i]} size={10} /> {INK_BY_ID[i].pt}
-              </span>
-            ))}
-          </div>
-          {p.note && <p className="mt-4 rounded-xl border border-gold-300/25 bg-gold-300/5 px-3 py-2 text-sm text-gold-100/90">ℹ️ {p.note}</p>}
+          <p className="text-ink-3">
+            {p.kind} · {p.release}
+          </p>
+          <h1 className="mt-1 text-[2rem] font-bold [overflow-wrap:anywhere] sm:text-[2.8rem]">{p.title.replace(' · ', ': ')}</h1>
+          <p className="mt-3 text-lg text-ink-2">{p.blurb}</p>
+          {p.inks.length > 0 && (
+            <p className="mt-3">
+              <Inks inks={p.inks} />
+            </p>
+          )}
+          {p.note && <p className="mt-5 border-l border-ink pl-4 text-ink-2">{p.note}</p>}
+
+          <h2 className="mt-10 text-xl font-bold">Na caixa</h2>
+          <table className="mt-2 w-full border-collapse">
+            <tbody>
+              {p.contents.map((c) => (
+                <tr key={c.label} className="border-b border-rule align-baseline">
+                  <td className="w-12 py-2.5 pr-3 text-right text-xl font-bold tabular-nums">{c.n}</td>
+                  <td className="py-2.5">
+                    {c.label}
+                    {c.sub && <span className="block text-[0.92rem] text-ink-3">{c.sub}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="md:pt-8">
+          <Covers p={p} db={db} size="lg" />
         </div>
       </div>
 
-      {/* Conteúdo da caixa */}
-      <Section kicker="Na caixa" title="O que vem dentro">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {p.contents.map((c, i) => (
-            <motion.div
-              key={c.label}
-              initial={{ opacity: 0, y: 14, scale: 0.95 }}
-              whileInView={{ opacity: 1, y: 0, scale: 1 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.07 }}
-              className="panel flex flex-col items-start p-4"
-            >
-              <span className="text-3xl">{c.icon}</span>
-              <span className="mt-2 font-display text-3xl font-bold text-gold-100">{c.n}</span>
-              <span className="text-sm font-bold leading-snug text-white/85">{c.label}</span>
-              {c.sub && <span className="mt-1 text-xs text-white/50">{c.sub}</span>}
-            </motion.div>
-          ))}
-        </div>
-      </Section>
-
-      {!db && (
-        <div className="grid min-h-[30vh] place-items-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-gold-300/20 border-t-gold-300" />
+      {err && (
+        <div className="mt-12">
+          <p className="font-semibold">Não deu para carregar as cartas deste produto.</p>
+          <button onClick={() => location.reload()} className="btn-line mt-3">
+            Tentar de novo
+          </button>
         </div>
       )}
+      {!db && !err && <p className="mt-12 text-ink-3">Carregando as cartas…</p>}
 
       {db && promo && (
-        <Section kicker="Garantida" title="Carta promocional exclusiva" sub="Vem em todo kit, com acabamento foil especial.">
-          <div className="panel grid items-center gap-6 p-5 sm:grid-cols-[220px_1fr] sm:p-6">
-            <div className="foil-live mx-auto w-48 sm:w-full">
-              <HoloCard card={promo} foil eager />
-            </div>
-            <div>
-              <h3 className="font-display text-2xl font-bold text-white">
-                {promo.namePt ?? promo.name} <span className="text-gold-200">– {promo.versionPt ?? promo.version}</span>
+        <Section title="A carta promocional" sub="Vem em todo kit, com acabamento foil.">
+          <div className="grid items-start gap-8 sm:grid-cols-[14rem_minmax(0,1fr)]">
+            <CardImage card={{ ...promo, imgSmall: promo.img }} foil eager />
+            <div className="max-w-[36rem]">
+              <h3 className="text-2xl font-bold">
+                {promo.namePt ?? promo.name}, {promo.versionPt ?? promo.version}
               </h3>
-              <p className="mt-1 text-sm text-white/55">
-                {TYPE_PT[promo.type]} · custo {promo.cost} · {promo.inks.map((i) => INK_BY_ID[i].pt).join('/')}
+              <p className="mt-1 text-ink-3">
+                {TYPE_PT[promo.type]} · custo {promo.cost} · {promo.inks.map((i) => INK_BY_ID[i].pt).join(' e ')}
               </p>
-              <div className="mt-3 space-y-2 text-white/85">
+              <div className="mt-4 space-y-3">
                 {promo.pt.map((l, i) => (
                   <p key={i}>
                     <RulesLine line={l} />
                   </p>
                 ))}
               </div>
-              <p className="mt-3 text-xs text-white/45">Toque na carta para ver o original em inglês.</p>
             </div>
           </div>
         </Section>
       )}
 
       {db && p.decks.length > 0 && (
-        <Section
-          kicker="Garantidas"
-          title={p.decks.length > 1 ? 'Os dois decks, carta por carta' : 'O deck, carta por carta'}
-          sub="Sempre as mesmas 60 cartas. Toque em qualquer uma para traduzir."
-        >
+        <Section title={p.decks.length > 1 ? 'Os dois decks' : 'O deck'} sub="Estas 60 cartas vêm sempre, em toda caixa. Toque numa carta para ler a tradução.">
           {p.decks.length > 1 && (
-            <div className="mb-5 grid grid-cols-2 gap-2 sm:inline-grid">
+            <div className="mb-6 inline-flex rounded border border-ink" role="group" aria-label="Deck">
               {p.decks.map((d, i) => (
-                <button
-                  key={d.key}
-                  onClick={() => setDeckIdx(i)}
-                  className={`rounded-2xl border px-4 py-2.5 text-left transition ${deckIdx === i ? 'border-gold-300 bg-gold-300/15' : 'border-white/10 hover:border-white/30'}`}
-                >
-                  <span className="flex items-center gap-2 font-display text-base font-bold text-white sm:text-lg">
-                    <InkDots inks={d.inks} /> {d.name}
-                  </span>
-                  <span className="text-xs text-white/50">{d.inks.map((x) => INK_BY_ID[x].pt).join(' e ')}</span>
+                <button key={d.key} onClick={() => setDeckIdx(i)} aria-pressed={deckIdx === i} className={`px-4 py-2 text-left ${deckIdx === i ? 'bg-ink text-paper' : ''}`}>
+                  <span className="font-semibold">{d.name}</span>
+                  <span className={`block text-sm ${deckIdx === i ? 'text-paper/75' : 'text-ink-3'}`}>{d.inks.map((x) => INK_BY_ID[x].pt).join(' e ')}</span>
                 </button>
               ))}
             </div>
           )}
-          <AnimatePresence mode="wait">
-            <motion.div key={p.decks[deckIdx].key} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <DeckView deck={p.decks[deckIdx]} db={db} />
-            </motion.div>
-          </AnimatePresence>
+          <DeckView key={p.decks[deckIdx].key} deck={p.decks[deckIdx]} db={db} />
         </Section>
       )}
 
       {db && p.boosters && <BoosterSection b={p.boosters} db={db} />}
 
-      <div className="mt-14 border-t border-white/10 pt-5 text-xs text-white/45">
-        <p className="font-bold uppercase tracking-widest text-white/35">Fontes</p>
-        <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
-          {p.sources.map((s) => (
-            <li key={s.url}>
-              <a href={s.url} target="_blank" rel="noreferrer" className="underline decoration-white/20 hover:text-gold-200">
-                {s.label}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <div className="mt-16 border-t border-rule pt-4 text-[0.92rem] text-ink-3">
+        Fontes:{' '}
+        {p.sources.map((s, i) => (
+          <span key={s.url}>
+            {i > 0 && ' · '}
+            <a href={s.url} target="_blank" rel="noreferrer" className="link">
+              {s.label}
+            </a>
+          </span>
+        ))}
       </div>
     </div>
+  )
+}
+
+function Section({ title, sub, children }: { title: string; sub?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="mt-16 border-t border-ink pt-6">
+      <h2 className="text-[1.75rem] font-bold">{title}</h2>
+      {sub && <p className="mt-1 max-w-2xl text-ink-2">{sub}</p>}
+      <div className="mt-6">{children}</div>
+    </section>
   )
 }
 
@@ -314,91 +270,100 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
 
   return (
     <div>
-      <p className="mb-4 text-white/75">{deck.style}</p>
+      <p className="max-w-2xl text-lg">{deck.style}</p>
 
-      {/* Estatísticas */}
-      <div className="grid gap-3 lg:grid-cols-[1.2fr_1fr_1fr]">
-        <div className="panel p-4">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold uppercase tracking-widest text-white/45">Curva de custo</p>
-            {cost != null && (
-              <button onClick={() => setCost(null)} className="text-xs font-bold text-gold-300">
-                limpar
-              </button>
-            )}
-          </div>
+      <div className="mt-6 grid gap-8 border-y border-rule py-5 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        <div>
+          <p className="label">Curva de custo · toque para filtrar</p>
           <div className="mt-3 flex h-28 items-end gap-1.5">
             {curve.map((n, i) => (
-              <button key={i} onClick={() => setCost(cost === i + 1 ? null : i + 1)} className="group flex h-full flex-1 flex-col items-center justify-end gap-1" aria-label={`Custo ${i + 1}: ${n} cartas`}>
-                <span className="text-[11px] font-bold text-white/60">{n || ''}</span>
-                <motion.span
-                  initial={{ height: 0 }}
-                  animate={{ height: `${maxC ? (n / maxC) * 70 : 0}%` }}
-                  transition={{ delay: i * 0.04, type: 'spring', stiffness: 120, damping: 16 }}
-                  className={`w-full rounded-t-md ${cost === i + 1 ? 'bg-gold-200' : cost == null ? 'bg-gold-400/70 group-hover:bg-gold-300' : 'bg-white/15'}`}
+              <button
+                key={i}
+                onClick={() => setCost(cost === i + 1 ? null : i + 1)}
+                aria-pressed={cost === i + 1}
+                className="flex h-full flex-1 flex-col items-center justify-end gap-1"
+                aria-label={`Custo ${i === 7 ? '8 ou mais' : i + 1}: ${n} cartas`}
+              >
+                <span className="text-[0.8rem] tabular-nums text-ink-2">{n || ''}</span>
+                <span
+                  className={`w-full rounded-[2px] transition-colors ${cost === i + 1 ? 'bg-ink' : cost == null ? 'bg-ink/75' : 'bg-ink/20'}`}
+                  style={{ height: `${maxC ? (n / maxC) * 72 : 0}%` }}
                 />
-                <span className="text-xs font-bold text-white/50">{i === 7 ? '8+' : i + 1}</span>
+                <span className="text-[0.8rem] tabular-nums text-ink-3">{i === 7 ? '8+' : i + 1}</span>
               </button>
             ))}
           </div>
         </div>
-        <div className="panel p-4">
-          <p className="text-xs font-bold uppercase tracking-widest text-white/45">Tintas</p>
-          <div className="mt-3 flex h-3 overflow-hidden rounded-full">
+        <div>
+          <p className="label">Tintas</p>
+          <div className="mt-3 flex h-2.5 overflow-hidden rounded-[2px]">
             {byInk.map((b) => (
               <span key={b.ink} style={{ width: `${(b.n / total) * 100}%`, background: INK_BY_ID[b.ink].color }} />
             ))}
-            {dual > 0 && <span style={{ width: `${(dual / total) * 100}%`, background: `linear-gradient(90deg, ${deck.inks.map((i) => INK_BY_ID[i].color).join(',')})` }} />}
+            {dual > 0 && <span className="bg-ink-3" style={{ width: `${(dual / total) * 100}%` }} />}
           </div>
-          <ul className="mt-3 space-y-1 text-sm">
-            {byInk.map((b) => (
-              <li key={b.ink} className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-white/80">
-                  <InkDots inks={[b.ink]} size={10} /> {INK_BY_ID[b.ink].pt}
-                </span>
-                <b className="text-white">{b.n}</b>
-              </li>
-            ))}
-            {dual > 0 && (
-              <li className="flex items-center justify-between">
-                <span className="flex items-center gap-2 text-white/80">
-                  <InkDots inks={deck.inks} size={10} /> Duas tintas
-                </span>
-                <b className="text-white">{dual}</b>
-              </li>
-            )}
-          </ul>
+          <table className="mt-3 w-full text-[0.95rem]">
+            <tbody>
+              {byInk.map((b) => (
+                <tr key={b.ink}>
+                  <td className="py-0.5">
+                    <span className="swatch mr-1.5" style={{ background: INK_BY_ID[b.ink].color }} />
+                    {INK_BY_ID[b.ink].pt}
+                  </td>
+                  <td className="text-right tabular-nums">{b.n}</td>
+                </tr>
+              ))}
+              {dual > 0 && (
+                <tr>
+                  <td className="py-0.5">
+                    <span className="swatch mr-1.5 bg-ink-3" />
+                    Duas tintas
+                  </td>
+                  <td className="text-right tabular-nums">{dual}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
-        <div className="panel grid grid-cols-2 gap-3 p-4">
-          <Stat n={total} l="cartas" />
-          <Stat n={lines.length} l="cartas diferentes" />
-          <Stat n={inkable} l="tintáveis" />
-          <Stat n={2} l="cartas foil" />
-          {deck.foilNote && <p className="col-span-2 text-xs text-white/45">{deck.foilNote}</p>}
-        </div>
+        <dl className="grid grid-cols-2 content-start gap-x-4 gap-y-3">
+          {(
+            [
+              [total, 'cartas'],
+              [lines.length, 'diferentes'],
+              [inkable, 'tintáveis'],
+              [2, 'foils'],
+            ] as const
+          ).map(([n, l]) => (
+            <div key={l}>
+              <dt className="label">{l}</dt>
+              <dd className="text-2xl font-bold tabular-nums">{n}</dd>
+            </div>
+          ))}
+          {deck.foilNote && <p className="col-span-2 text-sm text-ink-3">{deck.foilNote}</p>}
+        </dl>
       </div>
 
-      {/* Barra de ferramentas */}
-      <div className="mt-5 flex flex-wrap items-center gap-2">
-        <div className="flex rounded-full border border-white/15 p-0.5">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded border border-ink text-[0.95rem]" role="group" aria-label="Ver como">
           {(['cards', 'list'] as const).map((v) => (
-            <button key={v} onClick={() => setView(v)} className={`rounded-full px-3 py-1.5 text-sm font-bold transition ${view === v ? 'bg-gold-300 text-night-950' : 'text-white/70'}`}>
-              {v === 'cards' ? '🃏 Cartas' : '☰ Lista'}
+            <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={`px-3 py-1.5 ${view === v ? 'bg-ink text-paper' : ''}`}>
+              {v === 'cards' ? 'Cartas' : 'Lista'}
             </button>
           ))}
         </div>
         {view === 'cards' && (
-          <button
-            onClick={() => setTr(!tr)}
-            className={`rounded-full border px-3 py-1.5 text-sm font-bold transition ${tr ? 'border-gold-300 bg-gold-300 text-night-950' : 'border-gold-300/40 text-gold-100'}`}
-          >
-            {tr ? 'PT ✓' : 'Traduzir todas'}
+          <button onClick={() => setTr(!tr)} aria-pressed={tr} className="btn-line !py-1.5 text-[0.95rem]">
+            {tr ? 'Mostrar em inglês' : 'Traduzir todas'}
           </button>
         )}
-        <button onClick={copy} className="rounded-full border border-white/15 px-3 py-1.5 text-sm font-bold text-white/75 transition hover:border-white/40">
-          {copied ? '✓ Copiada!' : '📋 Copiar lista'}
+        <button onClick={copy} className="btn-line !py-1.5 text-[0.95rem]">
+          {copied ? 'Lista copiada' : 'Copiar a lista'}
         </button>
-        {cost != null && <span className="text-sm text-white/55">Mostrando custo {cost === 8 ? '8+' : cost}</span>}
+        {cost != null && (
+          <button onClick={() => setCost(null)} className="link text-ink-2">
+            Mostrando custo {cost === 8 ? '8+' : cost}. Ver todas
+          </button>
+        )}
       </div>
 
       {view === 'cards' ? (
@@ -406,11 +371,11 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
           const gl = shown.filter((l) => g.types.includes(l.card.type))
           if (!gl.length) return null
           return (
-            <div key={g.label} className="mt-7">
-              <h3 className="flex items-baseline gap-2 font-display text-xl font-bold text-white">
-                {g.label} <span className="text-sm font-bold text-white/40">{gl.reduce((s, l) => s + l.q, 0)}</span>
+            <div key={g.label} className="mt-8">
+              <h3 className="text-xl font-bold">
+                {g.label} <span className="font-normal text-ink-3">{gl.reduce((s, l) => s + l.q, 0)}</span>
               </h3>
-              <div className="mt-3 grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
+              <div className="mt-4 grid grid-cols-3 gap-x-4 gap-y-6 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6">
                 {gl.map((l) => (
                   <DeckCard key={l.card.id} card={l.card} q={l.q} foil={l.foil} tr={tr} />
                 ))}
@@ -419,81 +384,73 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
           )
         })
       ) : (
-        <div className="panel mt-5 divide-y divide-white/5 overflow-hidden">
-          {shown.map((l) => (
-            <button key={l.card.id} onClick={() => modal.open(l.card)} className="flex w-full items-center gap-3 px-3 py-2 text-left transition hover:bg-white/5">
-              <span className="w-7 shrink-0 text-right font-display text-lg font-bold text-gold-200">{l.q}×</span>
-              <CostBadge cost={l.card.cost} inkable={l.card.inkwell} size={28} />
-              <InkDots inks={l.card.inks} size={9} />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-bold text-white">
-                  {l.card.namePt ?? l.card.name}
-                  {l.card.version && <span className="font-normal text-white/55"> – {l.card.versionPt ?? l.card.version}</span>}
-                </span>
-                <span className="block truncate text-xs text-white/45">
-                  {TYPE_PT[l.card.type]} · {RARITY_PT[l.card.rarity] ?? l.card.rarity} · {l.card.setName}
-                </span>
-              </span>
-              {l.foil && <span className="shrink-0 rounded-full bg-gradient-to-r from-pink-400/30 via-sky-300/30 to-yellow-200/30 px-2 py-0.5 text-[10px] font-extrabold text-white">FOIL</span>}
-            </button>
-          ))}
-        </div>
+        <table className="mt-5 w-full border-collapse text-left">
+          <thead>
+            <tr className="border-b border-ink">
+              <th className="label py-2 pr-3 text-right">Qtd</th>
+              <th className="label py-2 pr-3">Custo</th>
+              <th className="label py-2 pr-3">Carta</th>
+              <th className="label hidden py-2 sm:table-cell">Tipo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {shown.map((l) => (
+              <tr key={l.card.id} onClick={() => modal.open(l.card)} className="cursor-pointer border-b border-rule hover:bg-paper-2">
+                <td className="py-2 pr-3 text-right font-bold tabular-nums">{l.q}</td>
+                <td className="py-2 pr-3">
+                  <CostBadge cost={l.card.cost} inkable={l.card.inkwell} size={26} />
+                </td>
+                <td className="py-2 pr-3">
+                  {l.card.inks.map((i) => (
+                    <span key={i} className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
+                  ))}
+                  <span className="font-semibold">{l.card.namePt ?? l.card.name}</span>
+                  {l.card.version && <span className="text-ink-2">, {l.card.versionPt ?? l.card.version}</span>}
+                  {l.foil && <span className="ml-2 text-sm text-ink-3">foil</span>}
+                </td>
+                <td className="hidden py-2 text-ink-3 sm:table-cell">
+                  {TYPE_PT[l.card.type]} · {CARD_RARITY_PT[l.card.rarity] ?? l.card.rarity}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
-    </div>
-  )
-}
-
-function Stat({ n, l }: { n: number; l: string }) {
-  return (
-    <div>
-      <p className="font-display text-3xl font-bold text-gold-100">{n}</p>
-      <p className="text-xs font-bold uppercase tracking-wider text-white/45">{l}</p>
     </div>
   )
 }
 
 function DeckCard({ card, q, foil, tr }: { card: Card; q: number; foil?: boolean; tr?: boolean }) {
   return (
-    <motion.div layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className={foil ? 'foil-live' : ''}>
+    <div>
       <div className="relative">
-        {/* cópias empilhadas atrás */}
+        {/* cópias empilhadas atrás, uma por cópia extra */}
         {Array.from({ length: Math.min(q, 4) - 1 }).map((_, i) => (
           <div
             key={i}
-            className="absolute inset-0 rounded-[4.6%/3.3%] border border-white/10 bg-night-700"
+            className="absolute inset-0 rounded-[4.6%/3.3%] border border-rule bg-paper-2"
             style={{ transform: `translate(${(i + 1) * 4}px, ${-(i + 1) * 4}px)`, zIndex: -1 - i, aspectRatio: card.landscape ? '940/674' : '674/940' }}
           />
         ))}
-        <HoloCard
+        <CardImage
           card={card}
-          foil={foil || undefined}
+          foil={foil}
           translate={tr}
-          badge={
-            <>
-              <span className="absolute -right-1.5 -top-2 z-10 grid h-7 min-w-7 place-items-center rounded-full bg-gold-300 px-1.5 font-display text-sm font-extrabold text-night-950 shadow-lg">×{q}</span>
-              {foil && (
-                <span className="absolute -bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-gradient-to-r from-pink-400 via-sky-300 to-yellow-200 px-2 py-0.5 text-[10px] font-extrabold text-night-950 shadow">FOIL</span>
-              )}
-            </>
-          }
+          badge={<span className="absolute -right-1.5 -top-2 z-10 rounded bg-ink px-1.5 py-0.5 text-sm font-bold tabular-nums text-paper">{q}×</span>}
         />
       </div>
-      <p className="mt-2 truncate text-xs font-bold text-white/80">{card.namePt ?? card.name}</p>
-      <p className="truncate text-[11px] text-white/45">{card.versionPt ?? card.version}</p>
-    </motion.div>
+      <p className="mt-2 truncate text-[0.9rem] leading-snug">
+        {card.namePt ?? card.name}
+        {foil && <span className="text-ink-3"> · foil</span>}
+        <span className="block truncate text-ink-3">{card.versionPt ?? card.version}</span>
+      </p>
+    </div>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* Booster: cartas aleatórias + simulador                              */
+/* Booster                                                             */
 /* ------------------------------------------------------------------ */
-const SLOTS: { n: number; label: string; r: Rarity; sub: string }[] = [
-  { n: 6, label: 'Comuns', r: 'Common', sub: '6 cartas' },
-  { n: 3, label: 'Incomuns', r: 'Uncommon', sub: '3 cartas' },
-  { n: 2, label: 'Rara ou melhor', r: 'Rare', sub: 'Rara, Super Rara ou Lendária' },
-  { n: 1, label: 'Foil', r: 'Enchanted', sub: 'qualquer raridade — às vezes Encantada' },
-]
-
 function rand<T>(a: T[]) {
   return a[Math.floor(Math.random() * a.length)]
 }
@@ -538,81 +495,61 @@ function BoosterSection({ b, db }: { b: NonNullable<Product['boosters']>; db: Db
   const [tab, setTab] = useState<Rarity>('Legendary')
   const [limit, setLimit] = useState(18)
   useEffect(() => setLimit(18), [tab])
-  const list = (pool[tab] ?? []).slice().sort((a, b) => +a.num - +b.num)
+  const list = (pool[tab] ?? []).slice().sort((x, y) => +x.num - +y.num)
 
   return (
-    <Section
-      kicker="Aleatórias"
-      title={b.count > 1 ? `${b.count} boosters de ${b.setName}` : `1 booster de ${b.setName}`}
-      sub="Cada pacote tem 12 cartas sorteadas desta coleção. Veja o que pode sair."
-    >
-      {/* Anatomia do pacote */}
-      <div className="panel p-4 sm:p-5">
-        <p className="text-xs font-bold uppercase tracking-widest text-white/45">Dentro de cada pacote</p>
-        <div className="mt-3 grid grid-cols-12 gap-1 sm:gap-1.5">
-          {SLOTS.flatMap((s) =>
-            Array.from({ length: s.n }).map((_, i) => (
-              <motion.div
-                key={s.label + i}
-                initial={{ opacity: 0, y: 8 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: 0.03 * i }}
-                className="aspect-[674/940] rounded-md border border-white/15"
-                style={{ background: RARITY_STYLE[s.r].bg, borderColor: RARITY_STYLE[s.r].color + '66' }}
-              />
-            )),
-          )}
-        </div>
-        <div className="mt-3 grid gap-2 text-sm sm:grid-cols-4">
-          {SLOTS.map((s) => (
-            <div key={s.label} className="flex items-start gap-2">
-              <span className="mt-1 h-3 w-3 shrink-0 rounded-sm" style={{ background: RARITY_STYLE[s.r].color }} />
-              <span>
-                <b className="text-white">
-                  {s.n}× {s.label}
-                </b>
-                <span className="block text-xs text-white/50">{s.sub}</span>
-              </span>
-            </div>
+    <Section title={b.count > 1 ? `${b.count} boosters de ${b.setName}` : `1 booster de ${b.setName}`} sub="Cada pacote tem 12 cartas sorteadas desta coleção. Estas variam de caixa para caixa.">
+      <table className="w-full max-w-xl border-collapse text-left">
+        <thead>
+          <tr className="border-b border-ink">
+            <th className="label py-2 pr-4">Cartas</th>
+            <th className="label py-2">Raridade</th>
+          </tr>
+        </thead>
+        <tbody>
+          {[
+            ['6', 'Comuns'],
+            ['3', 'Incomuns'],
+            ['2', 'Rara, Super Rara ou Lendária'],
+            ['1', 'Foil de qualquer raridade. É aqui que às vezes sai uma Encantada, Épica ou Icônica.'],
+          ].map(([n, r]) => (
+            <tr key={n + r} className="border-b border-rule align-baseline">
+              <td className="w-20 py-2.5 pr-4 text-xl font-bold tabular-nums">{n}</td>
+              <td className="py-2.5">{r}</td>
+            </tr>
           ))}
-        </div>
-      </div>
+        </tbody>
+      </table>
 
-      {/* Simulador */}
       <PackOpener pool={pool} count={b.count} setName={b.setName} />
 
-      {/* Pool por raridade */}
-      <h3 className="mt-10 font-display text-xl font-bold text-white">Todas as cartas que podem sair</h3>
-      <div className="scrollbar-thin mt-3 flex gap-2 overflow-x-auto pb-1">
+      <h3 className="mt-12 text-xl font-bold">Todas as cartas que podem sair</h3>
+      <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Raridade">
         {rarities.map((r) => (
-          <button
-            key={r}
-            onClick={() => setTab(r)}
-            className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-bold transition ${tab === r ? 'text-night-950' : 'text-white/75'}`}
-            style={tab === r ? { background: RARITY_STYLE[r].color, borderColor: RARITY_STYLE[r].color } : { borderColor: RARITY_STYLE[r].color + '55' }}
-          >
-            {RARITY_STYLE[r].pt} <span className="opacity-60">{pool[r].length}</span>
+          <button key={r} onClick={() => setTab(r)} aria-pressed={tab === r} className="toggle">
+            {RARITY_PT[r]} <span className="tabular-nums opacity-70">{pool[r].length}</span>
           </button>
         ))}
       </div>
-      <p className="mt-2 text-sm text-white/55">
-        {PACK_ODDS[tab] ? `Chance aproximada: ${PACK_ODDS[tab]} (estimativa da comunidade).` : tab === 'Common' || tab === 'Uncommon' ? 'Sai em todo pacote.' : 'Pelo menos 2 cartas raras ou melhores por pacote.'}
+      <p className="mt-3 text-ink-2">
+        {PACK_ODDS[tab]
+          ? `Chance aproximada: ${PACK_ODDS[tab]}. É estimativa da comunidade; a Ravensburger não publica as taxas.`
+          : tab === 'Common' || tab === 'Uncommon'
+            ? 'Sai em todo pacote.'
+            : 'Todo pacote tem pelo menos 2 cartas raras ou melhores.'}
       </p>
-      <div className={`mt-4 grid grid-cols-3 gap-3 sm:grid-cols-4 md:grid-cols-6 ${['Enchanted', 'Epic', 'Iconic'].includes(tab) ? 'foil-live' : ''}`}>
+      <div className="mt-5 grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-6">
         {list.slice(0, limit).map((c) => (
           <div key={c.id}>
-            <HoloCard card={c} />
-            <p className="mt-1.5 truncate text-xs font-bold text-white/75">{c.namePt ?? c.name}</p>
+            <CardImage card={c} />
+            <p className="mt-1.5 truncate text-[0.88rem]">{c.namePt ?? c.name}</p>
           </div>
         ))}
       </div>
       {list.length > limit && (
-        <div className="mt-5 text-center">
-          <button onClick={() => setLimit(list.length)} className="btn-ghost">
-            Ver todas as {list.length}
-          </button>
-        </div>
+        <button onClick={() => setLimit(list.length)} className="btn-line mt-6">
+          Ver todas as {list.length}
+        </button>
       )}
     </Section>
   )
@@ -621,135 +558,85 @@ function BoosterSection({ b, db }: { b: NonNullable<Product['boosters']>; db: Db
 function PackOpener({ pool, count, setName }: { pool: Record<string, Card[]>; count: number; setName: string }) {
   const [pack, setPack] = useState<{ card: Card; foil: boolean }[] | null>(null)
   const [n, setN] = useState(0)
-  const [flipped, setFlipped] = useState<Set<number>>(new Set())
+  const [up, setUp] = useState<Set<number>>(new Set())
   const [tally, setTally] = useState<Record<string, number>>({})
 
   const open = () => {
     const p = openPack(pool)
     setPack(p)
-    setFlipped(new Set())
+    setUp(new Set())
     setN((x) => (x >= count ? 1 : x + 1))
     setTally((t) => {
-      const base = n >= count ? {} : { ...t }
+      const base: Record<string, number> = n >= count ? {} : { ...t }
       for (const x of p) base[x.card.rarity] = (base[x.card.rarity] ?? 0) + 1
       return base
     })
   }
-  const flipAll = () => setFlipped(new Set(pack?.map((_, i) => i)))
-  const allOpen = pack && flipped.size === pack.length
-  const best = pack && allOpen ? [...pack].sort((a, b) => RARITY_ORDER.indexOf(b.card.rarity as Rarity) - RARITY_ORDER.indexOf(a.card.rarity as Rarity))[0] : null
+  const allUp = pack && up.size === pack.length
+  const best = pack && allUp ? [...pack].sort((a, b) => RARITY_ORDER.indexOf(b.card.rarity as Rarity) - RARITY_ORDER.indexOf(a.card.rarity as Rarity))[0] : null
+  const label = !pack ? (count > 1 ? `Abrir o pacote 1 de ${count}` : 'Abrir o booster') : n < count ? `Abrir o pacote ${n + 1} de ${count}` : count > 1 ? 'Abrir os pacotes de novo' : 'Abrir outro'
 
   return (
-    <div className="panel mt-5 overflow-hidden p-4 sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="mt-10 rounded border border-rule p-4 sm:p-6">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
-          <p className="font-display text-xl font-bold text-gold-100">Abra um pacote 🎁</p>
-          <p className="text-sm text-white/55">Simulação com chances estimadas — a Ravensburger não publica as taxas oficiais.</p>
+          <h3 className="text-xl font-bold">Simular a abertura</h3>
+          <p className="text-ink-2">Sorteio com as chances estimadas. Só para ter uma ideia do que costuma vir.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {pack && !allOpen && (
-            <button onClick={flipAll} className="btn-ghost !py-2 text-sm">
-              Revelar tudo
+        <div className="flex gap-2">
+          {pack && !allUp && (
+            <button onClick={() => setUp(new Set(pack.map((_, i) => i)))} className="btn-line">
+              Virar todas
             </button>
           )}
-          <button onClick={open} className="btn-gold !py-2 text-sm">
-            {!pack ? `Abrir ${count > 1 ? 'pacote 1 de ' + count : 'o booster'}` : n < count ? `Abrir pacote ${n + 1} de ${count}` : count > 1 ? 'Recomeçar' : 'Abrir outro'}
+          <button onClick={open} className="btn">
+            {label}
           </button>
         </div>
       </div>
 
       {!pack ? (
-        <button onClick={open} className="mx-auto mt-6 block w-36 transition hover:-translate-y-1 sm:w-44" aria-label={`Abrir booster de ${setName}`}>
-          <div className="relative aspect-[3/5] overflow-hidden rounded-2xl border border-gold-300/40 bg-gradient-to-b from-night-700 via-night-800 to-night-950 shadow-[0_20px_50px_-15px_rgba(232,196,104,.5)]">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,rgba(232,196,104,.35),transparent_60%)]" />
-            <div className="absolute inset-x-0 top-3 h-2 bg-[repeating-linear-gradient(90deg,rgba(255,255,255,.25)_0_4px,transparent_4px_8px)]" />
-            <div className="absolute inset-0 grid place-items-center p-3 text-center">
-              <div>
-                <p className="font-display text-sm font-bold uppercase tracking-widest text-gold-200">Disney Lorcana</p>
-                <p className="mt-2 font-display text-lg font-bold leading-tight text-white">{setName}</p>
-                <p className="mt-3 text-xs font-bold text-white/50">12 cartas</p>
-              </div>
-            </div>
-          </div>
-          <p className="mt-2 text-sm font-bold text-gold-200">Toque para abrir</p>
-        </button>
+        <p className="mt-6 text-ink-3">O pacote de {setName} aparece aqui com as 12 cartas viradas para baixo.</p>
       ) : (
         <>
-          <p className="mt-4 text-sm text-white/55">{allOpen ? '' : 'Toque nas cartas para virar.'}</p>
-          <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3">
+          {!allUp && <p className="mt-5 text-ink-3">Toque numa carta para virar.</p>}
+          <div className="mt-3 grid grid-cols-4 gap-2 sm:grid-cols-6 sm:gap-3">
             {pack.map((x, i) => (
-              <FlipCard
-                key={n + '-' + i}
-                card={x.card}
-                foil={x.foil}
-                up={flipped.has(i)}
-                delay={i * 0.04}
-                onFlip={() => setFlipped((s) => new Set(s).add(i))}
-              />
+              <div key={n + '-' + i}>
+                <div className="relative aspect-[674/940]">
+                  {up.has(i) ? (
+                    <div className="grid h-full place-items-center">
+                      <div className="w-full">
+                        <CardImage card={x.card} foil={x.foil} />
+                      </div>
+                    </div>
+                  ) : (
+                    <button onClick={() => setUp((s) => new Set(s).add(i))} className="block h-full w-full" aria-label={`Virar carta ${i + 1}`}>
+                      <CardBack className="w-full" />
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 min-h-[1.2em] text-[0.8rem] text-ink-3">{up.has(i) ? `${RARITY_PT[x.card.rarity as Rarity] ?? x.card.rarity}${x.foil ? ', foil' : ''}` : ''}</p>
+              </div>
             ))}
           </div>
-          <AnimatePresence>
-            {allOpen && best && (
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-5 flex flex-wrap items-center gap-2 text-sm">
-                <span className="text-white/60">Melhor carta:</span>
-                <RarityPill r={best.card.rarity as Rarity} />
-                <b className="text-white">
-                  {best.card.namePt ?? best.card.name} – {best.card.versionPt ?? best.card.version}
-                </b>
-                {count > 1 && (
-                  <span className="w-full text-white/50">
-                    Total em {n} de {count} pacotes:{' '}
-                    {RARITY_ORDER.filter((r) => tally[r])
-                      .map((r) => `${tally[r]} ${RARITY_STYLE[r].pt.toLowerCase()}`)
-                      .join(' · ')}
-                  </span>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          {allUp && best && (
+            <p className="mt-5">
+              Melhor carta: <span className="mark font-semibold">{RARITY_PT[best.card.rarity as Rarity]}</span>, {best.card.namePt ?? best.card.name},{' '}
+              {best.card.versionPt ?? best.card.version}.
+              {count > 1 && (
+                <span className="mt-1 block text-ink-2">
+                  Em {n} de {count} pacotes:{' '}
+                  {RARITY_ORDER.filter((r) => tally[r])
+                    .map((r) => `${tally[r]} ${RARITY_PT[r].toLowerCase()}`)
+                    .join(', ')}
+                  .
+                </span>
+              )}
+            </p>
+          )}
         </>
       )}
     </div>
-  )
-}
-
-function RarityPill({ r }: { r: Rarity }) {
-  const s = RARITY_STYLE[r]
-  return (
-    <span className="rounded-full px-2 py-0.5 text-xs font-extrabold text-night-950" style={{ background: s.color }}>
-      {s.pt}
-    </span>
-  )
-}
-
-function FlipCard({ card, foil, up, delay, onFlip }: { card: Card; foil: boolean; up: boolean; delay: number; onFlip: () => void }) {
-  const r = card.rarity as Rarity
-  const special = ['Super_rare', 'Legendary', 'Epic', 'Enchanted', 'Iconic'].includes(r)
-  return (
-    <motion.div initial={{ opacity: 0, y: -30, rotate: -6 }} animate={{ opacity: 1, y: 0, rotate: 0 }} transition={{ delay, type: 'spring', stiffness: 160, damping: 16 }}>
-      <div className="relative aspect-[674/940]" style={{ perspective: 800 }}>
-        <motion.div animate={{ rotateY: up ? 180 : 0 }} transition={{ duration: 0.5 }} className="relative h-full w-full" style={{ transformStyle: 'preserve-3d' }}>
-          <button onClick={onFlip} className={`absolute inset-0 ${up ? 'pointer-events-none' : ''}`} style={{ backfaceVisibility: 'hidden' }} aria-label="Virar carta">
-            <CardBack className="h-full w-full" />
-          </button>
-          <div className={`absolute inset-0 ${foil ? 'foil-live' : ''} ${up ? '' : 'pointer-events-none'}`} style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
-            {card.landscape ? (
-              <div className="grid h-full place-items-center">
-                <div className="w-full">
-                  <HoloCard card={card} foil={foil || undefined} tilt={false} />
-                </div>
-              </div>
-            ) : (
-              <HoloCard card={card} foil={foil || undefined} tilt={false} />
-            )}
-            {up && special && <div className="pointer-events-none absolute -inset-1 -z-10 rounded-xl blur-md" style={{ background: RARITY_STYLE[r].color, opacity: 0.6 }} />}
-          </div>
-        </motion.div>
-      </div>
-      <div className="mt-1 flex items-center justify-center gap-1 text-[10px] font-bold" style={{ color: up ? RARITY_STYLE[r].color : 'transparent' }}>
-        {up ? RARITY_STYLE[r].pt : '·'}
-        {up && foil && <span className="text-white/70">✦ foil</span>}
-      </div>
-    </motion.div>
   )
 }

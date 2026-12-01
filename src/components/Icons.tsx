@@ -63,36 +63,22 @@ export function ExertIcon({ size, ...p }: P) {
   )
 }
 
-/** Ícone de custo hexagonal (com anel dourado se for tintável) */
-export function CostBadge({ cost, inkable = true, size = 44 }: { cost: number | string; inkable?: boolean; size?: number }) {
+/** Custo: hexágono com o número; anel tracejado se a carta for tintável */
+export function CostBadge({ cost, inkable = true, size = 40 }: { cost: number | string; inkable?: boolean; size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-label={`Custo ${cost}${inkable ? ', tintável' : ''}`}>
-      <defs>
-        <linearGradient id="cb-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff2c4" />
-          <stop offset="0.5" stopColor="#e2b95a" />
-          <stop offset="1" stopColor="#9c6e22" />
-        </linearGradient>
-      </defs>
-      {inkable && <circle cx="24" cy="24" r="22" fill="none" stroke="url(#cb-g)" strokeWidth="3" strokeDasharray="5 3" />}
-      <path d="M24 6 39.6 15v18L24 42 8.4 33V15z" fill="#141c3c" stroke="url(#cb-g)" strokeWidth="2.5" />
-      <text x="24" y="31" textAnchor="middle" fontSize="20" fontWeight="800" fill="#fbecc0" fontFamily="Cinzel, serif">
+    <svg width={size} height={size} viewBox="0 0 48 48" aria-label={`Custo ${cost}${inkable ? ', tintável' : ''}`} className="shrink-0">
+      {inkable && <circle cx="24" cy="24" r="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeDasharray="3 3" />}
+      <path d="M24 7 38.7 15.5v17L24 41 9.3 32.5v-17z" fill="currentColor" />
+      <text x="24" y="30.5" textAnchor="middle" fontSize="18" fontWeight="700" fill="#f4f2ec" fontFamily="Literata, Georgia, serif">
         {cost}
       </text>
     </svg>
   )
 }
 
-export const ICON_COLORS = {
-  S: '#f0a43a',
-  W: '#8fb5e8',
-  L: '#e8c468',
-  I: '#d8ac47',
-  E: '#e9e6f5',
-}
-
+/** Símbolos do jogo, sempre na cor do texto */
 export function GameIcon({ k, size, className }: { k: string; size?: number | string; className?: string }) {
-  const style = { color: ICON_COLORS[k as keyof typeof ICON_COLORS], verticalAlign: '-0.15em', display: 'inline-block' }
+  const style = { verticalAlign: '-0.14em', display: 'inline-block' }
   switch (k) {
     case 'S':
       return <StrengthIcon size={size} style={style} className={className} />
@@ -108,12 +94,4 @@ export function GameIcon({ k, size, className }: { k: string; size?: number | st
     default:
       return <span>{k}</span>
   }
-}
-
-export function Arrow({ dir = 'right', size = 20 }: { dir?: 'left' | 'right'; size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-      {dir === 'right' ? <path d="M5 12h14M13 6l6 6-6 6" /> : <path d="M19 12H5M11 6l-6 6 6 6" />}
-    </svg>
-  )
 }

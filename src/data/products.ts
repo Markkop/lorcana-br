@@ -23,7 +23,7 @@ export interface Product {
   release: string
   inks: InkId[]
   blurb: string
-  contents: { icon: string; n?: string; label: string; sub?: string }[]
+  contents: { n?: string; label: string; sub?: string }[]
   decks: ProductDeck[]
   boosters?: { set: string; setName: string; count: number }
   promo?: boolean
@@ -34,11 +34,11 @@ export interface Product {
 export const DECKS = decks as unknown as Record<string, DeckLine[]> & { covers: Record<string, string[]> }
 
 const STARTER_SOLO = (setName: string) => [
-  { icon: '🃏', n: '60', label: 'cartas prontas para jogar', sub: 'inclui 2 cartas foil' },
-  { icon: '🎁', n: '1', label: `booster de ${setName}`, sub: '12 cartas aleatórias' },
-  { icon: '🔴', n: '11', label: 'marcadores de dano' },
-  { icon: '🗺️', n: '1', label: 'tapete de papel' },
-  { icon: '📘', n: '1', label: 'guia de regras rápidas' },
+  { n: '60', label: 'cartas prontas para jogar', sub: 'inclui 2 cartas foil' },
+  { n: '1', label: `booster de ${setName}`, sub: '12 cartas aleatórias' },
+  { n: '11', label: 'marcadores de dano' },
+  { n: '1', label: 'tapete de papel' },
+  { n: '1', label: 'guia de regras rápidas' },
 ]
 
 export const PRODUCTS: Product[] = [
@@ -126,10 +126,10 @@ export const PRODUCTS: Product[] = [
     inks: [],
     blurb: 'Para começar a coleção: 4 boosters, uma promo exclusiva e um portfólio.',
     contents: [
-      { icon: '🎁', n: '4', label: 'boosters de Attack of the Vine!', sub: '48 cartas aleatórias' },
-      { icon: '🌟', n: '1', label: 'carta promocional', sub: 'Rapunzel – Ethereal Protector (foil)' },
-      { icon: '📒', n: '1', label: 'portfólio de 4 bolsos', sub: 'arte de Rapunzel – High Climber' },
-      { icon: '📖', n: '1', label: 'guia do colecionador' },
+      { n: '4', label: 'boosters de Attack of the Vine!', sub: '48 cartas aleatórias' },
+      { n: '1', label: 'carta promocional', sub: 'Rapunzel, Ethereal Protector (foil)' },
+      { n: '1', label: 'portfólio de 4 bolsos', sub: 'arte de Rapunzel, High Climber' },
+      { n: '1', label: 'guia do colecionador' },
     ],
     decks: [],
     boosters: { set: '13', setName: 'Attack of the Vine!', count: 4 },
@@ -151,14 +151,14 @@ export const PRODUCTS: Product[] = [
     inks: ['Emerald', 'Sapphire', 'Amethyst', 'Steel'],
     blurb: 'Dois decks prontos para jogar um contra o outro, já com gotas de tinta.',
     contents: [
-      { icon: '🃏', n: '2', label: 'decks de 60 cartas', sub: '2 cartas especiais em cada' },
-      { icon: '📦', n: '2', label: 'caixas de deck' },
-      { icon: '🔴', n: '13', label: 'marcadores', sub: 'alguns varejistas listam 17' },
-      { icon: '🏆', n: '2', label: 'contadores de lore' },
-      { icon: '📘', n: '1', label: 'livro de regras' },
+      { n: '2', label: 'decks de 60 cartas', sub: '2 cartas especiais em cada' },
+      { n: '2', label: 'caixas de deck' },
+      { n: '13', label: 'marcadores', sub: 'alguns varejistas listam 17' },
+      { n: '2', label: 'contadores de lore' },
+      { n: '1', label: 'livro de regras' },
     ],
     decks: [
-      { key: 'hc-technically-terrific', name: 'Technically Terrific', inks: ['Emerald', 'Sapphire'], lead: 'Baymax', style: 'Itens e controle: Baymax e a turma do Hiro transformam gotas de tinta em vantagem.', foilNote: 'Baymax – Amped Up é foil; a 2ª foil não foi confirmada.' },
+      { key: 'hc-technically-terrific', name: 'Technically Terrific', inks: ['Emerald', 'Sapphire'], lead: 'Baymax', style: 'Itens e controle: Baymax e a turma do Hiro transformam gotas de tinta em vantagem.', foilNote: 'Baymax, Amped Up é foil; a 2ª foil não foi confirmada.' },
       { key: 'hc-madcap-whimsy', name: 'Madcap Whimsy', inks: ['Amethyst', 'Steel'], lead: 'Madame Min', style: 'Compra de cartas e locais, com Merlin, Arthur e Madame Min.', foilNote: 'As 2 foils deste deck não foram confirmadas.' },
     ],
     note: 'Sem boosters: só os dois decks.',
@@ -175,22 +175,22 @@ export const PRODUCT_BY_SLUG = Object.fromEntries(PRODUCTS.map((p) => [p.slug, p
 export const RARITY_ORDER = ['Common', 'Uncommon', 'Rare', 'Super_rare', 'Legendary', 'Epic', 'Enchanted', 'Iconic'] as const
 export type Rarity = (typeof RARITY_ORDER)[number]
 
-export const RARITY_STYLE: Record<Rarity, { pt: string; color: string; bg: string }> = {
-  Common: { pt: 'Comum', color: '#cfd3dc', bg: 'rgba(207,211,220,.12)' },
-  Uncommon: { pt: 'Incomum', color: '#7fd6a4', bg: 'rgba(127,214,164,.12)' },
-  Rare: { pt: 'Rara', color: '#e0a368', bg: 'rgba(224,163,104,.14)' },
-  Super_rare: { pt: 'Super Rara', color: '#b9d3ff', bg: 'rgba(185,211,255,.14)' },
-  Legendary: { pt: 'Lendária', color: '#f3d98b', bg: 'rgba(243,217,139,.16)' },
-  Epic: { pt: 'Épica', color: '#f09be0', bg: 'rgba(240,155,224,.14)' },
-  Enchanted: { pt: 'Encantada', color: '#a9f0ff', bg: 'linear-gradient(90deg,rgba(255,120,200,.25),rgba(120,220,255,.25),rgba(255,230,120,.25))' },
-  Iconic: { pt: 'Icônica', color: '#ff9b7a', bg: 'rgba(255,155,122,.16)' },
+export const RARITY_PT: Record<Rarity, string> = {
+  Common: 'Comum',
+  Uncommon: 'Incomum',
+  Rare: 'Rara',
+  Super_rare: 'Super Rara',
+  Legendary: 'Lendária',
+  Epic: 'Épica',
+  Enchanted: 'Encantada',
+  Iconic: 'Icônica',
 }
 
-/** Chance aproximada por pacote — estimativas da comunidade (a Ravensburger não publica). */
+/** Chance aproximada por pacote. Estimativas da comunidade: a Ravensburger não publica. */
 export const PACK_ODDS: Partial<Record<Rarity, string>> = {
   Super_rare: '~1 a cada 2 pacotes',
   Legendary: '~1 a cada 4 pacotes',
   Epic: '~1 a cada 10 pacotes',
-  Enchanted: '~1 a cada 70–100 pacotes',
+  Enchanted: '~1 a cada 70 a 100 pacotes',
   Iconic: '~1 a cada 1.600 pacotes',
 }

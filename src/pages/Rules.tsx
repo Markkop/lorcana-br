@@ -1,20 +1,19 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
 import { PageHeader } from '../components/Layout'
 import { fc } from '../lib/cards'
-import { HoloCard } from '../components/CardView'
+import { CardImage, useCardModal } from '../components/CardView'
 import { GameIcon } from '../components/Icons'
-import { Icons } from '../components/RichText'
-import { CardBack } from '../lesson/kit'
+import { Icons, RulesLine } from '../components/RichText'
+import { CardBack } from '../components/CardBack'
 
 const TOC = [
-  ['visao', 'Visão geral'],
+  ['visao', 'Como se vence'],
   ['deck', 'Montagem do deck'],
   ['preparacao', 'Preparação'],
   ['mesa', 'A mesa'],
   ['turno', 'O turno'],
-  ['acoes', 'Ações do turno'],
+  ['acoes', 'Ações da fase principal'],
   ['estados', 'Estados e dano'],
   ['desafios', 'Desafios'],
   ['tipos', 'Tipos de carta'],
@@ -29,10 +28,7 @@ export default function Rules() {
   const [active, setActive] = useState<string>('visao')
   useEffect(() => {
     document.title = 'Regras · Lorcana BR'
-    const obs = new IntersectionObserver(
-      (es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)),
-      { rootMargin: '-30% 0px -60% 0px' },
-    )
+    const obs = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), { rootMargin: '-25% 0px -65% 0px' })
     TOC.forEach(([id]) => {
       const el = document.getElementById(id)
       if (el) obs.observe(el)
@@ -42,442 +38,391 @@ export default function Rules() {
 
   return (
     <div>
-      <PageHeader kicker="Referência" title="Regras completas" sub="Tudo o que você precisa para jogar, em blocos curtos e visuais." />
-      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-8 px-4 lg:grid-cols-[220px_1fr]">
-        <aside className="min-w-0 lg:sticky lg:top-24 lg:self-start">
-          <nav className="scrollbar-thin -mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-col lg:gap-0.5 lg:overflow-visible lg:px-0">
+      <PageHeader title="Regras" sub="O manual de Disney Lorcana, resumido. As seções seguem a ordem de uma partida." />
+      <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-14">
+        <nav aria-label="Seções" className="lg:sticky lg:top-20 lg:self-start">
+          <ol className="grid grid-cols-1 gap-x-6 text-[0.95rem] min-[480px]:grid-cols-2 lg:grid-cols-1">
             {TOC.map(([id, t], i) => (
-              <a
-                key={id}
-                href={`#${id}`}
-                className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-bold transition lg:rounded-lg ${
-                  active === id ? 'bg-gold-300/15 text-gold-100 ring-1 ring-gold-300/40' : 'text-white/55 hover:text-white'
-                }`}
-              >
-                <span className="mr-1.5 text-gold-300/60">{String(i + 1).padStart(2, '0')}</span>
-                {t}
-              </a>
+              <li key={id}>
+                <a href={`#${id}`} className={`flex gap-2 py-1 ${active === id ? 'font-semibold text-ink' : 'text-ink-3 hover:text-ink'}`}>
+                  <span className="w-5 shrink-0 text-right tabular-nums">{i + 1}</span>
+                  {t}
+                </a>
+              </li>
             ))}
-          </nav>
-        </aside>
+          </ol>
+        </nav>
 
-        <div className="min-w-0 space-y-16">
-          <Sec id="visao" n={1} title="Visão geral">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Big icon={<GameIcon k="L" size="2.2em" />} t="Vença com 20 de lore" d="Seja o primeiro a alcançar 20." />
-              <Big icon={<span className="text-4xl">📭</span>} t="Deck vazio = derrota" d="Se precisar comprar e não houver cartas, você perde." />
-              <Big icon={<span className="text-4xl">🤝</span>} t="2+ jogadores" d="Turnos alternados, sempre um jogador por vez." />
-            </div>
+        <div className="min-w-0">
+          <Sec id="visao" n={1} title="Como se vence">
+            <P>
+              Você vence quando junta <span className="mark">20 de lore</span> <GameIcon k="L" />. Você perde se precisar comprar uma carta e o seu deck estiver vazio.
+            </P>
+            <P>Os jogadores alternam turnos inteiros. Dá para jogar em duas pessoas ou mais.</P>
           </Sec>
 
-          <Sec id="deck" n={2} title="Montagem do deck">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Big icon={<span className="font-display text-4xl font-bold text-gold-100">60+</span>} t="Mínimo de 60 cartas" d="Sem máximo, mas 60 é o padrão." />
-              <Big icon={<span className="font-display text-4xl font-bold text-gold-100">×4</span>} t="Até 4 cópias" d="Contadas pelo nome completo (nome + versão)." />
-              <Big icon={<InkDots />} t="Até 2 tintas" d="Cartas de duas cores só entram se as duas forem do seu deck." />
-            </div>
-            <Note>
-              Algumas cartas dizem “você pode ter qualquer número de cópias” ou mudam esses limites — <b>o texto da carta sempre vence a regra.</b>
-            </Note>
+          <Sec id="deck" n={2} title="Montagem do deck" note="Algumas cartas mudam esses limites, por exemplo deixando ter qualquer número de cópias. Quando o texto da carta contradiz o manual, vale a carta.">
+            <Dl
+              items={[
+                ['60 cartas ou mais', 'Não há máximo, mas quase todo deck tem exatamente 60.'],
+                ['Até 4 cópias', 'Conta pelo nome completo: nome e versão.'],
+                ['Até 2 tintas', 'Uma carta de duas cores só entra se as duas forem tintas do seu deck.'],
+              ]}
+            />
           </Sec>
 
           <Sec id="preparacao" n={3} title="Preparação">
-            <Steps
-              items={[
-                ['🔀', 'Embaralhe', 'Cada jogador embaralha o próprio deck.'],
-                ['🎲', 'Sorteie', 'Quem vencer escolhe quem começa.'],
-                ['✋', 'Compre 7', 'Todos compram 7 cartas.'],
-                ['♻️', 'Mulligan', 'Coloque quantas quiser no fundo do deck, compre a mesma quantidade e embaralhe. Uma vez só.'],
-                ['⏭', 'Primeiro turno', 'Quem começa não compra carta no primeiro turno.'],
-              ]}
-            />
+            <ol className="max-w-[40rem] list-decimal space-y-2 pl-6 marker:font-semibold">
+              <li>Cada jogador embaralha o próprio deck.</li>
+              <li>Sorteiem quem escolhe começar.</li>
+              <li>Todos compram 7 cartas.</li>
+              <li>
+                <b>Mulligan</b>, uma vez só: coloque quantas cartas quiser no fundo do deck, compre a mesma quantidade e embaralhe.
+              </li>
+              <li>Quem começa não compra carta no primeiro turno.</li>
+            </ol>
           </Sec>
 
           <Sec id="mesa" n={4} title="A mesa">
             <PlayMat />
           </Sec>
 
-          <Sec id="turno" n={5} title="O turno">
-            <div className="grid gap-3 md:grid-cols-[1fr_1fr_1fr_1.6fr_1fr]">
-              {[
-                ['Início', 'Preparar', 'Desvire todas as suas cartas exauridas.'],
-                ['Início', 'Começo', 'Resolva efeitos “no início do seu turno”. Ganhe o lore {L} dos seus locais.'],
-                ['Início', 'Comprar', 'Compre 1 carta.'],
-                ['Principal', 'Fase principal', 'Faça as ações quantas vezes quiser e puder, em qualquer ordem.'],
-                ['Fim', 'Fim do turno', 'Resolva efeitos “no fim do turno” e passe a vez.'],
-              ].map(([g, t, d], i) => (
-                <motion.div
-                  key={t}
-                  initial={{ opacity: 0, y: 14 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.06 }}
-                  className={`panel relative p-4 ${g === 'Principal' ? 'border-gold-300/60 bg-[linear-gradient(160deg,rgba(216,172,71,.2),rgba(14,21,48,.9))]' : ''}`}
-                >
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-gold-300/70">{g}</span>
-                  <h4 className="font-display text-lg font-bold">{t}</h4>
-                  <p className="mt-1 text-sm text-white/70">
-                    <Icons text={d} />
-                  </p>
-                </motion.div>
-              ))}
-            </div>
-          </Sec>
-
-          <Sec id="acoes" n={6} title="Ações da fase principal">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                ['◈', 'Colocar tinta', '1 vez por turno: revele uma carta tintável da mão e coloque-a no tinteiro, virada para baixo e pronta.'],
-                ['🃏', 'Jogar uma carta', 'Exaura tintas iguais ao custo. Personagens, itens e locais ficam em jogo; ações vão para o descarte.'],
-                ['{L}', 'Sair em missão', 'Exaura um personagem seco e ganhe o lore dele.'],
-                ['{S}', 'Desafiar', 'Exaura um personagem seco e escolha um personagem exaurido ou um local do oponente.'],
-                ['🎤', 'Cantar', 'Exaura um personagem seco de custo ≥ ao da canção para jogá-la de graça.'],
-                ['🏰', 'Mover para um local', 'Pague o custo de movimento do local. Pode ser feito com personagem recém-jogado.'],
-                ['{E}', 'Usar habilidades', 'Pague o custo da habilidade (ex.: {E}, tinta). Habilidades com {E} em personagens exigem que estejam secos.'],
-              ].map(([e, t, d]) => (
-                <div key={t} className="flex gap-4 rounded-2xl border border-white/10 bg-night-900/50 p-4">
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-gold-300/10 text-2xl">
-                    <Icons text={e} size="1em" />
-                  </span>
-                  <div>
-                    <h4 className="font-bold text-gold-100">{t}</h4>
-                    <p className="text-sm text-white/70">
+          <Sec id="turno" n={5} title="O turno" note="Personagens que entraram no turno anterior secam na fase Preparar. Por isso eles já podem agir no começo do seu turno.">
+            <table className="w-full max-w-[40rem] border-collapse text-left">
+              <tbody>
+                {[
+                  ['Preparar', 'Desvire todas as suas cartas exauridas, inclusive as do tinteiro.'],
+                  ['Começo', 'Resolva efeitos de "no início do seu turno". Ganhe o lore {L} dos seus locais.'],
+                  ['Comprar', 'Compre 1 carta.'],
+                  ['Principal', 'Faça as ações da seção 6 na ordem que quiser, quantas vezes puder.'],
+                  ['Fim', 'Resolva efeitos de "no fim do turno" e passe a vez.'],
+                ].map(([t, d], i) => (
+                  <tr key={t} className="border-b border-rule align-baseline">
+                    <th scope="row" className="w-32 py-3 pr-4 font-semibold">
+                      <span className="mr-2 text-ink-3 tabular-nums">{i + 1}</span>
+                      {t}
+                    </th>
+                    <td className="py-3">
                       <Icons text={d} />
-                    </p>
-                  </div>
-                </div>
-              ))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Sec>
+
+          <Sec id="acoes" n={6} title="Ações da fase principal" note="Só uma carta por turno vai para o tinteiro. As outras ações você repete enquanto tiver tinta e personagens prontos.">
+            <Dl
+              items={[
+                ['Colocar tinta {I}', 'Uma vez por turno, mostre uma carta tintável da mão (com o anel no custo) e coloque no tinteiro, virada para baixo.'],
+                ['Jogar uma carta', 'Exaura cartas do tinteiro em número igual ao custo. Personagens, itens e locais ficam na mesa; ações vão para o descarte.'],
+                ['Sair em missão {L}', 'Exaura um personagem seco e ganhe o lore dele.'],
+                ['Desafiar {S}', 'Exaura um personagem seco e escolha um personagem exaurido ou um local do oponente.'],
+                ['Cantar', 'Exaura um personagem seco de custo igual ou maior que o da canção para jogá-la sem pagar tinta.'],
+                ['Mover', 'Pague o custo de movimento de um local seu para colocar um personagem nele. Personagem recém-jogado pode mover.'],
+                ['Usar habilidades {E}', 'Pague o custo escrito (por exemplo {E} ou tinta). Personagem precisa estar seco para usar uma habilidade com {E}.'],
+              ]}
+            />
+          </Sec>
+
+          <Sec
+            id="estados"
+            n={7}
+            title="Estados e dano"
+            note="Dano é marcado com contadores e fica na carta de um turno para o outro. Quando o dano chega à vontade {W}, o personagem é banido e vai para o descarte."
+          >
+            <div className="grid max-w-[40rem] grid-cols-3 gap-4 sm:gap-8">
+              <State k="mickey-friend" t="Pronto" d="Em pé. Pode agir." />
+              <State k="mickey-friend" exerted t="Exaurido" d="De lado. Já agiu e pode ser desafiado." />
+              <State k="mickey-friend" drying t="Secando" d="Entrou neste turno. Não sai em missão, não desafia, não canta." />
             </div>
           </Sec>
 
-          <Sec id="estados" n={7} title="Estados e dano">
-            <div className="grid gap-6 sm:grid-cols-3">
-              <State card="mickey-friend" t="Pronto" d="Em pé. Pode agir." />
-              <State card="mickey-friend" exerted t="Exaurido" d="De lado. Já agiu — e pode ser desafiado." />
-              <State card="mickey-friend" drying t="Secando" d="Entrou neste turno. Não sai em missão, não desafia, não canta." />
-            </div>
-            <Note>
-              O <b>dano</b> é marcado com contadores e <b>permanece</b> entre turnos. Quando o dano total for igual ou maior que a vontade {'{W}'}, o personagem é{' '}
-              <b>banido</b> (vai para o descarte).
-            </Note>
-          </Sec>
-
-          <Sec id="desafios" n={8} title="Desafios">
-            <div className="grid items-center gap-6 md:grid-cols-[1fr_auto_1fr]">
-              <ChallengeCard k="pumbaa" note="atacante · fica exaurido" />
-              <div className="text-center">
-                <div className="font-display text-5xl text-gold-200">⚔</div>
-                <p className="mt-2 text-sm text-white/70">dano simultâneo</p>
-              </div>
-              <ChallengeCard k="iago" exerted note="alvo · precisa estar exaurido" />
-            </div>
-            <div className="mt-6 grid gap-3 sm:grid-cols-2">
-              <Rule t="Pumba causa 3" d="Iago (vontade 4) fica com 3 de dano e sobrevive." />
-              <Rule t="Iago causa 1" d="Pumba (vontade 5) fica com 1 de dano." />
-              <Rule t="Guarda-costas" d="Se o oponente tiver um Guarda-costas exaurido, você precisa desafiá-lo primeiro." />
-              <Rule t="Evasivo" d="Só pode ser desafiado por quem também tem Evasivo (ou Alerta)." />
-              <Rule t="Locais" d="Podem ser desafiados mesmo prontos e não causam dano de volta." />
-              <Rule t="Desafiante / Resistência" d="Desafiante soma força ao atacar; Resistência reduz todo dano recebido." />
-            </div>
+          <Sec id="desafios" n={8} title="Desafios" note="Locais podem ser desafiados mesmo prontos e não causam dano de volta.">
+            <Challenge />
+            <Dl
+              items={[
+                ['Guarda-costas', 'Se o oponente tem um Guarda-costas exaurido, você precisa desafiá-lo primeiro.'],
+                ['Evasivo', 'Só é desafiado por quem também tem Evasivo (ou Alerta).'],
+                ['Desafiante', 'Soma força quando ataca. Não vale quando é desafiado.'],
+                ['Resistência', 'Reduz todo dano que o personagem recebe.'],
+              ]}
+            />
           </Sec>
 
           <Sec id="tipos" n={9} title="Tipos de carta">
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-5">
+            <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 xl:grid-cols-5">
               {[
-                ['simba-heir', 'Personagem', 'Missão, desafios, canto. Tem força, vontade e lore.'],
+                ['simba-heir', 'Personagem', 'Sai em missão, desafia e canta. Tem força, vontade e lore.'],
                 ['dragon-fire', 'Ação', 'Efeito imediato, depois vai para o descarte.'],
-                ['let-it-go', 'Canção', 'Ação que pode ser cantada de graça.'],
-                ['magic-mirror', 'Item', 'Fica em jogo. Não pode ser desafiado.'],
-                ['mcduck-manor', 'Local', 'Fica em jogo, dá lore e recebe personagens.'],
+                ['let-it-go', 'Canção', 'Uma ação que também pode ser cantada.'],
+                ['magic-mirror', 'Item', 'Fica na mesa. Não pode ser desafiado.'],
+                ['mcduck-manor', 'Local', 'Fica na mesa, dá lore e recebe personagens.'],
               ].map(([k, t, d]) => (
-                <div key={k} className="flex flex-col gap-2">
+                <figure key={k}>
                   <div className="grid aspect-[674/940] place-items-center">
-                    <HoloCard card={fc(k)} className={fc(k).landscape ? 'w-full' : 'h-full'} />
+                    <CardImage card={fc(k)} className={fc(k).landscape ? 'w-full' : 'h-full'} />
                   </div>
-                  <h4 className="font-display text-lg font-bold text-gold-100">{t}</h4>
-                  <p className="text-sm text-white/65">{d}</p>
-                </div>
+                  <figcaption className="mt-3">
+                    <b>{t}</b>
+                    <span className="block text-[0.95rem] text-ink-2">{d}</span>
+                  </figcaption>
+                </figure>
               ))}
             </div>
           </Sec>
 
-          <Sec id="habilidades" n={10} title="Habilidades">
-            <div className="grid gap-4 md:grid-cols-2">
-              <AbilityType k="hercules" t="Palavra-chave" d="Uma palavra resume a regra. Ex.: Guarda-costas." link />
-              <AbilityType k="maleficent-dragon" t="Desencadeada" d="Começa com “Quando…” ou “Sempre que…”. Acontece sozinha quando a condição ocorre." />
-              <AbilityType k="dinglehopper" t="Ativada" d="Tem um custo antes do travessão: “{E} — efeito”. Você escolhe quando usar." />
-              <AbilityType k="mother-gothel" t="Estática" d="Vale enquanto a carta estiver em jogo. Ex.: “Enquanto este personagem estiver exaurido…”." />
-            </div>
-            <div className="mt-4 flex flex-wrap items-center gap-4 rounded-2xl border border-sapphire/40 bg-sapphire/10 p-4">
-              <span className="text-3xl">💧</span>
-              <div className="min-w-0 flex-1">
-                <h4 className="font-bold text-sky-100">Gotas de tinta (ink drops) · Hyperia City</h4>
-                <p className="text-sm text-white/75">
-                  <Icons text="Alguns efeitos dizem “ganhe 1 gota de tinta”. É um marcador: você pode removê-lo para pagar 1 {I}. Algumas cartas ficam mais fortes se você tiver (ou tiver usado) uma gota." />
-                </p>
-              </div>
-            </div>
-            <Note>
-              <b>“Pode”</b> = opcional. <b>“Escolhido”</b> = você escolhe um alvo (Proteção impede). Efeitos que dizem <b>“todos”/“cada”</b> não escolhem.
-            </Note>
+          <Sec
+            id="habilidades"
+            n={10}
+            title="Habilidades"
+            note={'"Pode" quer dizer opcional. "Escolhido" quer dizer que você escolhe um alvo, e Proteção impede isso. Efeitos com "todos" ou "cada" não escolhem.'}
+          >
+            <AbilityList />
+            <h3 className="mt-8 text-xl font-bold">Gotas de tinta</h3>
+            <P>
+              <Icons text="Desde Hyperia City, alguns efeitos dizem “ganhe 1 gota de tinta” (ink drop). A gota é um marcador: você pode removê-la para pagar 1 {I}. Algumas cartas ficam mais fortes se você tiver, ou tiver usado, uma gota." />
+            </P>
           </Sec>
 
-          <Sec id="classificacoes" n={11} title="Classificações">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Big icon={<span className="text-4xl">📖</span>} t="Storyborn" d="Nascido da História: o personagem como no filme." />
-              <Big icon={<span className="text-4xl">💭</span>} t="Dreamborn" d="Nascido do Sonho: uma versão reimaginada." />
-              <Big icon={<span className="text-4xl">🌊</span>} t="Floodborn" d="Nascido da Enchente: versões com Shift." />
-            </div>
-            <p className="mt-4 text-white/70">
-              Depois vêm tipos como <span className="chip">Herói</span> <span className="chip">Vilão</span> <span className="chip">Aliado</span>{' '}
-              <span className="chip">Princesa</span> <span className="chip">Feiticeiro</span> — que outras cartas podem citar.
-            </p>
+          <Sec id="classificacoes" n={11} title="Classificações" note="A linha de classificação fica logo abaixo do nome. Outras cartas citam essas palavras, por exemplo: seus Heróis ganham +1 de força.">
+            <Dl
+              items={[
+                ['Storyborn', 'Nascido da História: o personagem como aparece no filme.'],
+                ['Dreamborn', 'Nascido do Sonho: uma versão reimaginada.'],
+                ['Floodborn', 'Nascido da Enchente: versões que costumam ter Shift.'],
+                ['Herói, Vilão, Princesa…', 'Tipos que outras cartas podem citar.'],
+              ]}
+            />
           </Sec>
 
-          <Sec id="raridades" n={12} title="Raridades">
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                ['Comum', '#e9e6f5', '●'],
-                ['Incomum', '#b8c4d6', '◆'],
-                ['Rara', '#cd8a4a', '▲'],
-                ['Super Rara', '#e8c468', '★'],
-                ['Lendária', '#f3d98b', '♛'],
-                ['Épica', '#ff8ad8', '✦'],
-                ['Encantada', 'linear-gradient(90deg,#f4b223,#9a4fa8,#0a8fd0,#2a9d4a)', '⬢'],
-                ['Icônica', 'linear-gradient(90deg,#fff3c9,#d8ac47)', '✹'],
-              ].map(([n, c, s]) => (
-                <div key={n} className="flex items-center gap-3 rounded-xl border border-white/10 bg-night-900/50 p-3">
-                  <span className="grid h-9 w-9 place-items-center rounded-full text-lg text-night-950" style={{ background: c }}>
-                    {s}
-                  </span>
-                  <span className="font-bold">{n}</span>
-                </div>
-              ))}
-            </div>
-            <p className="mt-3 text-sm text-white/55">Encantadas, Épicas e Icônicas são versões especiais com arte ampliada e brilho — iguais na regra.</p>
+          <Sec id="raridades" n={12} title="Raridades" note="Encantadas, Épicas e Icônicas são versões especiais, com arte estendida e acabamento foil. Na regra são iguais à carta normal.">
+            <p className="max-w-[40rem]">Comum, Incomum, Rara, Super Rara, Lendária. Depois, as versões especiais: Épica, Encantada e Icônica.</p>
           </Sec>
 
           <Sec id="ouro" n={13} title="Regras de ouro">
-            <div className="grid gap-3 sm:grid-cols-2">
-              <Rule t="A carta vence a regra" d="Se o texto contradiz o manual, siga a carta." />
-              <Rule t="“Não pode” vence “pode”" d="Uma proibição sempre ganha de uma permissão." />
-              <Rule t="Faça o máximo possível" d="Se não der para fazer tudo, faça o que der." />
-              <Rule t="Ordem dos efeitos" d="Efeitos disparados juntos: o jogador da vez resolve os dele primeiro, na ordem que quiser." />
-              <Rule t="Banido = descarte" d="Personagens, itens e locais banidos vão para a pilha de descarte do dono." />
-              <Rule t="Informação pública" d="Descarte e cartas em jogo são públicos; o tinteiro fica virado para baixo." />
-            </div>
+            <Dl
+              items={[
+                ['A carta vence a regra', 'Se o texto contradiz o manual, siga a carta.'],
+                ['"Não pode" vence "pode"', 'Uma proibição sempre ganha de uma permissão.'],
+                ['Faça o que der', 'Se não dá para fazer tudo que o efeito pede, faça o máximo possível.'],
+                ['Ordem dos efeitos', 'Efeitos que disparam juntos: quem está no turno resolve os seus primeiro, na ordem que quiser.'],
+                ['Banido vai para o descarte', 'Personagens, itens e locais banidos vão para o descarte do dono.'],
+                ['O que é público', 'Descarte e mesa são públicos. O tinteiro fica virado para baixo.'],
+              ]}
+            />
           </Sec>
 
-          <Sec id="formatos" n={14} title="Formatos">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <Big icon={<span className="text-4xl">🔄</span>} t="Core (rotativo)" d="Só as coleções mais recentes. É o formato dos torneios oficiais." />
-              <Big icon={<span className="text-4xl">♾️</span>} t="Infinity" d="Todas as coleções já lançadas, com lista própria de banidas." />
-              <Big icon={<span className="text-4xl">📦</span>} t="Limitado" d="Selado ou draft: monte um deck de 40+ cartas com boosters abertos na hora." />
-            </div>
-            <Note>
-              Rotação e banimentos mudam com o tempo. Para torneios, confira sempre as regras oficiais da Ravensburger.
-            </Note>
+          <Sec id="formatos" n={14} title="Formatos" note="Rotação e cartas banidas mudam com o tempo. Para torneio, confira as regras oficiais da Ravensburger.">
+            <Dl
+              items={[
+                ['Core', 'Só as coleções mais recentes. É o formato dos torneios oficiais.'],
+                ['Infinity', 'Todas as coleções, com uma lista própria de cartas banidas.'],
+                ['Limitado', 'Selado ou draft: monte um deck de 40 cartas ou mais com boosters abertos na hora.'],
+              ]}
+            />
           </Sec>
 
-          <div className="panel flex flex-wrap items-center justify-between gap-4 p-6">
-            <div>
-              <h3 className="font-display text-2xl font-bold text-gold-100">Prefere aprender jogando?</h3>
-              <p className="text-white/65">A aula guiada mostra tudo isso de forma interativa.</p>
-            </div>
-            <Link to="/aprender" className="btn-gold">
-              Abrir a aula
-            </Link>
-          </div>
+          <p className="mt-16 border-t border-rule pt-6 text-lg">
+            Ficou abstrato?{' '}
+            <Link to="/aprender" className="link font-semibold">
+              Jogue a partida guiada
+            </Link>{' '}
+            e veja cada regra acontecer na mesa.
+          </p>
         </div>
       </div>
     </div>
   )
 }
 
-function Sec({ id, n, title, children }: { id: string; n: number; title: string; children: ReactNode }) {
+/* ------------------------------------------------------------------ */
+function Sec({ id, n, title, note, children }: { id: string; n: number; title: string; note?: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-24">
-      <div className="mb-5 flex items-baseline gap-3">
-        <span className="font-display text-sm font-bold text-gold-300/60">{String(n).padStart(2, '0')}</span>
-        <h2 className="font-display text-3xl font-bold sm:text-4xl">{title}</h2>
+    <section id={id} className="scroll-mt-20 border-t border-rule pb-14 pt-6 first:border-t-0 first:pt-0">
+      <h2 className="flex items-baseline gap-3 text-[1.75rem] font-bold sm:text-3xl">
+        <span className="text-ink-3 tabular-nums">{n}</span>
+        {title}
+      </h2>
+      <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_14rem] xl:gap-10">
+        <div className="min-w-0">{children}</div>
+        {note && (
+          <aside className="border-l border-ink pl-4 text-[0.95rem] leading-relaxed text-ink-2 xl:mt-1 xl:self-start">
+            <p className="label mb-1">Na margem</p>
+            <Icons text={note} />
+          </aside>
+        )}
       </div>
-      {children}
     </section>
   )
 }
 
-function Big({ icon, t, d }: { icon: ReactNode; t: string; d: string }) {
-  return (
-    <motion.div initial={{ opacity: 0, y: 14 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="panel flex flex-col items-start gap-3 p-5">
-      <div className="flex h-12 items-center">{icon}</div>
-      <h4 className="font-display text-lg font-bold text-gold-100">{t}</h4>
-      <p className="-mt-2 text-sm text-white/65">{d}</p>
-    </motion.div>
-  )
+function P({ children }: { children: ReactNode }) {
+  return <p className="mb-3 max-w-[40rem]">{children}</p>
 }
 
-function Note({ children }: { children: ReactNode }) {
+function Dl({ items }: { items: [string, string][] }) {
   return (
-    <div className="mt-4 flex gap-3 rounded-2xl border border-gold-300/30 bg-gold-300/5 p-4 text-sm text-white/80">
-      <span className="text-gold-300">✦</span>
-      <p>{typeof children === 'string' ? <Icons text={children} /> : children}</p>
-    </div>
-  )
-}
-
-function Rule({ t, d }: { t: string; d: string }) {
-  return (
-    <div className="rounded-2xl border border-white/10 bg-night-900/50 p-4">
-      <h4 className="font-bold text-gold-100">{t}</h4>
-      <p className="text-sm text-white/70">
-        <Icons text={d} />
-      </p>
-    </div>
-  )
-}
-
-function Steps({ items }: { items: string[][] }) {
-  return (
-    <ol className="relative grid gap-3 md:grid-cols-5">
-      {items.map(([e, t, d], i) => (
-        <motion.li
-          key={t}
-          initial={{ opacity: 0, y: 14 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: i * 0.07 }}
-          className="panel relative p-4"
-        >
-          <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-gold-300 text-sm font-extrabold text-night-950">{i + 1}</span>
-            <span className="text-2xl">{e}</span>
-          </div>
-          <h4 className="mt-2 font-display font-bold">{t}</h4>
-          <p className="text-sm text-white/65">{d}</p>
-        </motion.li>
+    <dl className="max-w-[40rem]">
+      {items.map(([t, d]) => (
+        <div key={t} className="grid gap-1 border-b border-rule py-3 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
+          <dt className="font-semibold">
+            <Icons text={t} />
+          </dt>
+          <dd className="text-ink-2">
+            <Icons text={d} />
+          </dd>
+        </div>
       ))}
-    </ol>
-  )
-}
-
-function InkDots() {
-  return (
-    <div className="flex -space-x-2">
-      {['#f4b223', '#9a4fa8'].map((c) => (
-        <span key={c} className="h-10 w-10 rounded-full border-2 border-night-900" style={{ background: `radial-gradient(circle at 35% 30%, #fff8, ${c} 45%, #000a)` }} />
-      ))}
-    </div>
+    </dl>
   )
 }
 
 function PlayMat() {
-  const zone = 'rounded-2xl border border-dashed p-3 text-center'
+  const lbl = 'label block'
   return (
-    <div className="panel grid grid-cols-1 gap-3 p-3 sm:grid-cols-[1fr_120px] sm:p-6">
-      <div className={`${zone} border-sapphire/40 bg-sapphire/5`}>
-        <p className="text-xs font-bold uppercase tracking-widest text-sky-200/80">Área de jogo</p>
-        <div className="mx-auto mt-3 flex max-w-md flex-wrap justify-center gap-2 sm:gap-3">
-          {['mickey-friend', 'aurora-regal', 'dinglehopper'].map((k) => (
-            <div key={k} className="w-[3.4rem] min-[420px]:w-16 sm:w-20">
-              <HoloCard card={fc(k)} />
+    <figure className="max-w-[40rem]">
+      <div className="grid grid-cols-[1fr_auto] gap-px overflow-hidden rounded border border-ink bg-ink">
+        <div className="bg-paper-2 p-3 sm:p-4">
+          <span className={lbl}>Área de jogo</span>
+          <div className="mt-3 flex flex-wrap items-end gap-2 sm:gap-3">
+            {['mickey-friend', 'aurora-regal', 'dinglehopper'].map((k) => (
+              <div key={k} className="w-12 sm:w-16">
+                <CardImage card={fc(k)} />
+              </div>
+            ))}
+            <div className="w-[4.6rem] sm:w-24">
+              <CardImage card={fc('mcduck-manor')} />
             </div>
-          ))}
-          <div className="w-20 self-center min-[420px]:w-28 sm:w-32">
-            <HoloCard card={fc('mcduck-manor')} />
           </div>
         </div>
-        <p className="mt-2 text-xs text-white/55">personagens, itens e locais</p>
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-1">
-        <div className={`${zone} border-white/20`}>
-          <p className="text-xs font-bold uppercase tracking-widest text-white/60">Deck</p>
-          <div className="mx-auto mt-2 w-12">
-            <CardBack small />
+        <div className="grid grid-rows-2 gap-px">
+          <div className="bg-paper-2 p-3">
+            <span className={lbl}>Deck</span>
+            <div className="mt-2 w-9 sm:w-11">
+              <CardBack />
+            </div>
+          </div>
+          <div className="bg-paper-2 p-3">
+            <span className={lbl}>Descarte</span>
+            <span className="mt-1 block text-sm text-ink-3">para cima</span>
           </div>
         </div>
-        <div className={`${zone} border-white/20`}>
-          <p className="text-xs font-bold uppercase tracking-widest text-white/60">Descarte</p>
-          <p className="mt-2 text-xs text-white/50">virado para cima</p>
+        <div className="bg-paper-2 p-3 sm:p-4">
+          <span className={lbl}>Tinteiro</span>
+          <div className="mt-2 flex gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="w-7 sm:w-9">
+                <CardBack exerted={i > 1} />
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="bg-paper-2 p-3">
+          <span className={lbl}>Lore</span>
+          <span className="mt-1 block text-2xl font-bold">
+            12 <GameIcon k="L" />
+          </span>
         </div>
       </div>
-      <div className={`${zone} border-gold-300/40 bg-gold-300/5`}>
-        <p className="text-xs font-bold uppercase tracking-widest text-gold-200/80">Tinteiro</p>
-        <div className="mt-2 flex justify-center gap-2">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="w-10">
-              <CardBack small exerted={i > 1} />
+      <figcaption className="mt-2 text-[0.95rem] text-ink-2">
+        Duas das quatro tintas estão exauridas: elas já pagaram algo neste turno e voltam a ficar prontas no próximo.
+      </figcaption>
+    </figure>
+  )
+}
+
+function State({ k, t, d, exerted, drying }: { k: string; t: string; d: string; exerted?: boolean; drying?: boolean }) {
+  return (
+    <figure>
+      <div className={`grid aspect-square place-items-center ${drying ? 'drying' : ''}`}>
+        <div className="w-[72%]">
+          <CardImage card={fc(k)} exerted={exerted} />
+        </div>
+      </div>
+      <figcaption className="mt-2">
+        <b>{t}</b>
+        <span className="block text-[0.92rem] leading-snug text-ink-2">{d}</span>
+      </figcaption>
+    </figure>
+  )
+}
+
+function Challenge() {
+  const a = fc('pumbaa')
+  const b = fc('iago')
+  return (
+    <figure className="mb-6 max-w-[40rem]">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
+        <div>
+          <div className="w-24 sm:w-32">
+            <CardImage card={a} />
+          </div>
+          <p className="mt-2 text-sm">
+            <b>Pumba</b> ataca
+            <br />
+            {a.strength} <GameIcon k="S" /> · {a.willpower} <GameIcon k="W" />
+          </p>
+        </div>
+        <p className="text-center text-sm text-ink-3">
+          dano ao
+          <br />
+          mesmo tempo
+        </p>
+        <div>
+          <div className="grid h-[8.4rem] w-24 place-items-center sm:h-[11.2rem] sm:w-32">
+            <div className="w-full">
+              <CardImage card={b} exerted />
             </div>
-          ))}
+          </div>
+          <p className="mt-2 text-sm">
+            <b>Iago</b>, exaurido
+            <br />
+            {b.strength} <GameIcon k="S" /> · {b.willpower} <GameIcon k="W" />
+          </p>
         </div>
-        <p className="mt-1 text-xs text-white/55">virado para baixo</p>
       </div>
-      <div className={`${zone} border-white/20`}>
-        <p className="text-xs font-bold uppercase tracking-widest text-white/60">Lore</p>
-        <p className="font-display text-3xl font-bold text-gold-100">
-          12 <GameIcon k="L" size="0.7em" />
-        </p>
-      </div>
-    </div>
+      <figcaption className="mt-4 text-ink-2">
+        Pumba causa 3 de dano e Iago (vontade 4) sobrevive com 3. Iago causa 1 de volta e Pumba fica com 1. O atacante também fica exaurido.
+      </figcaption>
+    </figure>
   )
 }
 
-function State({ card, t, d, exerted, drying }: { card: string; t: string; d: string; exerted?: boolean; drying?: boolean }) {
+function AbilityList() {
+  const modal = useCardModal()
+  const rows: [string, string, string][] = [
+    ['hercules', 'Palavra-chave', 'Uma palavra resume a regra, como Guarda-costas.'],
+    ['maleficent-dragon', 'Desencadeada', 'Começa com "Quando" ou "Sempre que". Acontece sozinha quando a condição ocorre.'],
+    ['dinglehopper', 'Ativada', 'Tem um custo antes do travessão, como "{E} — efeito". Você escolhe quando usar.'],
+    ['mother-gothel', 'Estática', 'Vale enquanto a carta está na mesa.'],
+  ]
   return (
-    <div className="flex flex-col items-center gap-3 text-center">
-      <div className={`grid h-48 w-full place-items-center ${drying ? 'drying' : ''}`}>
-        <div className="w-28">
-          <HoloCard card={fc(card)} exerted={exerted} />
-        </div>
-      </div>
-      <h4 className="font-display text-xl font-bold text-gold-100">{t}</h4>
-      <p className="-mt-2 text-sm text-white/65">{d}</p>
-    </div>
-  )
-}
-
-function ChallengeCard({ k, exerted, note }: { k: string; exerted?: boolean; note: string }) {
-  const c = fc(k)
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="grid h-56 w-full place-items-center">
-        <div className="w-36">
-          <HoloCard card={c} exerted={exerted} />
-        </div>
-      </div>
-      <div className="flex gap-3 font-display text-xl font-bold">
-        <span>
-          {c.strength} <GameIcon k="S" />
-        </span>
-        <span>
-          {c.willpower} <GameIcon k="W" />
-        </span>
-      </div>
-      <p className="text-xs uppercase tracking-wider text-white/50">{note}</p>
-    </div>
-  )
-}
-
-function AbilityType({ k, t, d, link }: { k: string; t: string; d: string; link?: boolean }) {
-  const c = fc(k)
-  return (
-    <div className="flex gap-4 rounded-2xl border border-white/10 bg-night-900/50 p-4">
-      <div className="w-24 shrink-0">
-        <HoloCard card={c} />
-      </div>
-      <div>
-        <h4 className="font-display text-lg font-bold text-gold-100">{t}</h4>
-        <p className="text-sm text-white/70">
-          <Icons text={d} />
-        </p>
-        <p className="mt-2 rounded-lg bg-night-950/60 p-2 text-xs italic text-white/60">
-          <Icons text={c.pt[0] ?? ''} />
-        </p>
-        {link && (
-          <Link to="/palavras-chave" className="mt-2 inline-block text-xs font-bold text-gold-300 underline">
-            ver todas →
-          </Link>
-        )}
-      </div>
-    </div>
+    <dl className="max-w-[40rem]">
+      {rows.map(([k, t, d]) => {
+        const c = fc(k)
+        return (
+          <div key={k} className="grid gap-1 border-b border-rule py-3 first:pt-0 sm:grid-cols-[12rem_1fr] sm:gap-6">
+            <dt className="font-semibold">{t}</dt>
+            <dd className="text-ink-2">
+              <Icons text={d} />
+              <button onClick={() => modal.open(c)} className="mt-1.5 block text-left text-[0.92rem] text-ink">
+                <span className="link">
+                  Exemplo: {c.namePt ?? c.name}, {c.versionPt ?? c.version}
+                </span>
+                <span className="mt-0.5 block italic text-ink-3">
+                  <RulesLine line={c.pt[k === 'hercules' ? 0 : c.pt.length - 1] ?? ''} plain />
+                </span>
+              </button>
+              {k === 'hercules' && (
+                <Link to="/palavras-chave" className="link mt-1 inline-block text-[0.92rem] text-ink">
+                  Todas as palavras-chave
+                </Link>
+              )}
+            </dd>
+          </div>
+        )
+      })}
+    </dl>
   )
 }
