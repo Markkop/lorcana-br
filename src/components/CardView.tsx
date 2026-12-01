@@ -948,7 +948,7 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-3 sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-3 sm:p-5 md:items-center"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
@@ -993,8 +993,10 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
         </div>
 
         <div
-          className={`grid items-start gap-5 ${
-            card.landscape ? 'md:grid-cols-[minmax(0,450px)_1fr]' : 'md:grid-cols-[minmax(0,335px)_1fr]'
+          className={`grid gap-5 md:items-stretch ${
+            card.landscape
+              ? 'md:min-h-[380px] md:grid-cols-[minmax(0,450px)_1fr]'
+              : 'md:grid-cols-[minmax(0,335px)_1fr]'
           }`}
         >
           {/* Carta com áreas interativas de destaque */}
@@ -1046,90 +1048,93 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
             </div>
           </div>
 
-          {/* Painel contextual: detalhes da área em foco + informações compactas extras */}
-          <div className="flex min-w-0 flex-col gap-3.5">
-            <div
-              data-hotspot-inspector="1"
-              className={`min-h-[156px] rounded-md border p-3.5 transition-colors ${
-                activeSpot
-                  ? 'border-gilt/75 bg-night-2/85'
-                  : 'border-line/80 bg-night-2/45'
-              }`}
-            >
-              {activeSpot ? (
-                <div className="space-y-2">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h3 className="font-display text-base font-bold text-gold-2">{activeSpot.title}</h3>
-                    <div className="flex items-center gap-2">
-                      {activeSpot.badge}
-                      {pinned === activeSpot.id && (
-                        <button
-                          type="button"
-                          onClick={() => setPinned(null)}
-                          aria-label="Desafixar área"
-                          className="rounded border border-line px-1.5 py-0.5 text-[0.7rem] text-fg-3 hover:border-fg-3 hover:text-fg"
-                        >
-                          ×
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                  <div className="text-[0.88rem] leading-relaxed text-fg-2">{activeSpot.summary}</div>
-                  {activeSpot.extra}
+          {/* Painel contextual com altura fixa à coluna da carta — nunca desloca chips nem a carta no hover */}
+          <div className="relative min-w-0">
+            <div className="flex flex-col gap-3 md:absolute md:inset-0">
+              {/* Seleção rápida fixa no topo, sincronizada com as áreas da carta */}
+              <div className="shrink-0">
+                <p className="label mb-1.5">Partes desta carta</p>
+                <div className="flex flex-wrap gap-1.5" onMouseLeave={() => setHovered(null)}>
+                  {hotspots.map((spot) => {
+                    const isActive = activeId === spot.id
+                    return (
+                      <button
+                        key={spot.id}
+                        type="button"
+                        data-hotspot-chip={spot.id}
+                        aria-pressed={pinned === spot.id}
+                        onMouseEnter={() => setHovered(spot.id)}
+                        onFocus={() => setHovered(spot.id)}
+                        onBlur={() => setHovered((cur) => (cur === spot.id ? null : cur))}
+                        onClick={() => setPinned((cur) => (cur === spot.id ? null : spot.id))}
+                        className={`rounded border px-2 py-1 text-xs font-semibold transition-colors ${
+                          isActive
+                            ? 'border-gold bg-gold/18 text-gold-2'
+                            : 'border-line bg-night-2/60 text-fg-2 hover:border-gilt/70 hover:text-fg'
+                        }`}
+                      >
+                        {spot.label}
+                      </button>
+                    )
+                  })}
                 </div>
-              ) : (
-                <div className="flex h-full min-h-[124px] flex-col justify-center gap-1.5 text-fg-2">
-                  <p className="text-[0.88rem] font-medium text-fg">
-                    Passe o mouse sobre qualquer área destacada da carta
-                  </p>
-                  <p className="text-[0.8rem] text-fg-3">
-                    Veja o que cada número, símbolo ou seção significa — ou toque em uma parte abaixo para fixar.
-                  </p>
-                </div>
-              )}
-            </div>
-
-            {/* Seleção rápida sincronizada com as áreas da carta */}
-            <div>
-              <p className="label mb-1.5">Partes desta carta</p>
-              <div className="flex flex-wrap gap-1.5" onMouseLeave={() => setHovered(null)}>
-                {hotspots.map((spot) => {
-                  const isActive = activeId === spot.id
-                  return (
-                    <button
-                      key={spot.id}
-                      type="button"
-                      data-hotspot-chip={spot.id}
-                      aria-pressed={pinned === spot.id}
-                      onMouseEnter={() => setHovered(spot.id)}
-                      onFocus={() => setHovered(spot.id)}
-                      onBlur={() => setHovered((cur) => (cur === spot.id ? null : cur))}
-                      onClick={() => setPinned((cur) => (cur === spot.id ? null : spot.id))}
-                      className={`rounded border px-2 py-1 text-xs font-semibold transition-colors ${
-                        isActive
-                          ? 'border-gold bg-gold/18 text-gold-2'
-                          : 'border-line bg-night-2/60 text-fg-2 hover:border-gilt/70 hover:text-fg'
-                      }`}
-                    >
-                      {spot.label}
-                    </button>
-                  )
-                })}
               </div>
-            </div>
 
-            {/* Metadados compactos que não estão evidentes na carta */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-xs text-fg-3">
-              {!!card.illustrators?.length && (
+              {/* Detalhes da área em foco (rola internamente se houver muito conteúdo) */}
+              <div
+                data-hotspot-inspector="1"
+                className={`min-h-[168px] flex-1 overflow-y-auto overscroll-contain rounded-md border p-3.5 transition-colors ${
+                  activeSpot
+                    ? 'border-gilt/75 bg-night-2/85'
+                    : 'border-line/80 bg-night-2/45'
+                }`}
+              >
+                {activeSpot ? (
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="font-display text-base font-bold text-gold-2">{activeSpot.title}</h3>
+                      <div className="flex items-center gap-2">
+                        {activeSpot.badge}
+                        {pinned === activeSpot.id && (
+                          <button
+                            type="button"
+                            onClick={() => setPinned(null)}
+                            aria-label="Desafixar área"
+                            className="rounded border border-line px-1.5 py-0.5 text-[0.7rem] text-fg-3 hover:border-fg-3 hover:text-fg"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-[0.88rem] leading-relaxed text-fg-2">{activeSpot.summary}</div>
+                    {activeSpot.extra}
+                  </div>
+                ) : (
+                  <div className="flex h-full min-h-[136px] flex-col justify-center gap-1.5 text-fg-2">
+                    <p className="text-[0.88rem] font-medium text-fg">
+                      Passe o mouse sobre qualquer área destacada da carta
+                    </p>
+                    <p className="text-[0.8rem] text-fg-3">
+                      Veja o que cada número, símbolo ou seção significa — ou toque em uma parte acima para fixar.
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Metadados compactos que não estão evidentes na carta */}
+              <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-xs text-fg-3">
+                {!!card.illustrators?.length && (
+                  <span>
+                    Ilustração: <span className="text-fg-2">{card.illustrators.join(', ')}</span>
+                  </span>
+                )}
                 <span>
-                  Ilustração: <span className="text-fg-2">{card.illustrators.join(', ')}</span>
+                  {card.reviewed
+                    ? 'Tradução revisada à mão'
+                    : 'Tradução automática com glossário'}
                 </span>
-              )}
-              <span>
-                {card.reviewed
-                  ? 'Tradução revisada à mão'
-                  : 'Tradução automática com glossário'}
-              </span>
+              </div>
             </div>
           </div>
         </div>
