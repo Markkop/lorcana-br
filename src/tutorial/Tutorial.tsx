@@ -148,8 +148,14 @@ export default function Tutorial() {
       setTimeout(() => enter(idx + 1), 900)
       return
     }
-    if (reason) return say(reason, 'bad')
-    if (!isExpected) return say('Pode, mas agora faça o que o guia pediu.', 'info')
+    if (reason) {
+      setSheet(null)
+      return say(reason, 'bad')
+    }
+    if (!isExpected) {
+      setSheet(null)
+      return say('Pode, mas agora faça o que o guia pediu.', 'info')
+    }
     if (e.kind === 'challenge') setTg({ kind: 'challenge', uid, stage: 'target' })
     else if (e.kind === 'sing') setTg({ kind: 'sing', uid, stage: 'singer' })
     else if (e.kind === 'shift') setTg({ kind: 'shift', uid, stage: 'base' })
@@ -231,7 +237,7 @@ export default function Tutorial() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.18 }}
-              className={`pointer-events-none absolute left-1/2 top-[46%] z-40 w-[min(90vw,400px)] -translate-x-1/2 rounded border-2 bg-paper px-4 py-3 text-[0.95rem] font-semibold shadow-[0_2px_0_rgb(29_27_34/.15)] lg:left-[calc(50%-170px)] ${
+              className={`pointer-events-none fixed left-1/2 top-[22%] z-[60] w-[min(90vw,400px)] -translate-x-1/2 lg:top-[46%] rounded border-2 bg-paper px-4 py-3 text-[0.95rem] font-semibold shadow-[0_2px_0_rgb(29_27_34/.15)] lg:left-[calc(50%-170px)] ${
                 toast.kind === 'bad' ? 'border-danger text-danger' : 'border-ink'
               }`}
             >
@@ -312,8 +318,13 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
           )}
         </motion.div>
       </AnimatePresence>
-      <div className="mt-3 flex items-center gap-3 lg:mt-6">
-        <button onClick={back} disabled={idx === 0} className="rounded border border-rule px-2.5 py-1.5 text-sm text-ink-2 disabled:opacity-30" aria-label="Passo anterior">
+      {!busy && e.kind !== 'next' && !tg && (
+        <p className="mt-2 text-[0.95rem] font-semibold lg:mt-4">
+          <span className="mark">Sua vez:</span> toque no que está marcado
+        </p>
+      )}
+      <div className="mt-2 flex items-center gap-3 lg:mt-4">
+        <button onClick={back} disabled={idx === 0} className="rounded border border-rule px-2.5 py-1.5 text-sm text-ink-2 disabled:opacity-30" >
           Voltar
         </button>
         {busy ? (
@@ -327,14 +338,9 @@ function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx
             Cancelar
           </button>
         ) : (
-          <>
-            <span className="min-w-0 text-[0.95rem] font-semibold">
-              <span className="mark">Sua vez:</span> toque no que está marcado
-            </span>
-            <button onClick={doForMe} className="link ml-auto shrink-0 text-sm text-ink-3">
-              fazer por mim
-            </button>
-          </>
+          <button onClick={doForMe} className="link ml-auto shrink-0 text-sm text-ink-3">
+            fazer por mim
+          </button>
         )}
       </div>
 
@@ -371,7 +377,7 @@ type BoardCtx = { s: GS; hl: Set<string>; dimming: boolean; fx: Fx[]; shake: str
 function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
   const { s } = ctx
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden bg-paper-2 px-2 pb-1 pt-1 [--cw:min(17.5vw,8.3dvh)] sm:px-4 md:[--cw:min(10vw,8.6dvh)] lg:[--cw:min(7.4vw,11.2dvh)]">
+    <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden bg-paper-2 px-2 pb-1 pt-1 [--cw:min(17.5vw,8.3dvh,calc((100dvh-250px)/6.3))] sm:px-4 md:[--cw:min(10vw,8.6dvh)] lg:[--cw:min(7.4vw,11.2dvh)]">
       <Zone id="opp-area" ctx={ctx} className="flex flex-col gap-1">
         <OppHand s={s} />
         <StatsRow owner="opp" ctx={ctx} />
@@ -629,6 +635,11 @@ function Hand({ ctx }: { ctx: BoardCtx }) {
 /* ------------------------------------------------------------------ */
 function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; close: () => void; onAction: (k: string, uid: string) => void; expected?: Expect }) {
   const [tr, setTr] = useState(false)
+  useEffect(() => {
+    const k = (ev: KeyboardEvent) => ev.key === 'Escape' && close()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [close])
   const i = s.cards[uid]
   const c = card(s, uid)
   const acts = actionsFor(s, uid)

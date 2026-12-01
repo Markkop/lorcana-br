@@ -87,7 +87,7 @@ export const STEPS: Step[] = [
   },
   {
     chapter: 'Turno 1',
-    say: 'Primeiro, tinta. Coloque a Mansão McDuck no tinteiro.',
+    say: 'Primeiro, tinta. Coloque a Mansão McPato no tinteiro.',
     note: 'Só cartas com o anel dourado no custo. Só 1 por turno.',
     hl: ['m-mcduck-manor'],
     expect: { kind: 'ink', uid: 'm-mcduck-manor' },
