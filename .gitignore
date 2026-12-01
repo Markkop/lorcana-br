@@ -26,3 +26,4 @@ dist-ssr
 # dados brutos (regeneráveis com scripts/fetch-cards.mjs)
 data/raw-cards.json
 .vercel
+.env*
