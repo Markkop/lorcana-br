@@ -62,7 +62,7 @@ export default function Rules() {
             <P>Os jogadores alternam turnos inteiros. Dá para jogar em duas pessoas ou mais.</P>
           </Sec>
 
-          <Sec id="deck" n={2} title="Montagem do deck" note="Algumas cartas mudam esses limites, por exemplo deixando ter qualquer número de cópias. Quando o texto da carta contradiz o manual, vale a carta.">
+          <Sec id="deck" n={2} title="Montagem do deck" note="Algumas cartas mudam esses limites, por exemplo deixando ter qualquer número de cópias.">
             <Dl
               items={[
                 ['60 cartas ou mais', 'Não há máximo, mas quase todo deck tem exatamente 60.'],
@@ -112,7 +112,7 @@ export default function Rules() {
             </table>
           </Sec>
 
-          <Sec id="acoes" n={6} title="Ações da fase principal" note="Só uma carta por turno vai para o tinteiro. As outras ações você repete enquanto tiver tinta e personagens prontos.">
+          <Sec id="acoes" n={6} title="Ações da fase principal" note="Você pode misturar a ordem: jogar uma carta, sair em missão, desafiar e jogar outra carta no mesmo turno.">
             <Dl
               items={[
                 ['Colocar tinta {I}', 'Uma vez por turno, mostre uma carta tintável da mão (com o anel no custo) e coloque no tinteiro, virada para baixo.'],
@@ -197,8 +197,8 @@ export default function Rules() {
             />
           </Sec>
 
-          <Sec id="raridades" n={12} title="Raridades" note="Encantadas, Épicas e Icônicas são versões especiais, com arte estendida e acabamento foil. Na regra são iguais à carta normal.">
-            <p className="max-w-[40rem]">Comum, Incomum, Rara, Super Rara, Lendária. Depois, as versões especiais: Épica, Encantada e Icônica.</p>
+          <Sec id="raridades" n={12} title="Raridades" note="As versões especiais têm arte estendida e acabamento foil, mas funcionam na regra exatamente como a carta normal.">
+            <p className="max-w-[40rem]">Em ordem de raridade: Comum, Incomum, Rara, Super Rara e Lendária — além das versões especiais Épica, Encantada e Icônica.</p>
           </Sec>
 
           <Sec id="ouro" n={13} title="Regras de ouro">

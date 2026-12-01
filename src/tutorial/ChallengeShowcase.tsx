@@ -49,12 +49,6 @@ const BEAT_STEPS = [
   { num: 3, short: 'Dados', sub: 'Dano 3D' },
   { num: 4, short: 'Resultado', sub: 'Desfecho' },
 ] as const
-const BEAT_EYEBROWS = [
-  'Etapa 1/4 · Encontro',
-  'Etapa 2/4 · Troca de Força',
-  'Etapa 3/4 · Dados 3D',
-  'Etapa 4/4 · Resultado',
-] as const
 const BEAT_NEXT_LABELS = [
   'Ver troca de Força',
   'Aplicar dados de dano',
@@ -441,9 +435,6 @@ export function ChallengeShowcase({
         {/* Explicação didática compacta do momento atual */}
         <div className="mt-2 shrink-0 rounded-[6px] border border-gilt/60 bg-night-2 px-2.5 py-1.5 text-center sm:mt-2.5 sm:px-3.5 sm:py-2">
           <p className="text-[0.75rem] leading-snug text-fg sm:text-[0.86rem]">
-            <span className="mr-1.5 inline-block rounded border border-gold/50 bg-gold/12 px-1.5 py-0.5 align-middle text-[0.6rem] font-bold uppercase tracking-[0.09em] text-gold-2 sm:text-[0.65rem]">
-              {BEAT_EYEBROWS[beat]}
-            </span>
             <HelperText text={caption} />
           </p>
         </div>
@@ -632,9 +623,7 @@ function CombatantColumn({
                 Já tem <b className="text-danger">{side.prevDmg}</b>/{side.totalWillpower} <GameIcon k="W" size={10} />
               </span>
             ) : (
-              <span className="text-fg-3">
-                Aguenta {side.totalWillpower} <GameIcon k="W" size={10} />
-              </span>
+              <span className="text-fg-3">Sem dano prévio</span>
             )
           ) : side.prevDmg > 0 ? (
             <span>

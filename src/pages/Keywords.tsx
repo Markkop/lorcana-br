@@ -54,10 +54,7 @@ export default function Keywords() {
                   </div>
                   <div className="max-w-[38rem]">
                     <p className="text-lg">
-                      <Icons text={k.short} />
-                    </p>
-                    <p className="mt-2 italic text-fg-2">
-                      Na carta: <Icons text={`“${k.reminder}”`} />
+                      <Icons text={k.reminder} />
                     </p>
                     <p className="mt-2 text-fg-2">
                       <Icons text={k.tip} />

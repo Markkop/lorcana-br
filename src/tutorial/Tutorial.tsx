@@ -2827,7 +2827,7 @@ function CardSheet({
                 {i.dmg > 0 && (
                   <span className="inline-flex items-center gap-1 rounded border border-danger/50 bg-danger/15 py-0.5 pl-1 pr-2 font-semibold text-danger">
                     <DamageDice value={i.dmg} size="sm" animateRoll={false} className="-my-1.5 scale-[0.78]" />
-                    <span>{i.dmg} dano</span>
+                    <span>dano</span>
                   </span>
                 )}
               </div>

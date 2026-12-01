@@ -86,7 +86,7 @@ function ProductList({ db }: { db: Db | null }) {
                   <InkInlineText text={p.kind === 'Deck Inicial' ? p.short : p.title} />
                 </h2>
                 <p className="mt-1 text-fg-2">{p.blurb}</p>
-                {p.inks.length > 0 && (
+                {p.inks.length > 0 && p.kind !== 'Deck Inicial' && (
                   <p className="mt-2 text-[0.95rem]">
                     <Inks inks={p.inks} />
                   </p>
@@ -128,7 +128,7 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
             <InkInlineText text={p.title.replace(' · ', ': ')} />
           </h1>
           <p className="mt-3 text-lg text-fg-2">{p.blurb}</p>
-          {p.inks.length > 0 && (
+          {p.inks.length > 0 && p.kind !== 'Deck Inicial' && (
             <p className="mt-3">
               <Inks inks={p.inks} />
             </p>

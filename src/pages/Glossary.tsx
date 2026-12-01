@@ -131,7 +131,9 @@ export default function Glossary() {
                       className={`grid gap-x-6 gap-y-0.5 border-b border-line py-3 last:border-0 md:grid-cols-[10rem_10rem_minmax(0,1fr)] lg:grid-cols-[14rem_14rem_minmax(0,1fr)] ${quiz ? 'cursor-pointer' : ''}`}
                     >
                       <dt className="font-semibold">{g.en}</dt>
-                      <dd className={hide ? 'text-fg-3' : ''}>{hide ? 'toque para ver' : g.pt}</dd>
+                      <dd className={hide || g.pt === g.en ? 'text-fg-3' : ''}>
+                        {hide ? 'toque para ver' : g.pt === g.en ? 'mesmo termo' : g.pt}
+                      </dd>
                       <dd className="text-[0.95rem] text-fg-2">
                         {!hide && <Icons text={g.d} />}
                         <span className="ml-2 inline-block text-fg-3">{g.cat}</span>

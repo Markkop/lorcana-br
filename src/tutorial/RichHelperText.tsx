@@ -827,7 +827,7 @@ function CardDetailBody({
             {inst.zone === 'play' && inst.dmg > 0 && (
               <span className="inline-flex items-center gap-1 rounded border border-danger/60 bg-danger/15 py-0.5 pl-1 pr-2 font-semibold text-danger">
                 <DamageDice value={inst.dmg} size="sm" animateRoll={false} className="-my-1.5 scale-[0.72]" />
-                <span>{inst.dmg} dano</span>
+                <span>dano</span>
               </span>
             )}
           </div>
@@ -901,13 +901,9 @@ function KeywordDetailBody({
         </span>
       </div>
 
-      <p className="text-[0.9rem] font-medium leading-snug text-fg">
-        <HelperText text={kw.short} excludeKeywordEn={kw.en} />
-      </p>
-
       <div className="rounded-[6px] border border-gilt/60 bg-night-2 px-3 py-2.5">
         <p className="text-[0.66rem] font-bold uppercase tracking-[0.11em] text-gold-2/85">Regra oficial</p>
-        <p className="mt-1 text-[0.84rem] leading-snug text-fg-2">
+        <p className="mt-1 text-[0.86rem] leading-snug text-fg">
           <HelperText text={kw.reminder} excludeKeywordEn={kw.en} />
         </p>
       </div>
@@ -1035,10 +1031,10 @@ function InkDetailBody({
         <InkColorIcon ink={id} size={30} standalone />
         <div>
           <h3 className="font-display text-xl font-bold leading-tight text-gold-2">
-            Tinta {ink.pt}
+            {ink.pt}
           </h3>
           <p className="text-[0.76rem] text-fg-3">
-            {ink.id} · cor {ink.nick} · decks podem combinar até 2 tintas
+            {ink.id} · cor {ink.nick} · decks combinam até 2 tintas
           </p>
         </div>
       </div>
@@ -1058,11 +1054,7 @@ function InkDetailBody({
 
       <div>
         <p className="mb-1.5 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-fg-3">
-          Cartas famosas de{' '}
-          <span className="whitespace-nowrap">
-            <InkColorIcon ink={id} size="1.15em" className="mr-1" />
-            {ink.pt}
-          </span>
+          Cartas de destaque
         </p>
         <div className="grid grid-cols-2 gap-2">
           {ink.cards.slice(0, 4).map((ck) => {

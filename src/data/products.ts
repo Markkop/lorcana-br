@@ -134,7 +134,7 @@ export const PRODUCTS: Product[] = [
     decks: [],
     boosters: { set: '13', setName: 'Attack of the Vine!', count: 4 },
     promo: true,
-    note: 'Não é um deck pronto: é um kit para começar a colecionar.',
+    note: 'Não vem deck pronto para jogar — é um kit voltado para colecionadores.',
     sources: [
       { label: 'Disney Lorcana (oficial)', url: 'https://www.disneylorcana.com/en-US/product/collection-starter-set' },
       { label: 'StarCityGames', url: 'https://articles.starcitygames.com/lorcana/new-disney-lorcana-collection-starter-kit-includes-exclusive-rapunzel-promo/' },

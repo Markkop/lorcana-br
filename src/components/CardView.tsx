@@ -271,7 +271,7 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
           </p>
           <h2 className="mt-2 text-3xl font-bold sm:text-4xl">{card.namePt ?? card.name}</h2>
           {(card.versionPt ?? card.version) && <p className="mt-1 text-xl text-fg-2">{card.versionPt ?? card.version}</p>}
-          {(card.namePt || card.versionPt) && (
+          {((card.namePt && card.namePt !== card.name) || (card.versionPt && card.versionPt !== card.version)) && (
             <p className="mt-1 text-sm text-fg-3">
               Em inglês: {card.name}
               {card.version && `, ${card.version}`}
@@ -291,23 +291,29 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
 
           <div className="mt-2 divide-y divide-line">
             {card.en.length === 0 && <p className="py-3 italic text-fg-2">Sem habilidades. Uma carta "baunilha": só os números.</p>}
-            {card.en.map((en, i) => (
-              <div key={i} className="py-3">
-                <p className="leading-relaxed">
-                  <RulesLine line={card.pt[i] ?? en} />
-                </p>
-                <p className="mt-1 text-sm leading-snug text-fg-3">
-                  <span className="label mr-1.5">EN</span>
-                  <RulesLine line={en} plain />
-                </p>
-              </div>
-            ))}
+            {card.en.map((en, i) => {
+              const ptLine = card.pt[i]
+              const showEn = !!ptLine && ptLine !== en
+              return (
+                <div key={i} className="py-3">
+                  <p className="leading-relaxed">
+                    <RulesLine line={ptLine ?? en} />
+                  </p>
+                  {showEn && (
+                    <p className="mt-1 text-sm leading-snug text-fg-3">
+                      <span className="label mr-1.5">EN</span>
+                      <RulesLine line={en} plain />
+                    </p>
+                  )}
+                </div>
+              )
+            })}
           </div>
 
           {card.flavorEn && (
             <blockquote className="mt-3 border-l-2 border-gold/40 pl-3 text-[0.95rem] italic">
               <p className="whitespace-pre-line">{card.flavorPt ?? card.flavorEn}</p>
-              {card.flavorPt && <p className="mt-1 whitespace-pre-line text-fg-3">{card.flavorEn}</p>}
+              {card.flavorPt && card.flavorPt !== card.flavorEn && <p className="mt-1 whitespace-pre-line text-fg-3">{card.flavorEn}</p>}
             </blockquote>
           )}
 

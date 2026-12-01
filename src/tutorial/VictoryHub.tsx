@@ -293,12 +293,6 @@ export function VictoryHub({
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-[0.72rem] font-semibold tabular-nums sm:text-[0.76rem]">
-            <span className="rounded border border-gilt/60 bg-night px-2 py-0.5 text-gold-2">
-              {s.turn.me} turnos reais
-            </span>
-            <span className="inline-flex items-center gap-1 rounded border border-gilt/60 bg-night px-2 py-0.5 text-fg">
-              {s.lore.me} <GameIcon k="L" size={11} className="text-gold" />
-            </span>
             <span className="rounded border border-line bg-night px-2 py-0.5 text-fg-2">
               {MECHANICS.length} mecânicas
             </span>

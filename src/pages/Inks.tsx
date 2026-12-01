@@ -13,7 +13,7 @@ const PRODUCT_PAIRS = new Map<string, { slug: string; name: string }[]>()
 for (const p of PRODUCTS)
   for (const d of p.decks) {
     const k = pairKey(d.inks[0], d.inks[1])
-    PRODUCT_PAIRS.set(k, [...(PRODUCT_PAIRS.get(k) ?? []), { slug: p.slug, name: p.decks.length > 1 ? d.name : p.short }])
+    PRODUCT_PAIRS.set(k, [...(PRODUCT_PAIRS.get(k) ?? []), { slug: p.slug, name: `${p.setName} (${d.name})` }])
   }
 const RECOMMENDED = new Set(INKS.flatMap((i) => i.pairs.map((p) => pairKey(i.id, p))))
 
