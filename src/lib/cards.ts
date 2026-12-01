@@ -15,6 +15,7 @@ export interface Card {
   inkwell: boolean
   type: CardType
   classifications: string[]
+  illustrators?: string[]
   strength?: number
   willpower?: number
   lore?: number
@@ -53,6 +54,7 @@ interface Compact {
   w: 0 | 1
   t: CardType
   cl?: string[]
+  a?: string[]
   s?: number
   h?: number
   l?: number
@@ -89,6 +91,7 @@ export function loadAllCards() {
           inkwell: !!x.w,
           type: x.t,
           classifications: x.cl ?? [],
+          illustrators: x.a,
           strength: x.s,
           willpower: x.h,
           lore: x.l,

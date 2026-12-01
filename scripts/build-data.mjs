@@ -158,6 +158,7 @@ const cards = raw.cards
     const vp = c.version && fixName(c.version, tr[c.version])
     if (vp && vp !== c.version) o.vp = vp
     if (c.classifications?.length) o.cl = c.classifications
+    if (c.illustrators?.length) o.a = c.illustrators
     if (c.strength != null) o.s = c.strength
     if (c.willpower != null) o.h = c.willpower
     if (c.lore != null) o.l = c.lore
@@ -216,6 +217,7 @@ for (const [key, id] of Object.entries(featuredIds)) {
     inkwell: c.inkwell,
     type: typeOf(c),
     classifications: c.classifications ?? [],
+    illustrators: c.illustrators?.length ? c.illustrators : undefined,
     strength: c.strength ?? undefined,
     willpower: c.willpower ?? undefined,
     lore: c.lore ?? undefined,

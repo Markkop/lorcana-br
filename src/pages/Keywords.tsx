@@ -16,7 +16,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCa
 export default function Keywords() {
   const [q, setQ] = useState('')
   useEffect(() => {
-    document.title = 'Palavras-chave · Lorcana BR'
+    document.title = 'Palavras-chave · Lorcana BR · Fansite não oficial'
   }, [])
   const match = (k: Keyword) => norm(k.pt + ' ' + k.en + ' ' + k.short).includes(norm(q))
   const total = KEYWORDS.filter(match).length

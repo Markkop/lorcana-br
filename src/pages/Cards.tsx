@@ -28,7 +28,7 @@ export default function Cards() {
   const dq = useDeferredValue(q)
 
   useEffect(() => {
-    document.title = 'Cartas · Lorcana BR'
+    document.title = 'Cartas · Lorcana BR · Fansite não oficial'
     loadAllCards()
       .then((d) => {
         // indexa texto para busca
@@ -163,7 +163,10 @@ export default function Cards() {
 
   return (
     <div>
-      <PageHeader title="Cartas" sub="Todas as cartas de Disney Lorcana, em inglês. Toque em uma para ler a tradução em cima da própria carta." />
+      <PageHeader
+        title="Cartas"
+        sub={<>Cartas de <i>Disney Lorcana TCG</i> em inglês. Toque em uma para ver a tradução do fansite sobre a carta.</>}
+      />
       <div className="mx-auto grid max-w-6xl gap-8 px-4 sm:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
         <aside className="hidden lg:block">{filters}</aside>
 

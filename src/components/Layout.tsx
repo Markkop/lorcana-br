@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 
@@ -25,10 +25,13 @@ export function InkMark({ size = 26, className = '' }: { size?: number; classNam
 
 export function Wordmark() {
   return (
-    <Link to="/" className="group flex items-center gap-2.5 whitespace-nowrap" aria-label="Lorcana BR, página inicial">
+    <Link to="/" className="group flex items-center gap-2.5 whitespace-nowrap" aria-label="Lorcana BR, fansite não oficial, página inicial">
       <InkMark className="transition-transform duration-300 group-hover:rotate-[60deg]" />
-      <span className="font-display text-[1.1rem] font-bold tracking-[0.06em] text-gold-2">
-        Lorcana <span className="text-fg">BR</span>
+      <span className="flex flex-col leading-tight">
+        <span className="font-display text-[1.1rem] font-bold tracking-[0.06em] text-gold-2">
+          Lorcana <span className="text-fg">BR</span>
+        </span>
+        <span className="text-[13px] text-fg-2">Fansite não oficial</span>
       </span>
     </Link>
   )
@@ -93,9 +96,9 @@ export function Layout() {
   const navCls = ({ isActive }: { isActive: boolean }) => `relative whitespace-nowrap py-1 transition-colors ${isActive ? 'text-gold-2' : 'text-fg-2 hover:text-fg'}`
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen [--site-nav-height:4rem]">
       <header className="sticky top-0 z-40 border-b border-gilt/70 bg-night/95">
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
+        <div className="mx-auto flex h-(--site-nav-height) max-w-6xl items-center gap-8 px-4 sm:px-6">
           <Wordmark />
           <nav className="hidden items-center gap-5 text-[0.94rem] lg:flex" aria-label="Principal">
             {NAV.map((n) => (
@@ -131,7 +134,9 @@ export function Layout() {
       </header>
 
       <main>
-        <Outlet />
+        <Suspense fallback={<p role="status" className="mx-auto max-w-6xl px-4 py-20 text-fg-3 sm:px-6">Carregando…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       <footer className="mt-28 border-t border-gilt/70 bg-night/60">
@@ -139,11 +144,27 @@ export function Layout() {
           <div className="max-w-xl">
             <Wordmark />
             <p className="mt-4">
-              Fansite não oficial, feito por fãs brasileiros. Disney Lorcana é marca da Disney e da Ravensburger. Imagens das cartas © Disney, via{' '}
+              Este site usa marcas e/ou obras protegidas por direitos autorais associadas a <i>Disney Lorcana TCG</i>, conforme a{' '}
+              <a className="link" href="https://cdn.ravensburger.com/lorcana/community-code-en">
+                Política do Código da Comunidade da Ravensburger
+              </a>
+              . É expressamente proibido cobrar pelo uso ou acesso a este conteúdo. A Disney e a Ravensburger não publicam, endossam nem aprovam especificamente este site. Para saber mais, visite o{' '}
+              <a className="link" href="https://www.disneylorcana.com/en-US/">
+                site oficial de <i>Disney Lorcana TCG</i>
+              </a>
+              .
+            </p>
+            <p className="mt-3">
+              Imagens das cartas © Disney. Dados e imagens via{' '}
               <a className="link" href="https://lorcast.com" target="_blank" rel="noreferrer">
                 Lorcast
               </a>
-              . Traduções sem revisão podem ter erros.
+              . As traduções são feitas pelo fansite.
+            </p>
+            <p className="mt-3">
+              <a className="link" href="https://github.com/Markkop/lorcana-br/issues/new">
+                Contato público sobre direitos autorais no GitHub
+              </a>
             </p>
           </div>
           <ul className="grid grid-cols-2 gap-x-8 gap-y-1 md:grid-cols-1">
@@ -162,7 +183,7 @@ export function Layout() {
 }
 
 /** Cabeçalho de página: o título diz o que a página é, uma linha explica. */
-export function PageHeader({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
+export function PageHeader({ title, sub, children }: { title: string; sub?: React.ReactNode; children?: React.ReactNode }) {
   return (
     <div className="mx-auto max-w-6xl px-4 pb-10 pt-12 sm:px-6 sm:pt-16">
       <motion.h1

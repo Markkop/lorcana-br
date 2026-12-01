@@ -69,7 +69,7 @@ export default function Glossary() {
   const [quiz, setQuiz] = useState(false)
   const [shown, setShown] = useState<Set<string>>(new Set())
   useEffect(() => {
-    document.title = 'Glossário · Lorcana BR'
+    document.title = 'Glossário · Lorcana BR · Fansite não oficial'
   }, [])
   const list = useMemo(() => ALL.filter((g) => (cat === 'Todas' || g.cat === cat) && norm(g.en + ' ' + g.pt + ' ' + g.d + ' ' + (g.alias ?? '')).includes(norm(q))), [q, cat])
   const letters = useMemo(() => {

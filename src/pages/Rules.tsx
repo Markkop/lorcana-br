@@ -28,7 +28,7 @@ const TOC = [
 export default function Rules() {
   const [active, setActive] = useState<string>('visao')
   useEffect(() => {
-    document.title = 'Regras · Lorcana BR'
+    document.title = 'Regras · Lorcana BR · Fansite não oficial'
     const obs = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setActive(e.target.id)), { rootMargin: '-25% 0px -65% 0px' })
     TOC.forEach(([id]) => {
       const el = document.getElementById(id)
@@ -39,7 +39,10 @@ export default function Rules() {
 
   return (
     <div>
-      <PageHeader title="Regras" sub="O manual de Disney Lorcana, resumido. As seções seguem a ordem de uma partida." />
+      <PageHeader
+        title="Regras"
+        sub={<>Guia de fãs para jogar <i>Disney Lorcana</i>. As seções seguem a ordem de uma partida. Consulte as <a className="link" href="https://disneylorcana.com/en/resources/">regras oficiais da Ravensburger</a>.</>}
+      />
       <div className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 sm:px-6 lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-14">
         <nav aria-label="Seções" className="lg:sticky lg:top-20 lg:self-start">
           <ol className="grid grid-cols-1 gap-x-6 text-[0.95rem] min-[480px]:grid-cols-2 lg:grid-cols-1">

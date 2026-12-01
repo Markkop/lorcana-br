@@ -80,11 +80,13 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
 - Literata em todo o resto: texto, botões, tabelas, h3. Números longos em
   Literata (os algarismos da Cinzel confundem 1 com I).
 - Corpo 17px, entrelinha 1.55, linhas de até ~70 caracteres.
-- Itálico só para ambientação das cartas e lembretes de regra.
+- Itálico para ambientação das cartas, lembretes de regra e o nome do jogo conforme o guia da Ravensburger.
 - Caixa alta só em rótulos curtos (`.label`), nunca em parágrafo.
 
 ### Layout
 - Alinhado à esquerda. Nada centralizado por padrão.
+- O cabeçalho compartilhado identifica o site como fansite não oficial junto à marca. O rodapé reúne os créditos exigidos pela Ravensburger, a fonte das cartas e o contato sobre direitos autorais.
+- A partida guiada usa o cabeçalho e o rodapé do site. A navegação por capítulos fica acima da mesa, que ocupa a área disponível e permite rolar a página até o rodapé.
 - Todo título de página tem o filete com hexágono logo abaixo (`Flourish`).
 - Coluna de texto e notas "Na margem" em telas largas. No celular, a nota entra no fluxo.
 - Numeração só onde há sequência real: seções das regras, passos da preparação.
@@ -146,6 +148,7 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
 - Sem emoji. Sem travessão (—) no texto do site; use ponto ou vírgula.
 - Fale com a pessoa ("você"), frases curtas, termo em inglês entre parênteses
   na primeira vez quando ajuda a ler a carta.
+- A tradução sobre a carta preserva a faixa de créditos da imagem. O nome de quem ilustrou também aparece na ficha da carta e na inspeção da partida quando consta nos dados.
 
 ### Estados
 Toda tela que carrega dados mostra carregando, vazio e erro. Toda ação que

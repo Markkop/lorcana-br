@@ -10,14 +10,12 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react'
-import { Link } from 'react-router-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
 import { DamageDice } from '../components/DamageDice'
 import { Icons } from '../components/RichText'
 import { GameIcon, InkColorIcon } from '../components/Icons'
 import { CardBack } from '../components/CardBack'
-import { InkMark } from '../components/Layout'
 import type { InkId } from '../data/inks'
 import { TYPE_PT } from '../lib/cards'
 import {
@@ -72,7 +70,7 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 type Pt = { x: number; y: number }
 type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge' | 'heal'; uid: string; n?: number; dx?: number; dy?: number }
 type Burst = { id: number; x: number; y: number; danger?: boolean }
-type Targeting = { kind: 'sing'; uid: string; singer: string }
+type Targeting = { kind: 'sing'; uid: string; singer: string; origin: Pt | null }
 
 type Flight = {
   id: number
@@ -81,6 +79,7 @@ type Flight = {
   owner: Owner
   from: Pt
   to: Pt
+  focus?: Pt
   w: number
   duration: number
   startBack: boolean
@@ -178,9 +177,25 @@ export default function Tutorial() {
   const idxRef = useRef(idx)
   idxRef.current = idx
 
-  useEffect(() => {
-    document.title = 'Aprender jogando · Lorcana BR'
+  const cancelSequence = useCallback(() => {
+    token.current++
+    challengeResolveRef.current?.()
   }, [])
+
+  useEffect(() => {
+    document.title = 'Aprender jogando · Lorcana BR · Fansite não oficial'
+    return cancelSequence
+  }, [cancelSequence])
+
+  const modalOpen = !!sheet || !!challengeView || won
+  useEffect(() => {
+    if (!modalOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [modalOpen])
 
   const say = useCallback((msg: string, kind: 'ok' | 'bad' | 'info' = 'info') => {
     setToast({ msg, kind, id: Date.now() })
@@ -197,8 +212,13 @@ export default function Tutorial() {
     setTimeout(() => setBursts((b) => b.filter((item) => item.id !== id)), 440)
   }, [])
 
+  // Os efeitos usam coordenadas da mesa para acompanhar a rolagem da página.
   const rectOf = useCallback((sel: string): DOMRect | null => {
-    return stageRef.current?.querySelector<HTMLElement>(sel)?.getBoundingClientRect() ?? null
+    const stage = stageRef.current
+    const rect = stage?.querySelector<HTMLElement>(sel)?.getBoundingClientRect()
+    if (!stage || !rect) return null
+    const origin = stage.getBoundingClientRect()
+    return new DOMRect(rect.x - origin.x, rect.y - origin.y, rect.width, rect.height)
   }, [])
 
   const centerOf = useCallback(
@@ -678,6 +698,8 @@ export default function Tutorial() {
           const displayName = c.namePt ?? c.name
           const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf(`[data-zone="${owner}-hand"]`)
           const discardPt = centerOf(`[data-zone="${owner}-discard"]`)
+          const stage = stageRef.current
+          const focus = stage ? { x: stage.clientWidth / 2, y: stage.clientHeight * 0.44 } : undefined
           const dur = 820
 
           if (from && discardPt) {
@@ -688,6 +710,7 @@ export default function Tutorial() {
               owner,
               from,
               to: discardPt,
+              focus,
               w: cw,
               duration: dur,
               startBack: owner === 'opp',
@@ -701,10 +724,7 @@ export default function Tutorial() {
 
           if (o.target) {
             const targetPt = centerOf(`[data-uid="${o.target}"]`)
-            const stageRect = stageRef.current?.getBoundingClientRect()
-            const midPt = stageRect
-              ? { x: stageRect.left + stageRect.width / 2, y: stageRect.top + stageRect.height * 0.44 }
-              : from
+            const midPt = focus ?? from
             if (midPt && targetPt) {
               const aid = Date.now() + Math.random()
               setAutoArc({
@@ -805,9 +825,7 @@ export default function Tutorial() {
 
   /** Pular para um passo (sem animação) */
   const jump = (i: number) => {
-    token.current++
-    challengeResolveRef.current?.()
-    challengeResolveRef.current = null
+    cancelSequence()
     setChallengeView(null)
     setBusy(false)
     setWon(false)
@@ -868,7 +886,10 @@ export default function Tutorial() {
   /* Cursor vivo para o arco da canção depois de soltar sobre o cantor */
   useEffect(() => {
     if (!tg) return
-    const onMove = (ev: PointerEvent) => setTgCursor({ x: ev.clientX, y: ev.clientY })
+    const onMove = (ev: PointerEvent) => {
+      const origin = stageRef.current?.getBoundingClientRect()
+      if (origin) setTgCursor({ x: ev.clientX - origin.left, y: ev.clientY - origin.top })
+    }
     window.addEventListener('pointermove', onMove)
     return () => window.removeEventListener('pointermove', onMove)
   }, [tg])
@@ -1089,7 +1110,7 @@ export default function Tutorial() {
         }
         if (exp.kind === 'sing' && exp.uid === uid && exp.singer === hit.id) {
           spawnBurst(dropX, dropY)
-          setTg({ kind: 'sing', uid, singer: hit.id })
+          setTg({ kind: 'sing', uid, singer: hit.id, origin: centerOf(`[data-uid="${hit.id}"]`) })
           setTgCursor({ x: dropX, y: dropY })
         } else {
           say('Siga o destaque do guia primeiro.', 'info')
@@ -1105,7 +1126,7 @@ export default function Tutorial() {
       spawnBurst(dropX, dropY)
       complete(exp, true)
     },
-    [complete, enter, say, spawnBurst],
+    [centerOf, complete, enter, say, spawnBurst],
   )
 
   const onTapCard = useCallback(
@@ -1114,11 +1135,8 @@ export default function Tutorial() {
       const exp = eRef.current
       if (tg) {
         if (exp?.kind === 'sing' && uid === exp.target) {
-          const el = stageRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"]`)
-          if (el) {
-            const r = el.getBoundingClientRect()
-            spawnBurst(r.left + r.width / 2, r.top + r.height / 2)
-          }
+          const pt = centerOf(`[data-uid="${uid}"]`)
+          if (pt) spawnBurst(pt.x, pt.y)
           complete(exp, true)
         } else {
           say('Toque na carta destacada como alvo.', 'info')
@@ -1126,17 +1144,14 @@ export default function Tutorial() {
         return
       }
       if (exp?.kind === 'triggerHeal' && uid === exp.target) {
-        const el = stageRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"]`)
-        if (el) {
-          const r = el.getBoundingClientRect()
-          spawnBurst(r.left + r.width / 2, r.top + r.height / 2)
-        }
+        const pt = centerOf(`[data-uid="${uid}"]`)
+        if (pt) spawnBurst(pt.x, pt.y)
         complete(exp, false)
         return
       }
       setSheet(uid)
     },
-    [busy, tg, complete, say, spawnBurst],
+    [busy, tg, centerOf, complete, say, spawnBurst],
   )
 
   const onCardPointerDown = useCallback(
@@ -1149,16 +1164,18 @@ export default function Tutorial() {
       }
       ev.preventDefault()
       const rect = ev.currentTarget.getBoundingClientRect()
+      const origin = stageRef.current?.getBoundingClientRect()
+      if (!origin) return
       const initialDrag: DragState = {
         uid,
         from,
         startX: ev.clientX,
         startY: ev.clientY,
-        x: ev.clientX,
-        y: ev.clientY,
+        x: ev.clientX - origin.left,
+        y: ev.clientY - origin.top,
         vx: 0,
-        originX: rect.left + rect.width / 2,
-        originY: rect.top + rect.height / 2,
+        originX: rect.left + rect.width / 2 - origin.left,
+        originY: rect.top + rect.height / 2 - origin.top,
         cardW: rect.width,
         cardH: rect.height,
         active: false,
@@ -1177,12 +1194,15 @@ export default function Tutorial() {
 
     const onMove = (ev: PointerEvent) => {
       const prev = dragRef.current
-      if (!prev) return
+      const origin = stageRef.current?.getBoundingClientRect()
+      if (!prev || !origin) return
       const dist = Math.hypot(ev.clientX - prev.startX, ev.clientY - prev.startY)
       const active = prev.active || dist >= 8
-      const vx = prev.vx * 0.55 + (ev.clientX - prev.x) * 0.45
+      const x = ev.clientX - origin.left
+      const y = ev.clientY - origin.top
+      const vx = prev.vx * 0.55 + (x - prev.x) * 0.45
       const hover = active ? hitTestDrop(ev.clientX, ev.clientY, prev.uid, prev.from) : null
-      const next: DragState = { ...prev, x: ev.clientX, y: ev.clientY, vx, active, hover }
+      const next: DragState = { ...prev, x, y, vx, active, hover }
       dragRef.current = next
       setDrag(next)
     }
@@ -1197,7 +1217,8 @@ export default function Tutorial() {
         return
       }
       const hit = hitTestDrop(ev.clientX, ev.clientY, prev.uid, prev.from) ?? prev.hover
-      if (hit) handleDrop(prev.uid, hit, ev.clientX, ev.clientY)
+      const origin = stageRef.current?.getBoundingClientRect()
+      if (hit && origin) handleDrop(prev.uid, hit, ev.clientX - origin.left, ev.clientY - origin.top)
     }
 
     const onCancel = () => {
@@ -1323,11 +1344,12 @@ export default function Tutorial() {
         data-dragging={isDragging ? 1 : 0}
         data-flights={flights.length}
         data-challenge={challengeView ? 1 : 0}
-        className="fixed inset-0 flex select-none flex-col overflow-hidden bg-night text-fg"
+        className="flex h-(--tutorial-height) select-none flex-col bg-night text-fg [--tutorial-height:max(28rem,calc(100dvh-var(--site-nav-height)-1px))]"
       >
-        <TopBar idx={idx} jump={jump} />
+        <h1 className="sr-only">Aprender jogando</h1>
+        <ChapterBar idx={idx} jump={jump} />
 
-        <div ref={stageRef} className="tabletop relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <div ref={stageRef} className="tabletop relative isolate flex min-h-0 flex-1 flex-col overflow-hidden">
           <LayoutGroup>
             <Board ctx={ctx} onPass={onPass} passHl={hl.has('pass')} />
           </LayoutGroup>
@@ -1354,7 +1376,6 @@ export default function Tutorial() {
             s={s}
             tg={tg}
             tgCursor={tgCursor}
-            stageRef={stageRef}
             bursts={bursts}
             flights={flights}
             autoArc={autoArc}
@@ -1371,7 +1392,7 @@ export default function Tutorial() {
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0, y: -4 }}
                 transition={{ duration: 0.16 }}
-                className={`pointer-events-none fixed left-1/2 top-[44%] z-[60] max-w-[min(90vw,360px)] -translate-x-1/2 rounded-md border bg-night/95 px-4 py-2.5 text-center text-[0.92rem] font-semibold shadow-[0_14px_34px_rgb(0_0_0/.85)] ${
+                className={`pointer-events-none absolute left-1/2 top-[44%] z-[60] max-w-[min(90vw,360px)] -translate-x-1/2 rounded-md border bg-night/95 px-4 py-2.5 text-center text-[0.92rem] font-semibold shadow-[0_14px_34px_rgb(0_0_0/.85)] ${
                   toast.kind === 'bad'
                     ? 'border-danger text-danger'
                     : toast.kind === 'ok'
@@ -1405,7 +1426,6 @@ function DragOverlay({
   s,
   tg,
   tgCursor,
-  stageRef,
   bursts,
   flights,
   autoArc,
@@ -1415,8 +1435,7 @@ function DragOverlay({
   drag: DragState | null
   s: GS
   tg: Targeting | null
-  tgCursor: { x: number; y: number } | null
-  stageRef: RefObject<HTMLDivElement | null>
+  tgCursor: Pt | null
   bursts: Burst[]
   flights: Flight[]
   autoArc: AutoArc | null
@@ -1425,25 +1444,14 @@ function DragOverlay({
 }) {
   const activeHand = drag?.active && drag.from === 'hand'
   const activeBoard = drag?.active && drag.from === 'board'
-
-  // Origem para arco de canção (após soltar Let It Go na Ariel)
-  let singOrigin: { x: number; y: number } | null = null
-  if (tg && tgCursor && stageRef.current) {
-    const el = stageRef.current.querySelector<HTMLElement>(`[data-uid="${tg.singer}"]`)
-    if (el) {
-      const r = el.getBoundingClientRect()
-      singOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
-    }
-  }
-
-  const arcFrom = activeBoard ? { x: drag.originX, y: drag.originY } : singOrigin
-  const arcTo = activeBoard ? { x: drag.x, y: drag.y } : tgCursor
+  const arcFrom = activeBoard ? { x: drag.originX, y: drag.originY } : tg?.origin
+  const arcTo = activeBoard ? drag : tgCursor
   const arcDanger = activeBoard ? !!drag.hover?.danger : false
   const arcHot = activeBoard ? !!drag.hover : false
   const arcLabel = activeBoard ? drag.hover?.label : null
 
   return (
-    <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+    <div className="pointer-events-none absolute inset-0 z-50 overflow-hidden">
       {/* Faixa breve de troca de turno sobre a linha central */}
       <AnimatePresence>
         {turnBanner && (
@@ -1454,7 +1462,7 @@ function DragOverlay({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: -6 }}
             transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
-            className="fixed left-1/2 top-[47%] z-40 -translate-x-1/2 -translate-y-1/2"
+            className="absolute left-1/2 top-[47%] z-40 -translate-x-1/2 -translate-y-1/2"
           >
             <div
               className={`token-3d flex items-center gap-2 rounded-md border px-4 py-1.5 font-display text-[0.82rem] font-bold uppercase tracking-[0.14em] shadow-[0_14px_30px_rgb(0_0_0/.85)] sm:text-[0.9rem] ${
@@ -1489,7 +1497,7 @@ function DragOverlay({
         <div
           data-drag-ghost="1"
           style={{
-            position: 'fixed',
+            position: 'absolute',
             left: drag.x,
             top: drag.y,
             width: drag.cardW,
@@ -1531,7 +1539,7 @@ function DragOverlay({
             animate={{ scale: 1.7, opacity: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.38, ease: [0.2, 0.7, 0.3, 1] }}
-            style={{ position: 'fixed', left: b.x - 40, top: b.y - 40, width: 80, height: 80 }}
+            style={{ position: 'absolute', left: b.x - 40, top: b.y - 40, width: 80, height: 80 }}
             className={b.danger ? 'text-danger' : 'text-mark'}
           >
             <path d="M40 6 70 23v34L40 74 10 57V23z" fill="none" stroke="currentColor" strokeWidth="3" />
@@ -1584,8 +1592,8 @@ function FlyingCard({ f, s }: { f: Flight; s: GS }) {
     flipKeys = [startY, f.endBack ? 180 : 90, endY]
     times = [0, 0.5, 1]
   } else if (f.kind === 'action') {
-    const midX = typeof window !== 'undefined' ? window.innerWidth / 2 : (f.from.x + f.to.x) / 2
-    const midY = typeof window !== 'undefined' ? window.innerHeight * 0.44 : (f.from.y + f.to.y) / 2
+    const midX = f.focus?.x ?? (f.from.x + f.to.x) / 2
+    const midY = f.focus?.y ?? (f.from.y + f.to.y) / 2
     xKeys = [f.from.x, midX, midX, f.to.x]
     yKeys = [f.from.y, midY, midY, f.to.y]
     scaleKeys = [0.76, 1.38, 1.32, 0.56]
@@ -1620,7 +1628,7 @@ function FlyingCard({ f, s }: { f: Flight; s: GS }) {
       animate={{ x: xKeys, y: yKeys, scale: scaleKeys, rotate: rotKeys, opacity: 1 }}
       transition={{ duration: dur, times, ease: [0.22, 0.8, 0.3, 1] }}
       style={{
-        position: 'fixed',
+        position: 'absolute',
         left: 0,
         top: 0,
         width: f.w,
@@ -1679,7 +1687,7 @@ function FlyingLoreSpark({ sp }: { sp: LoreSpark }) {
       initial={{ x: sp.from.x, y: sp.from.y, scale: 0.65, opacity: 0.9 }}
       animate={{ x: [sp.from.x, cx, sp.to.x], y: [sp.from.y, cy, sp.to.y], scale: [0.65, 1.35, 0.9], opacity: [0.9, 1, 0.85] }}
       transition={{ duration: dur, ease: [0.22, 0.8, 0.3, 1] }}
-      style={{ position: 'fixed', left: 0, top: 0, marginLeft: -16, marginTop: -16 }}
+      style={{ position: 'absolute', left: 0, top: 0, marginLeft: -16, marginTop: -16 }}
       className="pointer-events-none z-50"
     >
       <div
@@ -1723,7 +1731,7 @@ function TargetArc({
 
   return (
     <>
-      <svg className="fixed inset-0 h-full w-full overflow-visible" aria-hidden>
+      <svg className="absolute inset-0 h-full w-full overflow-visible" aria-hidden>
         {/* Sombra escura para contraste sobre cartas e tapete */}
         <path d={d} fill="none" stroke="rgb(6 9 20 / 0.78)" strokeWidth={8} strokeLinecap="round" />
         {/* Trilha dourada tracejada */}
@@ -1751,7 +1759,7 @@ function TargetArc({
 
       {label && (
         <span
-          style={{ position: 'fixed', left: to.x, top: to.y - 26, transform: 'translate(-50%, -100%)' }}
+          style={{ position: 'absolute', left: to.x, top: to.y - 26, transform: 'translate(-50%, -100%)' }}
           className={`token-3d whitespace-nowrap rounded border px-2.5 py-0.5 text-[0.74rem] font-extrabold shadow-[0_6px_16px_rgb(0_0_0/.85)] ${
             danger
               ? 'border-[#ffb4a8] bg-danger text-night'
@@ -1766,21 +1774,13 @@ function TargetArc({
 }
 
 /* ------------------------------------------------------------------ */
-/* Barra superior compacta                                              */
+/* Navegação da partida                                                */
 /* ------------------------------------------------------------------ */
-function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
+function ChapterBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
   const chapter = STEPS[Math.min(idx, STEPS.length - 1)].chapter
   return (
-    <header className="z-30 shrink-0 border-b border-gilt/50 bg-night">
-      <div className="flex h-10 items-center gap-3 px-3 sm:px-4">
-        <Link
-          to="/"
-          className="flex shrink-0 items-center gap-2 font-display text-[0.9rem] font-bold text-gold-2"
-          aria-label="Lorcana BR, página inicial"
-        >
-          <InkMark size={20} />
-          <span className="hidden sm:inline">Lorcana BR</span>
-        </Link>
+    <div className="shrink-0 border-b border-gilt/50 bg-night">
+      <div className="mx-auto flex h-10 max-w-6xl items-center gap-3 px-4 sm:px-6">
         <nav className="scrollbar-thin flex min-w-0 flex-1 gap-3.5 overflow-x-auto text-[0.82rem]" aria-label="Capítulos">
           {CHAPTERS.map((c) => {
             const first = STEPS.findIndex((x) => x.chapter === c)
@@ -1804,9 +1804,6 @@ function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
         <span className="hidden shrink-0 text-[0.76rem] tabular-nums text-fg-3 md:inline">
           {Math.min(idx + 1, STEPS.length)}/{STEPS.length}
         </span>
-        <Link to="/regras" className="hidden shrink-0 text-[0.82rem] text-fg-2 hover:text-gold-2 sm:block">
-          Regras
-        </Link>
       </div>
       <div className="h-[2px] bg-night-2">
         <motion.div
@@ -1815,7 +1812,7 @@ function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
           transition={EASE}
         />
       </div>
-    </header>
+    </div>
   )
 }
 
@@ -2079,7 +2076,7 @@ type BoardCtx = {
 function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
   const { s } = ctx
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between px-1.5 pb-1 pt-1 [--cw:min(19vw,10.2dvh,calc((100dvh-140px)/5.2))] sm:px-4 md:[--cw:min(11.5vw,11.2dvh,calc((100dvh-125px)/5.15))] lg:[--cw:min(9.4vw,12dvh,calc((100dvh-115px)/5.1))]">
+    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between px-1.5 pb-1 pt-1 [--cw:min(19vw,10.2dvh,calc((var(--tutorial-height)-140px)/5.2))] sm:px-4 md:[--cw:min(11.5vw,11.2dvh,calc((var(--tutorial-height)-125px)/5.15))] lg:[--cw:min(9.4vw,12dvh,calc((var(--tutorial-height)-115px)/5.1))]">
       {/* Palco 3D com a mão do oponente sobreposta à borda superior do tapete */}
       <div className="relative flex min-h-0 w-full max-w-[1120px] flex-1 flex-col items-center justify-center px-1 sm:px-3">
         <OppHand s={s} inFlight={ctx.inFlight} />
@@ -2793,8 +2790,9 @@ function CardSheet({
               aria-pressed={tr}
               className="btn-line mt-2 w-full justify-center !py-1 text-[0.82rem]"
             >
-              {tr ? 'Original (EN)' : 'Traduzir carta'}
+              {tr ? 'Ver original (EN)' : 'Ver tradução do fansite'}
             </button>
+            {!!c.illustrators?.length && <p className="mt-2 text-[13px] text-fg-3">Ilustração de {c.illustrators.join(', ')}</p>}
           </div>
 
           <div className="flex min-w-0 flex-1 flex-col">

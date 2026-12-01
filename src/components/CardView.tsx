@@ -34,6 +34,7 @@ export function CardImage({
   const [loaded, setLoaded] = useState(false)
   const click = onClick === null ? undefined : (onClick ?? (() => modal.open(card, translate)))
   const label = `${card.namePt ?? card.name}${card.version ? ', ' + (card.versionPt ?? card.version) : ''}`
+  const artworkCredit = card.illustrators?.length ? `Ilustração de ${card.illustrators.join(', ')}` : undefined
   // inclinação só com mouse, só em carta que dá para pegar
   const face = useRef<HTMLDivElement>(null)
   const canTilt = !!click && !exerted
@@ -69,12 +70,13 @@ export function CardImage({
           tabIndex={click ? 0 : undefined}
           onKeyDown={(e) => click && (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), click())}
           aria-label={label}
+          aria-description={click ? artworkCredit : undefined}
           className={`card-face ${foil ? 'foil' : ''} h-full w-full bg-night-3 ${click ? 'cursor-pointer' : ''} ${dim ? 'opacity-40 grayscale' : ''}`}
           style={{ containerType: 'inline-size', borderRadius: card.landscape ? '3.3% / 4.6%' : undefined }}
         >
           <img
             src={card.imgSmall}
-            alt={label}
+            alt={artworkCredit ? `${label}. ${artworkCredit}` : label}
             loading={eager ? 'eager' : 'lazy'}
             draggable={false}
             onLoad={() => setLoaded(true)}
@@ -105,16 +107,16 @@ export function TranslationOverlay({ card }: { card: Card }) {
   const fs = card.landscape ? (len > 260 ? 2.1 : 2.5) : len > 380 ? 3.1 : len > 260 ? 3.4 : len > 170 ? 3.8 : len > 120 ? 4.2 : 4.6
   return (
     <motion.div
-      initial={{ opacity: 0, y: '4%' }}
+      initial={{ opacity: 0, y: '-4%' }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: '4%' }}
+      exit={{ opacity: 0, y: '-4%' }}
       transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
       className="absolute flex flex-col overflow-hidden bg-parchment text-sepia"
       style={{
         top,
         left: '4.5%',
         right: '4.5%',
-        bottom: '4.5%',
+        bottom: card.landscape ? '10%' : '7%',
         borderRadius: '1.5cqw',
         border: '0.4cqw solid var(--color-gold-3)',
         boxShadow: '0 0.6cqw 2cqw rgb(0 0 0 / .45)',
@@ -253,10 +255,11 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
               Inglês (original)
             </button>
             <button onClick={() => setPt(true)} aria-pressed={pt} className={`flex-1 px-3 py-2 ${pt ? 'bg-gold text-night' : ''}`}>
-              Português na carta
+              Tradução do fansite
             </button>
           </div>
           <p className="text-sm text-fg-3">Toque na carta ou aperte T para trocar.</p>
+          {!!card.illustrators?.length && <p className="text-sm text-fg-3">Ilustração de {card.illustrators.join(', ')}</p>}
         </div>
 
         <div className="min-w-0">

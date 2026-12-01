@@ -19,7 +19,7 @@ const RECOMMENDED = new Set(INKS.flatMap((i) => i.pairs.map((p) => pairKey(i.id,
 
 export default function Inks() {
   useEffect(() => {
-    document.title = 'Tintas · Lorcana BR'
+    document.title = 'Tintas · Lorcana BR · Fansite não oficial'
   }, [])
 
   return (

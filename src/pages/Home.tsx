@@ -18,7 +18,7 @@ const PAGES: [string, string, string][] = [
 export default function Home() {
   const [pt, setPt] = useState(false)
   useEffect(() => {
-    document.title = 'Lorcana BR'
+    document.title = 'Lorcana BR · Fansite não oficial'
   }, [])
   const demo = fc('stitch-surfer')
 
@@ -32,7 +32,7 @@ export default function Home() {
             transition={{ duration: 0.35, ease: [0.2, 0.7, 0.3, 1] }}
             className="text-[2.5rem] leading-[1.05] sm:text-[3.5rem]"
           >
-            Aprenda Disney Lorcana em português
+            Aprenda <i>Disney Lorcana</i> em português
           </motion.h1>
           <Flourish className="mt-6 max-w-sm" />
           <p className="mt-6 text-xl text-fg-2">

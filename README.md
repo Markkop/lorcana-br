@@ -35,4 +35,6 @@ npm run dev
 
 ---
 
-Disney Lorcana é marca da Disney e da Ravensburger. Imagens das cartas © Disney, via [Lorcast](https://lorcast.com). Este projeto não tem afiliação oficial.
+Este projeto usa marcas e/ou obras protegidas por direitos autorais associadas a *Disney Lorcana TCG*, conforme a [Política do Código da Comunidade da Ravensburger](https://cdn.ravensburger.com/lorcana/community-code-en). É expressamente proibido cobrar pelo uso ou acesso a este conteúdo. A Disney e a Ravensburger não publicam, endossam nem aprovam especificamente este projeto. Para saber mais, visite o [site oficial de *Disney Lorcana TCG*](https://www.disneylorcana.com/en-US/).
+
+Imagens das cartas © Disney. Dados e imagens via [Lorcast](https://lorcast.com). [Contato público sobre direitos autorais](https://github.com/Markkop/lorcana-br/issues/new).

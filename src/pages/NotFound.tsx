@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 export default function NotFound() {
   useEffect(() => {
-    document.title = 'Página não encontrada · Lorcana BR'
+    document.title = 'Página não encontrada · Lorcana BR · Fansite não oficial'
   }, [])
   return (
     <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">

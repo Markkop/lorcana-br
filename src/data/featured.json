@@ -17,6 +17,9 @@
    "Hero",
    "Alien"
   ],
+  "illustrators": [
+   "Marcel Berg"
+  ],
   "strength": 4,
   "willpower": 8,
   "lore": 2,
@@ -55,6 +58,9 @@
    "Hero",
    "Alien"
   ],
+  "illustrators": [
+   "Alex Accorsi"
+  ],
   "strength": 2,
   "willpower": 2,
   "lore": 1,
@@ -88,6 +94,9 @@
    "Floodborn",
    "Hero",
    "Alien"
+  ],
+  "illustrators": [
+   "Simangaliso Sibaya"
   ],
   "strength": 3,
   "willpower": 5,
@@ -128,6 +137,9 @@
    "Storyborn",
    "Hero"
   ],
+  "illustrators": [
+   "Dave Beauchene"
+  ],
   "strength": 1,
   "willpower": 1,
   "lore": 2,
@@ -161,6 +173,9 @@
    "Storyborn",
    "Hero",
    "Princess"
+  ],
+  "illustrators": [
+   "Alice Pisoni"
   ],
   "strength": 2,
   "willpower": 3,
@@ -199,6 +214,9 @@
    "Storyborn",
    "Hero"
   ],
+  "illustrators": [
+   "Dave Beauchene"
+  ],
   "strength": 3,
   "willpower": 3,
   "lore": 2,
@@ -231,6 +249,9 @@
   "classifications": [
    "Dreamborn",
    "Hero"
+  ],
+  "illustrators": [
+   "Nicholas Kole"
   ],
   "strength": 5,
   "willpower": 5,
@@ -269,6 +290,9 @@
    "Dreamborn",
    "Hero",
    "Musketeer"
+  ],
+  "illustrators": [
+   "Jochem Van Gool"
   ],
   "strength": 3,
   "willpower": 6,
@@ -309,6 +333,9 @@
    "Storyborn",
    "Ally"
   ],
+  "illustrators": [
+   "Brian Weisz"
+  ],
   "strength": 1,
   "willpower": 4,
   "lore": 1,
@@ -344,6 +371,9 @@
    "Storyborn",
    "Ally"
   ],
+  "illustrators": [
+   "Jenna Gray"
+  ],
   "strength": 3,
   "willpower": 5,
   "lore": 1,
@@ -377,6 +407,9 @@
    "Storyborn",
    "Hero"
   ],
+  "illustrators": [
+   "Valerio Buonfantino"
+  ],
   "strength": 2,
   "willpower": 2,
   "lore": 1,
@@ -409,6 +442,9 @@
   "classifications": [
    "Storyborn",
    "Villain"
+  ],
+  "illustrators": [
+   "Matthew Robert Davies"
   ],
   "strength": 4,
   "willpower": 2,
@@ -447,6 +483,9 @@
    "Storyborn",
    "Villain",
    "Dragon"
+  ],
+  "illustrators": [
+   "Luis Huerta"
   ],
   "strength": 7,
   "willpower": 5,
@@ -487,6 +526,9 @@
    "Queen",
    "Sorcerer"
   ],
+  "illustrators": [
+   "Matthew Robert Davies"
+  ],
   "strength": 4,
   "willpower": 6,
   "lore": 3,
@@ -525,6 +567,9 @@
   "classifications": [
    "Storyborn",
    "Ally"
+  ],
+  "illustrators": [
+   "Giulia Riva"
   ],
   "strength": 3,
   "willpower": 4,
@@ -565,6 +610,9 @@
    "Storyborn",
    "Villain"
   ],
+  "illustrators": [
+   "Javier Salas"
+  ],
   "strength": 3,
   "willpower": 6,
   "lore": 2,
@@ -602,6 +650,9 @@
    "Floodborn",
    "Hero",
    "Princess"
+  ],
+  "illustrators": [
+   "Nicholas Kole"
   ],
   "strength": 3,
   "willpower": 5,
@@ -643,6 +694,9 @@
    "Hero",
    "Princess"
   ],
+  "illustrators": [
+   "Samanta Erdini"
+  ],
   "strength": 2,
   "willpower": 2,
   "lore": 2,
@@ -676,6 +730,9 @@
    "Dreamborn",
    "Villain",
    "Deity"
+  ],
+  "illustrators": [
+   "Matthew Robert Davies"
   ],
   "strength": 3,
   "willpower": 6,
@@ -715,6 +772,9 @@
    "Hero",
    "Prince"
   ],
+  "illustrators": [
+   "Marcel Berg"
+  ],
   "strength": 3,
   "willpower": 3,
   "lore": 1,
@@ -752,6 +812,9 @@
    "Storyborn",
    "Hero",
    "Prince"
+  ],
+  "illustrators": [
+   "Cookie"
   ],
   "strength": 3,
   "willpower": 5,
@@ -791,6 +854,9 @@
    "Hero",
    "Prince"
   ],
+  "illustrators": [
+   "Filipe Laurentino"
+  ],
   "strength": 2,
   "willpower": 3,
   "lore": 1,
@@ -828,6 +894,9 @@
    "Storyborn",
    "Hero",
    "Princess"
+  ],
+  "illustrators": [
+   "Nicholas Kole"
   ],
   "strength": 1,
   "willpower": 6,
@@ -867,6 +936,9 @@
    "Hero",
    "Princess"
   ],
+  "illustrators": [
+   "Jochem Van Gool"
+  ],
   "strength": 1,
   "willpower": 5,
   "lore": 2,
@@ -902,6 +974,9 @@
    "Storyborn",
    "Ally",
    "Fairy"
+  ],
+  "illustrators": [
+   "Adrianne Gumaya"
   ],
   "strength": 3,
   "willpower": 3,
@@ -941,6 +1016,9 @@
    "Hero",
    "Prince"
   ],
+  "illustrators": [
+   "Lauren Walsh"
+  ],
   "strength": 2,
   "willpower": 2,
   "lore": 1,
@@ -977,6 +1055,9 @@
   "classifications": [
    "Storyborn",
    "Hero"
+  ],
+  "illustrators": [
+   "Anh Dang"
   ],
   "strength": 3,
   "willpower": 2,
@@ -1017,6 +1098,9 @@
    "Pirate",
    "Captain"
   ],
+  "illustrators": [
+   "Marcel Berg"
+  ],
   "strength": 1,
   "willpower": 2,
   "lore": 1,
@@ -1054,6 +1138,9 @@
    "Storyborn",
    "Ally"
   ],
+  "illustrators": [
+   "Mariana Moreno"
+  ],
   "strength": 4,
   "willpower": 5,
   "lore": 1,
@@ -1090,6 +1177,9 @@
   "classifications": [
    "Storyborn",
    "Ally"
+  ],
+  "illustrators": [
+   "Jenna Gray"
   ],
   "strength": 1,
   "willpower": 2,
@@ -1129,6 +1219,9 @@
    "Hero",
    "Princess"
   ],
+  "illustrators": [
+   "Javier Salas"
+  ],
   "strength": 2,
   "willpower": 5,
   "lore": 2,
@@ -1166,6 +1259,9 @@
    "Storyborn",
    "Ally",
    "Whisper"
+  ],
+  "illustrators": [
+   "Jeanne Plounevez"
   ],
   "strength": 5,
   "willpower": 5,
@@ -1205,6 +1301,9 @@
    "Ally",
    "Illusion"
   ],
+  "illustrators": [
+   "Andrea Femerstrand"
+  ],
   "strength": 3,
   "willpower": 3,
   "lore": 1,
@@ -1242,6 +1341,9 @@
    "Storyborn",
    "Ally"
   ],
+  "illustrators": [
+   "Kapik"
+  ],
   "strength": 3,
   "willpower": 2,
   "lore": 1,
@@ -1278,6 +1380,9 @@
   "classifications": [
    "Dreamborn",
    "Hero"
+  ],
+  "illustrators": [
+   "Aubrey Archer"
   ],
   "strength": 0,
   "willpower": 8,
@@ -1317,6 +1422,9 @@
    "Hero",
    "Prince"
   ],
+  "illustrators": [
+   "Jeff Murchie"
+  ],
   "strength": 4,
   "willpower": 4,
   "lore": 2,
@@ -1351,6 +1459,9 @@
   "inkwell": false,
   "type": "Action",
   "classifications": [],
+  "illustrators": [
+   "Matt Chapman"
+  ],
   "rarity": "Common",
   "set": "1",
   "setName": "The First Chapter",
@@ -1380,6 +1491,9 @@
   "inkwell": false,
   "type": "Action",
   "classifications": [],
+  "illustrators": [
+   "Luis Huerta"
+  ],
   "rarity": "Uncommon",
   "set": "1",
   "setName": "The First Chapter",
@@ -1409,6 +1523,9 @@
   "inkwell": false,
   "type": "Song",
   "classifications": [],
+  "illustrators": [
+   "Jared Nickerl"
+  ],
   "rarity": "Rare",
   "set": "1",
   "setName": "The First Chapter",
@@ -1440,6 +1557,9 @@
   "inkwell": true,
   "type": "Song",
   "classifications": [],
+  "illustrators": [
+   "Amber Kommavongsa"
+  ],
   "rarity": "Common",
   "set": "1",
   "setName": "The First Chapter",
@@ -1471,6 +1591,9 @@
   "inkwell": true,
   "type": "Song",
   "classifications": [],
+  "illustrators": [
+   "Milica Celikovic"
+  ],
   "rarity": "Rare",
   "set": "1",
   "setName": "The First Chapter",
@@ -1502,6 +1625,9 @@
   "inkwell": true,
   "type": "Song",
   "classifications": [],
+  "illustrators": [
+   "Juan Diego Leon"
+  ],
   "rarity": "Common",
   "set": "1",
   "setName": "The First Chapter",
@@ -1533,6 +1659,9 @@
   "inkwell": false,
   "type": "Song",
   "classifications": [],
+  "illustrators": [
+   "Peter Brockhammer"
+  ],
   "rarity": "Rare",
   "set": "1",
   "setName": "The First Chapter",
@@ -1564,6 +1693,9 @@
   "inkwell": true,
   "type": "Song",
   "classifications": [],
+  "illustrators": [
+   "Eri Welli"
+  ],
   "rarity": "Legendary",
   "set": "9",
   "setName": "Fabled",
@@ -1591,6 +1723,9 @@
   "inkwell": true,
   "type": "Item",
   "classifications": [],
+  "illustrators": [
+   "Eri Welli"
+  ],
   "rarity": "Common",
   "set": "1",
   "setName": "The First Chapter",
@@ -1620,6 +1755,9 @@
   "inkwell": true,
   "type": "Item",
   "classifications": [],
+  "illustrators": [
+   "Milica Celikovic"
+  ],
   "rarity": "Uncommon",
   "set": "1",
   "setName": "The First Chapter",
@@ -1649,6 +1787,9 @@
   "inkwell": false,
   "type": "Item",
   "classifications": [],
+  "illustrators": [
+   "Andrew Trabbold"
+  ],
   "rarity": "Rare",
   "set": "1",
   "setName": "The First Chapter",
@@ -1678,6 +1819,9 @@
   "inkwell": true,
   "type": "Item",
   "classifications": [],
+  "illustrators": [
+   "Tanisha Cherislin"
+  ],
   "rarity": "Rare",
   "set": "1",
   "setName": "The First Chapter",
@@ -1709,6 +1853,9 @@
   "inkwell": false,
   "type": "Location",
   "classifications": [],
+  "illustrators": [
+   "Beverly Arce / Jonathan Livslyst"
+  ],
   "willpower": 7,
   "lore": 1,
   "move": 2,
@@ -1743,6 +1890,9 @@
   "inkwell": true,
   "type": "Location",
   "classifications": [],
+  "illustrators": [
+   "Alex Accorsi"
+  ],
   "willpower": 9,
   "lore": 2,
   "move": 1,
@@ -1773,6 +1923,9 @@
   "inkwell": true,
   "type": "Location",
   "classifications": [],
+  "illustrators": [
+   "Jeremy Adams"
+  ],
   "willpower": 8,
   "lore": 0,
   "move": 1,

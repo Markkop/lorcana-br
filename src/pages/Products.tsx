@@ -68,7 +68,7 @@ export default function Products() {
 
 function ProductList({ db }: { db: Db | null }) {
   useEffect(() => {
-    document.title = 'Produtos · Lorcana BR'
+    document.title = 'Produtos · Lorcana BR · Fansite não oficial'
   }, [])
   return (
     <div>
@@ -108,7 +108,7 @@ function ProductList({ db }: { db: Db | null }) {
 function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }) {
   const [deckIdx, setDeckIdx] = useState(0)
   useEffect(() => {
-    document.title = `${p.title} · Produtos · Lorcana BR`
+    document.title = `${p.title} · Produtos · Lorcana BR · Fansite não oficial`
     window.scrollTo({ top: 0 })
   }, [p])
   const promo = p.promo ? db?.byId.get(DECKS['rapunzel-promo'][0].id) : undefined
