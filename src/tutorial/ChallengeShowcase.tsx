@@ -3,9 +3,9 @@ import { motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
 import { DamageDice, DamageDie } from '../components/DamageDice'
 import { GameIcon } from '../components/Icons'
-import { Icons } from '../components/RichText'
 import type { Card } from '../lib/cards'
 import { card, challenger, has, resist, willpower, type GS, type Owner } from './engine'
+import { HelperText } from './RichHelperText'
 
 export interface ChallengePayload {
   before: GS
@@ -413,7 +413,7 @@ export function ChallengeShowcase({
             {BEAT_EYEBROWS[beat]}
           </p>
           <p className="mt-1 text-[0.8rem] leading-snug text-fg sm:text-[0.9rem]">
-            <Icons text={caption} />
+            <HelperText text={caption} />
           </p>
         </div>
 
@@ -646,11 +646,11 @@ function CombatantColumn({
                   }`}
                 />
                 <span>
-                  <Icons text={ef.label} />
+                  <HelperText text={ef.label} />
                 </span>
               </div>
               <p className="mt-0.5 text-[0.65rem] text-fg-2/90 sm:text-[0.7rem]">
-                <Icons text={ef.detail} />
+                <HelperText text={ef.detail} />
               </p>
             </motion.div>
           ))}

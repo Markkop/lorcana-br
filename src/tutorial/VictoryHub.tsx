@@ -7,6 +7,7 @@ import { GameIcon } from '../components/Icons'
 import { Icons } from '../components/RichText'
 import { fc } from '../lib/cards'
 import type { GS } from './engine'
+import { HelperText } from './RichHelperText'
 import { STEPS } from './script'
 
 type CategoryId = 'fluxo' | 'combate' | 'tipos'
@@ -399,17 +400,17 @@ export function VictoryHub({
                 </div>
 
                 <p className="text-[0.86rem] leading-relaxed text-fg sm:text-[0.9rem]">
-                  <Icons text={current.summary} />
+                  <HelperText text={current.summary} />
                 </p>
 
                 <div className="rounded-[6px] border border-line bg-night-2/85 px-3 py-2 text-[0.8rem] leading-snug text-fg-2 sm:text-[0.84rem]">
                   <span className="font-bold text-gold-2">Nesta partida: </span>
-                  <Icons text={current.matchExample} />
+                  <HelperText text={current.matchExample} />
                 </div>
 
                 <div className="rounded-[6px] border border-gilt/65 bg-gold/[0.07] px-3 py-2 text-[0.8rem] leading-snug text-fg sm:text-[0.84rem]">
                   <span className="font-bold text-mark">Detalhe importante: </span>
-                  <Icons text={current.edgeCase} />
+                  <HelperText text={current.edgeCase} />
                 </div>
               </div>
             </div>
@@ -598,7 +599,9 @@ function WardTesterLab() {
 
       <div className="mt-2.5 rounded border border-line bg-night/90 px-3 py-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-[0.78rem] font-semibold text-fg">{cases.title}</span>
+          <span className="text-[0.78rem] font-semibold text-fg">
+            <HelperText text={cases.title} />
+          </span>
           <span
             className={`rounded border px-2 py-0.5 text-[0.7rem] font-bold uppercase tracking-[0.06em] ${
               cases.blocked
@@ -609,7 +612,9 @@ function WardTesterLab() {
             {cases.result}
           </span>
         </div>
-        <p className="mt-1 text-[0.78rem] text-fg-2">{cases.why}</p>
+        <p className="mt-1 text-[0.78rem] text-fg-2">
+          <HelperText text={cases.why} />
+        </p>
       </div>
     </div>
   )
@@ -647,9 +652,9 @@ function SongCostLab() {
       </div>
       <p className="mt-2 text-[0.8rem] text-fg-2">
         {mode === 'sing' ? (
-          <Icons text="Exaure a Ariel (Cantora 5) e economiza toda a tinta do turno para jogar outro personagem ou usar Shift." />
+          <HelperText text="Exaure a Ariel (Cantora 5) e economiza toda a tinta do turno para jogar outro personagem ou usar Shift." />
         ) : (
-          <Icons text="Vira 5 cartas do tinteiro e mantém seus personagens livres para sair em Missão ou Desafiar (como o oponente fez no Turno 7)." />
+          <HelperText text="Vira 5 cartas do tinteiro e mantém seus personagens livres para sair em Missão ou Desafiar (como o oponente fez no Turno 7)." />
         )}
       </p>
     </div>
@@ -689,9 +694,13 @@ function InkwellCheckLab() {
         <strong className={chosen.inkwell ? 'text-gold-2' : 'text-danger'}>
           {chosen.inkwell ? 'Sim, tintável: ' : 'Não tintável: '}
         </strong>
-        {chosen.inkwell
-          ? 'tem o anel dourado ao redor do custo e entra pronta no tinteiro.'
-          : 'não tem anel dourado no custo; só pode ser jogada na mesa ou trocada no Mulligan.'}
+        <HelperText
+          text={
+            chosen.inkwell
+              ? 'tem o anel dourado ao redor do custo e entra pronta no tinteiro.'
+              : 'não tem anel dourado no custo; só pode ser jogada na mesa ou trocada no Mulligan.'
+          }
+        />
       </p>
     </div>
   )
@@ -729,9 +738,9 @@ function ItemVsActionLab() {
       </div>
       <p className="mt-2 text-[0.8rem] text-fg-2">
         {tab === 'item' ? (
-          <Icons text="Fica na mesa, não seca e desvira na fase Preparar: você pode exaurir {E} todo turno para repetir o efeito." />
+          <HelperText text="Fica na mesa, não seca e desvira na fase Preparar: você pode exaurir {E} todo turno para repetir o efeito." />
         ) : (
-          <Icons text="Resolve uma única vez e vai imediatamente para o descarte. Efeitos de banir direto ignoram Vontade {W} e Resistência." />
+          <HelperText text="Resolve uma única vez e vai imediatamente para o descarte. Efeitos de banir direto ignoram Vontade {W} e Resistência." />
         )}
       </p>
     </div>

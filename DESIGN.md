@@ -127,7 +127,10 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   com abas por categoria, tradução de cartas, simulador de dados 3D,
   comparadores interativos de regras e salto direto para rever cada
   momento na mesa. Orientação em balão contextual ancorado junto à carta ou
-  área destacada, sem faixa fixa no topo nem barra lateral verbosa.
+  área destacada, sem faixa fixa no topo nem barra lateral verbosa; palavras-chave,
+  mecânicas e nomes de cartas/personagens em todos os textos de ajuda aparecem
+  coloridos e sublinhados para abrir um diálogo detalhado com tradução, estado
+  na mesa e navegação cruzada entre termos.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,

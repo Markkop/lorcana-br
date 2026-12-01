@@ -38,6 +38,7 @@ import {
 } from './engine'
 import { CHAPTERS, expectOps, STEPS, type Expect } from './script'
 import { ChallengeShowcase, type ChallengePayload } from './ChallengeShowcase'
+import { HelperText, TutorialHelpProvider } from './RichHelperText'
 import { VictoryHub } from './VictoryHub'
 
 /* ------------------------------------------------------------------ */
@@ -1313,83 +1314,85 @@ export default function Tutorial() {
   }
 
   return (
-    <div
-      data-step={idx}
-      data-busy={busy ? 1 : 0}
-      data-expect={JSON.stringify(e ?? null)}
-      data-dragging={isDragging ? 1 : 0}
-      data-flights={flights.length}
-      data-challenge={challengeView ? 1 : 0}
-      className="fixed inset-0 flex select-none flex-col overflow-hidden bg-night text-fg"
-    >
-      <TopBar idx={idx} jump={jump} />
+    <TutorialHelpProvider state={s}>
+      <div
+        data-step={idx}
+        data-busy={busy ? 1 : 0}
+        data-expect={JSON.stringify(e ?? null)}
+        data-dragging={isDragging ? 1 : 0}
+        data-flights={flights.length}
+        data-challenge={challengeView ? 1 : 0}
+        className="fixed inset-0 flex select-none flex-col overflow-hidden bg-night text-fg"
+      >
+        <TopBar idx={idx} jump={jump} />
 
-      <div ref={stageRef} className="tabletop relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <LayoutGroup>
-          <Board ctx={ctx} onPass={onPass} passHl={hl.has('pass')} />
-        </LayoutGroup>
+        <div ref={stageRef} className="tabletop relative flex min-h-0 flex-1 flex-col overflow-hidden">
+          <LayoutGroup>
+            <Board ctx={ctx} onPass={onPass} passHl={hl.has('pass')} />
+          </LayoutGroup>
 
-        <CoachCallout
-          stageRef={stageRef}
-          idx={idx}
-          hlIds={hlIds}
-          busy={busy}
-          hidden={!!sheet || !!challengeView || won || isDragging}
-          next={() => enter(idx + 1)}
-          back={() => idx > 0 && jump(idx - 1)}
-          doForMe={doForMe}
-          tg={tg}
-          cancelTg={() => {
-            setTg(null)
-            setTgCursor(null)
-          }}
-        />
+          <CoachCallout
+            stageRef={stageRef}
+            idx={idx}
+            hlIds={hlIds}
+            busy={busy}
+            hidden={!!sheet || !!challengeView || won || isDragging}
+            next={() => enter(idx + 1)}
+            back={() => idx > 0 && jump(idx - 1)}
+            doForMe={doForMe}
+            tg={tg}
+            cancelTg={() => {
+              setTg(null)
+              setTgCursor(null)
+            }}
+          />
 
-        {/* Camada de efeitos: cartas em voo 3D, arcos de mira, gemas de lore, faixa de turno e anéis hexagonais */}
-        <DragOverlay
-          drag={drag}
-          s={s}
-          tg={tg}
-          tgCursor={tgCursor}
-          stageRef={stageRef}
-          bursts={bursts}
-          flights={flights}
-          autoArc={autoArc}
-          sparks={sparks}
-          turnBanner={turnBanner}
-        />
+          {/* Camada de efeitos: cartas em voo 3D, arcos de mira, gemas de lore, faixa de turno e anéis hexagonais */}
+          <DragOverlay
+            drag={drag}
+            s={s}
+            tg={tg}
+            tgCursor={tgCursor}
+            stageRef={stageRef}
+            bursts={bursts}
+            flights={flights}
+            autoArc={autoArc}
+            sparks={sparks}
+            turnBanner={turnBanner}
+          />
+
+          <AnimatePresence>
+            {toast && (
+              <motion.div
+                key={toast.id}
+                role="status"
+                initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4 }}
+                transition={{ duration: 0.16 }}
+                className={`pointer-events-none fixed left-1/2 top-[44%] z-[60] max-w-[min(90vw,360px)] -translate-x-1/2 rounded-md border bg-night/95 px-4 py-2.5 text-center text-[0.92rem] font-semibold shadow-[0_14px_34px_rgb(0_0_0/.85)] ${
+                  toast.kind === 'bad'
+                    ? 'border-danger text-danger'
+                    : toast.kind === 'ok'
+                      ? 'border-gold text-gold-2'
+                      : 'border-gilt text-fg'
+                }`}
+              >
+                {toast.msg}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         <AnimatePresence>
-          {toast && (
-            <motion.div
-              key={toast.id}
-              role="status"
-              initial={{ opacity: 0, y: 8, scale: 0.96 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -4 }}
-              transition={{ duration: 0.16 }}
-              className={`pointer-events-none fixed left-1/2 top-[44%] z-[60] max-w-[min(90vw,360px)] -translate-x-1/2 rounded-md border bg-night/95 px-4 py-2.5 text-center text-[0.92rem] font-semibold shadow-[0_14px_34px_rgb(0_0_0/.85)] ${
-                toast.kind === 'bad'
-                  ? 'border-danger text-danger'
-                  : toast.kind === 'ok'
-                    ? 'border-gold text-gold-2'
-                    : 'border-gilt text-fg'
-              }`}
-            >
-              {toast.msg}
-            </motion.div>
-          )}
+          {challengeView && <ChallengeShowcase payload={challengeView.payload} onDone={challengeView.done} />}
         </AnimatePresence>
+        <AnimatePresence>
+          {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} expected={e} />}
+        </AnimatePresence>
+        <AnimatePresence>{won && <VictoryHub s={s} restart={() => jump(0)} jumpTo={jump} />}</AnimatePresence>
       </div>
-
-      <AnimatePresence>
-        {challengeView && <ChallengeShowcase payload={challengeView.payload} onDone={challengeView.done} />}
-      </AnimatePresence>
-      <AnimatePresence>
-        {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} expected={e} />}
-      </AnimatePresence>
-      <AnimatePresence>{won && <VictoryHub s={s} restart={() => jump(0)} jumpTo={jump} />}</AnimatePresence>
-    </div>
+    </TutorialHelpProvider>
   )
 }
 
@@ -2015,11 +2018,11 @@ function CoachCallout({
       )}
 
       <p className="text-[0.88rem] font-semibold leading-snug text-fg sm:text-[0.95rem]">
-        <Icons text={tgText ?? step.say} />
+        <HelperText text={tgText ?? step.say} />
       </p>
       {step.note && !tg && (
         <p className="mt-1 text-[0.78rem] leading-snug text-fg-2 sm:text-[0.84rem]">
-          <Icons text={step.note} />
+          <HelperText text={step.note} />
         </p>
       )}
 
@@ -2833,7 +2836,7 @@ function CardSheet({
               <div className="mt-3 space-y-1.5 text-[0.86rem] leading-snug text-fg-2">
                 {c.pt.map((l, k) => (
                   <p key={k}>
-                    <Icons text={l} />
+                    <HelperText text={l} excludeCardKey={i.key} />
                   </p>
                 ))}
               </div>
@@ -2841,7 +2844,7 @@ function CardSheet({
 
             {tip && (
               <p className="mt-auto pt-3 text-[0.8rem] italic text-gold-2/90">
-                {tip}
+                <HelperText text={tip} excludeCardKey={i.key} />
               </p>
             )}
           </div>
