@@ -7,11 +7,11 @@ import { GameIcon, InkColorIcon } from '../components/Icons'
 import { Icons } from '../components/RichText'
 import { INK_BY_ID, type InkId } from '../data/inks'
 import { KEYWORDS, type Keyword } from '../data/keywords'
-import { fc, TYPE_PT, typeLine, type Card } from '../lib/cards'
+import { fc, FEATURED, loadAllCards, TYPE_PT, typeLine, type Card } from '../lib/cards'
 import type { GS, Inst } from './engine'
 
 export type HelpTarget =
-  | { kind: 'card'; cardKey: string; uidHint?: string }
+  | { kind: 'card'; cardKey?: string; card?: Card; uidHint?: string }
   | { kind: 'keyword'; en: string }
   | { kind: 'mechanic'; id: string }
   | { kind: 'ink'; id: InkId }
@@ -24,7 +24,7 @@ interface MechanicEntry {
   summary: string
   rules: string[]
   watchOut: string
-  exampleCard?: string
+  exampleCards: [string, string, string]
 }
 
 const MECHANICS: Record<string, MechanicEntry> = {
@@ -40,7 +40,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Por fim, embaralhe o deck inteiro. Só pode ser feito 1 vez por partida.',
     ],
     watchOut: 'Cartas sem anel dourado e de custo alto (como Hades, custo 7) travam seus primeiros turnos; devolvê-las no Mulligan costuma ser a melhor jogada.',
-    exampleCard: 'hades-schemer',
+    exampleCards: ['hades-schemer', 'maleficent-dragon', 'lilo-wish'],
   },
   tinteiro: {
     id: 'tinteiro',
@@ -54,7 +54,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Revele a carta ao oponente e vire-a para baixo: ela entra pronta e já paga 1 {I} no mesmo turno.',
     ],
     watchOut: 'Cartas sem o anel dourado (como Lilo e Hades) nunca podem virar tinta. Na fase Preparar, todas as tintas viradas desviram juntas.',
-    exampleCard: 'mcduck-manor',
+    exampleCards: ['fishbone-quill', 'mickey-friend', 'lilo-wish'],
   },
   secando: {
     id: 'secando',
@@ -68,7 +68,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'No início do seu próximo turno, a tinta seca e ele fica livre para agir.',
     ],
     watchOut: 'Exceções importantes: Ímpeto (Rush) permite desafiar na hora; Shift herda o estado seco da carta de baixo; Itens e Locais nunca secam.',
-    exampleCard: 'stitch-newdog',
+    exampleCards: ['stitch-newdog', 'peter-pan-rush', 'stitch-rockstar'],
   },
   exaurir: {
     id: 'exaurir',
@@ -82,7 +82,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Na fase Preparar do seu próximo turno, todas as suas cartas exauridas voltam a ficar em pé (prontas).',
     ],
     watchOut: 'Personagens prontos (em pé) não podem ser desafiados, a menos que alguma habilidade diga o contrário.',
-    exampleCard: 'captain-hook',
+    exampleCards: ['captain-hook', 'dinglehopper', 'goofy-musketeer'],
   },
   missao: {
     id: 'missao',
@@ -96,7 +96,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Quem alcançar 20 de Lore {L} primeiro vence a partida na mesma hora.',
     ],
     watchOut: 'Sair em Missão deixa o personagem exaurido e aberto a desafios no turno do oponente. Pese sempre risco contra recompensa.',
-    exampleCard: 'stitch-rockstar',
+    exampleCards: ['lilo-wish', 'stitch-rockstar', 'mickey-tailor'],
   },
   desafiar: {
     id: 'desafiar',
@@ -110,7 +110,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'O dano fica acumulado na carta em dados 3D entre turnos; ao atingir ou passar a Vontade {W}, a carta é banida.',
     ],
     watchOut: 'Se o oponente tiver um personagem com Guarda-costas exaurido, você é obrigado a desafiá-lo antes dos outros personagens dele.',
-    exampleCard: 'aurora-regal',
+    exampleCards: ['captain-hook', 'hercules', 'pumbaa'],
   },
   cancao: {
     id: 'cancao',
@@ -124,7 +124,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Você também pode pagar a Canção normalmente com tinta {I} caso queira manter seus personagens livres.',
     ],
     watchOut: 'Como toda Ação, após resolver o efeito a Canção vai direto para a pilha de descarte.',
-    exampleCard: 'let-it-go',
+    exampleCards: ['let-it-go', 'ariel-singer', 'hakuna-matata'],
   },
   local: {
     id: 'local',
@@ -138,7 +138,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Oponentes podem desafiar Locais diretamente, mas Locais não têm Força {S} e não causam dano de volta.',
     ],
     watchOut: 'Estar em um Local não impede o personagem de sair em Missão ou Desafiar normalmente.',
-    exampleCard: 'pride-lands',
+    exampleCards: ['pride-lands', 'mcduck-manor', 'rapunzel-tower'],
   },
   item: {
     id: 'item',
@@ -152,7 +152,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Na fase Preparar, Itens exauridos desviram normalmente para serem usados de novo.',
     ],
     watchOut: 'Diferente de Ações (uso único), um Item gera valor repetido turno após turno.',
-    exampleCard: 'dinglehopper',
+    exampleCards: ['dinglehopper', 'magic-mirror', 'coconut-basket'],
   },
   acao: {
     id: 'acao',
@@ -165,7 +165,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Ações podem causar dano direto, banir personagens, curar, comprar cartas ou afetar a mesa inteira.',
     ],
     watchOut: 'Se a Ação disser "personagem escolhido", ela é bloqueada por Proteção (Ward). Se disser "cada personagem", atravessa Proteção.',
-    exampleCard: 'dragon-fire',
+    exampleCards: ['dragon-fire', 'fire-cannons', 'grab-your-sword'],
   },
   desencadeada: {
     id: 'desencadeada',
@@ -178,7 +178,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Se a habilidade disser "pode" ou "até N", você escolhe se quer aplicar e qual alvo válido selecionar.',
     ],
     watchOut: 'A habilidade de Rapunzel dispara logo que ela entra em jogo, removendo até 3 de dano de um personagem escolhido e comprando 1 carta por dano curado.',
-    exampleCard: 'rapunzel-healing',
+    exampleCards: ['rapunzel-healing', 'moana', 'stitch-surfer'],
   },
   ativada: {
     id: 'ativada',
@@ -191,7 +191,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Em Itens, você pode ativar no turno em que entra; em personagens, habilidades com {E} exigem que o personagem já esteja seco.',
     ],
     watchOut: 'Ativar uma habilidade com {E} em um personagem deixa-o exaurido e sujeito a desafios.',
-    exampleCard: 'dinglehopper',
+    exampleCards: ['dinglehopper', 'magic-mirror', 'fishbone-quill'],
   },
   banir: {
     id: 'banir',
@@ -204,7 +204,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Cartas de banimento direto (como Fogo de Dragão) banem o alvo na hora, sem causar dano.',
     ],
     watchOut: 'Banir direto ignora Vontade {W} alta e ignora Resistência, pois não causa dano; mas ainda respeita Proteção (Ward) se exigir escolher um alvo.',
-    exampleCard: 'dragon-fire',
+    exampleCards: ['dragon-fire', 'maleficent-dragon', 'be-prepared'],
   },
   preparar: {
     id: 'preparar',
@@ -218,6 +218,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Em seguida vêm as fases Começo (Lore de Locais), Comprar (+1 carta), Principal e Fim.',
     ],
     watchOut: 'No 1º turno da partida, o jogador que começa pula a fase Comprar.',
+    exampleCards: ['moana', 'dinglehopper', 'mickey-friend'],
   },
   aoe: {
     id: 'aoe',
@@ -231,7 +232,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Resistência continua funcionando normalmente contra dano em área, reduzindo o dano sofrido.',
     ],
     watchOut: 'Sempre leia se o texto da carta diz "escolhido" ou "cada": essa palavra decide se Proteção funciona ou não.',
-    exampleCard: 'grab-your-sword',
+    exampleCards: ['grab-your-sword', 'be-prepared', 'aurora-guardian'],
   },
   forca: {
     id: 'forca',
@@ -244,7 +245,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Habilidades como Desafiante +N somam bônus de {S} apenas quando o personagem está atacando.',
     ],
     watchOut: 'Locais não possuem Força {S} e por isso não revidam quando desafiados.',
-    exampleCard: 'captain-hook',
+    exampleCards: ['captain-hook', 'gaston', 'heihei'],
   },
   vontade: {
     id: 'vontade',
@@ -258,7 +259,7 @@ const MECHANICS: Record<string, MechanicEntry> = {
       'Locais como Terras do Reino podem aumentar a Vontade {W} dos personagens presentes neles.',
     ],
     watchOut: 'Efeitos de cura (como Rapunzel e Garfinho) removem dados de dano e prolongam a vida da carta.',
-    exampleCard: 'pride-lands',
+    exampleCards: ['rapunzel-healing', 'eeyore', 'pride-lands'],
   },
 }
 
@@ -445,10 +446,10 @@ const INK_TOKEN_CLS: Record<InkId, string> = {
 
 function tokenStyle(target: HelpTarget): { cls: string; tip: string } {
   if (target.kind === 'card') {
-    const c = fc(target.cardKey)
+    const c = target.card ?? (target.cardKey ? fc(target.cardKey) : null)
     return {
       cls: 'text-[#8dd5ff] decoration-[#8dd5ff]/75 hover:text-[#ccecff] hover:decoration-[#ccecff]',
-      tip: `Ver carta: ${c.namePt ?? c.name}`,
+      tip: c ? `Ver carta: ${c.namePt ?? c.name}` : 'Ver carta',
     }
   }
   if (target.kind === 'keyword') {
@@ -701,7 +702,13 @@ function HelpDetailModal({
         </div>
 
         {target.kind === 'card' && (
-          <CardDetailBody cardKey={target.cardKey} uidHint={target.uidHint} state={state} onNavigate={onNavigate} />
+          <CardDetailBody
+            cardKey={target.cardKey}
+            card={target.card}
+            uidHint={target.uidHint}
+            state={state}
+            onNavigate={onNavigate}
+          />
         )}
         {target.kind === 'keyword' && <KeywordDetailBody en={target.en} onNavigate={onNavigate} />}
         {target.kind === 'mechanic' && <MechanicDetailBody id={target.id} onNavigate={onNavigate} />}
@@ -711,22 +718,191 @@ function HelpDetailModal({
   )
 }
 
+interface ExampleCardItem {
+  card: Card
+  cardKey?: string
+}
+
+function escapeRegExp(s: string) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function useKeywordExamples(en: string, primaryKey: string): ExampleCardItem[] {
+  const featuredItems = useMemo<ExampleCardItem[]>(() => {
+    const out: ExampleCardItem[] = []
+    const seenNames = new Set<string>()
+    const seenIds = new Set<string>()
+    const re = new RegExp(`^${escapeRegExp(en)}\\b`)
+
+    const primary = FEATURED[primaryKey]
+    if (primary) {
+      out.push({ card: primary, cardKey: primaryKey })
+      seenNames.add(primary.name)
+      seenIds.add(primary.id)
+    }
+
+    for (const [k, c] of Object.entries(FEATURED)) {
+      if (out.length >= 3) break
+      if (seenIds.has(c.id) || seenNames.has(c.name)) continue
+      if (c.en.some((line) => re.test(line))) {
+        out.push({ card: c, cardKey: k })
+        seenNames.add(c.name)
+        seenIds.add(c.id)
+      }
+    }
+    return out
+  }, [en, primaryKey])
+
+  const [extra, setExtra] = useState<ExampleCardItem[]>([])
+
+  useEffect(() => {
+    setExtra([])
+    if (featuredItems.length >= 3) return
+    let cancelled = false
+    const needed = 3 - featuredItems.length
+    const re = new RegExp(`^${escapeRegExp(en)}\\b`)
+
+    loadAllCards()
+      .then(({ cards }) => {
+        if (cancelled) return
+        const seenIds = new Set(featuredItems.map((x) => x.card.id))
+        const seenIdentity = new Set(featuredItems.map((x) => `${x.card.name}|${x.card.version ?? ''}`))
+        const seenNames = new Set(featuredItems.map((x) => x.card.name))
+        const isRegularArt = (c: Card) =>
+          c.rarity !== 'Enchanted' && c.rarity !== 'Epic' && c.rarity !== 'Iconic'
+
+        const matching = cards.filter((c) => isRegularArt(c) && c.en.some((line) => re.test(line)))
+        const picked: ExampleCardItem[] = []
+
+        // Prefer distinct characters first so the 3 examples feel varied
+        for (const c of matching) {
+          if (picked.length >= needed) break
+          const ident = `${c.name}|${c.version ?? ''}`
+          if (seenIds.has(c.id) || seenIdentity.has(ident) || seenNames.has(c.name)) continue
+          picked.push({ card: c })
+          seenIds.add(c.id)
+          seenIdentity.add(ident)
+          seenNames.add(c.name)
+        }
+        // Fallback to another version of the same character if fewer than 3 distinct characters exist
+        if (picked.length < needed) {
+          for (const c of matching) {
+            if (picked.length >= needed) break
+            const ident = `${c.name}|${c.version ?? ''}`
+            if (seenIds.has(c.id) || seenIdentity.has(ident)) continue
+            picked.push({ card: c })
+            seenIds.add(c.id)
+            seenIdentity.add(ident)
+          }
+        }
+        setExtra(picked)
+      })
+      .catch(() => {})
+
+    return () => {
+      cancelled = true
+    }
+  }, [en, featuredItems])
+
+  return useMemo(() => [...featuredItems, ...extra].slice(0, 3), [featuredItems, extra])
+}
+
+function ExampleCardStrip({
+  items,
+  onNavigate,
+}: {
+  items: ExampleCardItem[]
+  onNavigate: (next: HelpTarget) => void
+}) {
+  const allLandscape = items.length > 0 && items.every((x) => x.card.landscape)
+  const placeholders = Math.max(0, 3 - items.length)
+
+  return (
+    <div
+      data-example-cards="1"
+      className="rounded-[8px] border border-line/75 bg-night-2/55 px-2.5 pb-2.5 pt-2"
+    >
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <span className="text-[0.65rem] font-bold uppercase tracking-[0.11em] text-fg-3">
+          Exemplos de cartas
+        </span>
+        <span className="text-[0.68rem] text-fg-3">Clique para ver completa</span>
+      </div>
+
+      <div className="mx-auto grid max-w-[400px] grid-cols-3 gap-2 sm:gap-2.5">
+        {items.map((item) => {
+          const title = item.card.namePt ?? item.card.name
+          return (
+            <button
+              key={item.cardKey ?? item.card.id}
+              type="button"
+              data-example-card={item.cardKey ?? item.card.id}
+              onClick={() => onNavigate({ kind: 'card', cardKey: item.cardKey, card: item.card })}
+              aria-label={`Ver carta completa: ${title}`}
+              className="group flex min-w-0 flex-col items-center gap-1 rounded-[6px] border border-line/75 bg-night/75 p-1 text-center transition-all hover:-translate-y-0.5 hover:border-gold/80 hover:bg-night focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <div
+                className="grid w-full place-items-center overflow-hidden rounded-[4px] bg-night-3/40"
+                style={{ aspectRatio: allLandscape ? '940 / 674' : '674 / 940' }}
+              >
+                <CardImage
+                  card={item.card}
+                  onClick={null}
+                  translate={false}
+                  eager
+                  className={item.card.landscape ? 'w-full' : 'h-full'}
+                />
+              </div>
+              <span className="w-full truncate px-0.5 text-[0.68rem] font-semibold leading-tight text-[#8dd5ff] transition-colors group-hover:text-gold-2">
+                {title}
+              </span>
+            </button>
+          )
+        })}
+
+        {Array.from({ length: placeholders }).map((_, i) => (
+          <div
+            key={`ph-${i}`}
+            aria-hidden="true"
+            className="flex min-w-0 flex-col items-center gap-1 rounded-[6px] border border-line/40 bg-night/40 p-1"
+          >
+            <div
+              className="w-full animate-pulse rounded-[4px] bg-night-3/60"
+              style={{ aspectRatio: allLandscape ? '940 / 674' : '674 / 940' }}
+            />
+            <span className="h-3 w-3/4 animate-pulse rounded bg-night-3/60" />
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 function CardDetailBody({
   cardKey,
+  card,
   uidHint,
   state,
   onNavigate,
 }: {
-  cardKey: string
+  cardKey?: string
+  card?: Card
   uidHint?: string
   state: GS
   onNavigate: (next: HelpTarget) => void
 }) {
+  const c = card ?? (cardKey ? fc(cardKey) : null)
   const [tr, setTr] = useState(false)
-  const c = fc(cardKey)
-  const inst = findCardInstance(state, cardKey, uidHint)
+
+  useEffect(() => {
+    setTr(false)
+  }, [c?.id])
+
+  if (!c) return null
+
+  const inst = cardKey ? findCardInstance(state, cardKey, uidHint) : null
   const kws = cardKeywords(c)
-  const counterpart = COUNTERPARTS[cardKey]
+  const counterpart = cardKey ? COUNTERPARTS[cardKey] : undefined
 
   return (
     <div className="flex flex-col gap-4 sm:flex-row">
@@ -886,8 +1062,8 @@ function KeywordDetailBody({
   onNavigate: (next: HelpTarget) => void
 }) {
   const kw = KEYWORD_BY_EN[en]
+  const examples = useKeywordExamples(en, kw?.card ?? '')
   if (!kw) return null
-  const example = fc(kw.card)
 
   return (
     <div className="space-y-3">
@@ -900,6 +1076,8 @@ function KeywordDetailBody({
           {GROUP_LABEL[kw.group]}
         </span>
       </div>
+
+      <ExampleCardStrip items={examples} onNavigate={onNavigate} />
 
       <div className="rounded-[6px] border border-gilt/60 bg-night-2 px-3 py-2.5">
         <p className="text-[0.66rem] font-bold uppercase tracking-[0.11em] text-gold-2/85">Regra oficial</p>
@@ -914,24 +1092,6 @@ function KeywordDetailBody({
           <HelperText text={kw.tip} excludeKeywordEn={kw.en} />
         </p>
       </div>
-
-      {/* Carta exemplo clicável */}
-      <button
-        type="button"
-        onClick={() => onNavigate({ kind: 'card', cardKey: kw.card })}
-        className="flex w-full items-center gap-3 rounded-[6px] border border-line bg-night-2/80 p-2.5 text-left transition-colors hover:border-gold/75 hover:bg-night-2"
-      >
-        <div className="w-12 shrink-0 overflow-hidden rounded-[4px]">
-          <CardImage card={example} translate={false} eager />
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-fg-3">Carta de exemplo</p>
-          <p className="truncate font-display text-[0.92rem] font-bold text-[#8dd5ff]">
-            {example.namePt ?? example.name}
-          </p>
-          <p className="text-[0.74rem] text-fg-2">Clique para ver a carta completa →</p>
-        </div>
-      </button>
 
       <div className="flex justify-end pt-1">
         <Link
@@ -953,8 +1113,11 @@ function MechanicDetailBody({
   onNavigate: (next: HelpTarget) => void
 }) {
   const m = MECHANICS[id]
+  const examples = useMemo<ExampleCardItem[]>(
+    () => (m ? m.exampleCards.map((ck) => ({ cardKey: ck, card: fc(ck) })) : []),
+    [m],
+  )
   if (!m) return null
-  const example = m.exampleCard ? fc(m.exampleCard) : null
 
   return (
     <div className="space-y-3">
@@ -969,6 +1132,8 @@ function MechanicDetailBody({
           {m.category}
         </span>
       </div>
+
+      <ExampleCardStrip items={examples} onNavigate={onNavigate} />
 
       <p className="text-[0.9rem] font-medium leading-snug text-fg">
         <HelperText text={m.summary} excludeMechanicId={m.id} />
@@ -994,25 +1159,6 @@ function MechanicDetailBody({
           <HelperText text={m.watchOut} excludeMechanicId={m.id} />
         </p>
       </div>
-
-      {example && m.exampleCard && (
-        <button
-          type="button"
-          onClick={() => onNavigate({ kind: 'card', cardKey: m.exampleCard! })}
-          className="flex w-full items-center gap-3 rounded-[6px] border border-line bg-night-2/80 p-2.5 text-left transition-colors hover:border-gold/75 hover:bg-night-2"
-        >
-          <div className={`${example.landscape ? 'w-16' : 'w-12'} shrink-0 overflow-hidden rounded-[4px]`}>
-            <CardImage card={example} translate={false} eager />
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-[0.68rem] font-bold uppercase tracking-[0.1em] text-fg-3">Exemplo na partida</p>
-            <p className="truncate font-display text-[0.92rem] font-bold text-[#8dd5ff]">
-              {example.namePt ?? example.name}
-            </p>
-            <p className="text-[0.74rem] text-fg-2">Clique para inspecionar a carta →</p>
-          </div>
-        </button>
-      )}
     </div>
   )
 }
@@ -1067,7 +1213,7 @@ function InkDetailBody({
                 className="flex items-center gap-2 rounded border border-line bg-night-2/80 p-1.5 text-left transition-colors hover:border-gold/75"
               >
                 <div className="w-8 shrink-0 overflow-hidden rounded-[3px]">
-                  <CardImage card={c} translate={false} eager />
+                  <CardImage card={c} onClick={null} translate={false} eager />
                 </div>
                 <span className="truncate text-[0.76rem] font-semibold text-[#8dd5ff]">
                   {c.namePt ?? c.name}
