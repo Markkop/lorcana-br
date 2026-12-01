@@ -38,6 +38,7 @@ import {
 } from './engine'
 import { CHAPTERS, expectOps, STEPS, type Expect } from './script'
 import { ChallengeShowcase, type ChallengePayload } from './ChallengeShowcase'
+import { VictoryHub } from './VictoryHub'
 
 /* ------------------------------------------------------------------ */
 /* Estado: reconstrução determinística                                 */
@@ -67,13 +68,13 @@ const EASE = { duration: 0.32, ease: [0.2, 0.7, 0.3, 1] as const }
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
 type Pt = { x: number; y: number }
-type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge'; uid: string; n?: number; dx?: number; dy?: number }
+type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge' | 'heal'; uid: string; n?: number; dx?: number; dy?: number }
 type Burst = { id: number; x: number; y: number; danger?: boolean }
 type Targeting = { kind: 'sing'; uid: string; singer: string }
 
 type Flight = {
   id: number
-  kind: 'draw' | 'ink' | 'play' | 'banish' | 'returnDeck' | 'shift' | 'move' | 'sing'
+  kind: 'draw' | 'ink' | 'play' | 'banish' | 'returnDeck' | 'shift' | 'move' | 'sing' | 'action'
   uid: string
   owner: Owner
   from: Pt
@@ -112,7 +113,7 @@ type TurnBanner = {
 }
 
 type DropTarget = {
-  kind: 'mulligan' | 'ink' | 'play' | 'shift' | 'sing' | 'quest' | 'challenge' | 'move'
+  kind: 'mulligan' | 'ink' | 'play' | 'shift' | 'sing' | 'quest' | 'challenge' | 'move' | 'triggerHeal' | 'activate'
   id: string
   label: string
   danger?: boolean
@@ -644,6 +645,120 @@ export default function Tutorial() {
           continue
         }
 
+        if (o.op === 'heal') {
+          const from = o.source ? centerOf(`[data-uid="${o.source}"]`) : null
+          const to = centerOf(`[data-uid="${o.uid}"]`)
+          const healed = Math.min(before.cards[o.uid]?.dmg ?? 0, o.n)
+          const id = Date.now() + Math.random()
+          if (!skip && from && to) {
+            setAutoArc({ id, from, to, label: `Curar ${healed}` })
+            await sleep(280)
+            if (token.current !== my) {
+              setAutoArc(null)
+              return false
+            }
+            setAutoArc(null)
+          }
+          commit(after)
+          if (to) spawnBurst(to.x, to.y)
+          if (healed > 0) {
+            const pop: Fx = { id, kind: 'heal', uid: o.uid, n: healed }
+            setFx((f) => [...f, pop])
+            setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 1150)
+          }
+          await sleep(340)
+          continue
+        }
+
+        if (o.op === 'action') {
+          const owner = before.cards[o.uid].owner
+          const c = card(before, o.uid)
+          const displayName = c.namePt ?? c.name
+          const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf(`[data-zone="${owner}-hand"]`)
+          const discardPt = centerOf(`[data-zone="${owner}-discard"]`)
+          const dur = 820
+
+          if (from && discardPt) {
+            hideWhileFlying(o.uid, dur)
+            launchFlight({
+              kind: 'action',
+              uid: o.uid,
+              owner,
+              from,
+              to: discardPt,
+              w: cw,
+              duration: dur,
+              startBack: owner === 'opp',
+              endBack: false,
+              danger: true,
+              label: `${displayName} · ${c.cost} {I}`,
+            })
+            await sleep(430)
+            if (token.current !== my) return false
+          }
+
+          if (o.target) {
+            const targetPt = centerOf(`[data-uid="${o.target}"]`)
+            const stageRect = stageRef.current?.getBoundingClientRect()
+            const midPt = stageRect
+              ? { x: stageRect.left + stageRect.width / 2, y: stageRect.top + stageRect.height * 0.44 }
+              : from
+            if (midPt && targetPt) {
+              const aid = Date.now() + Math.random()
+              setAutoArc({
+                id: aid,
+                from: midPt,
+                to: targetPt,
+                danger: true,
+                label: o.banish ? 'Banir' : `-${o.dmg ?? 0} dano`,
+              })
+              await sleep(250)
+              if (token.current !== my) {
+                setAutoArc(null)
+                return false
+              }
+              setAutoArc(null)
+              spawnBurst(targetPt.x, targetPt.y, true)
+            }
+
+            if (o.banish) {
+              const tOwner = before.cards[o.target].owner
+              const tFrom = centerOf(`[data-uid="${o.target}"]`)
+              const tDiscard = centerOf(`[data-zone="${tOwner}-discard"]`)
+              if (tFrom && tDiscard) {
+                hideWhileFlying(o.target, 460)
+                launchFlight({
+                  kind: 'banish',
+                  uid: o.target,
+                  owner: tOwner,
+                  from: tFrom,
+                  to: tDiscard,
+                  w: cw,
+                  duration: 460,
+                  startBack: false,
+                  endBack: false,
+                  danger: true,
+                  label: 'Banido',
+                })
+              }
+            } else {
+              setShake(o.target)
+              setTimeout(() => setShake((cur) => (cur === o.target ? null : cur)), 380)
+            }
+          } else if (o.aoeOwner) {
+            for (const x of inZone(before, o.aoeOwner, 'play')) {
+              if (card(before, x.uid).type === 'Character') {
+                const pt = centerOf(`[data-uid="${x.uid}"]`)
+                if (pt) spawnBurst(pt.x, pt.y, true)
+              }
+            }
+          }
+
+          commit(after)
+          await sleep(420)
+          continue
+        }
+
         if (o.op === 'lore') {
           const to = centerOf(`[data-zone="${o.who}-lore"]`)
           const playCenter = centerOf(`[data-zone="${o.who}-play"]`)
@@ -815,6 +930,36 @@ export default function Tutorial() {
     }
 
     // from === 'board'
+    // 0a. Habilidade desencadeada de cura (ex.: Rapunzel -> Stitch)
+    if (exp?.kind === 'triggerHeal' && uid === exp.uid) {
+      for (const p of inZone(st, 'me', 'play')) {
+        if (card(st, p.uid).type === 'Character' && p.dmg > 0) {
+          const el = root.querySelector<HTMLElement>(`[data-uid="${p.uid}"]`)
+          if (el && inRect(x, y, el.getBoundingClientRect(), 18)) {
+            return {
+              kind: 'triggerHeal',
+              id: p.uid,
+              label: exp.draw ? `Curar ${exp.n} · +${exp.draw} cartas` : `Curar ${exp.n}`,
+            }
+          }
+        }
+      }
+      return null
+    }
+
+    // 0b. Ativar Item (ex.: Garfinho -> Rapunzel)
+    if (c.type === 'Item') {
+      for (const p of inZone(st, 'me', 'play')) {
+        if (card(st, p.uid).type === 'Character' && p.dmg > 0) {
+          const el = root.querySelector<HTMLElement>(`[data-uid="${p.uid}"]`)
+          if (el && inRect(x, y, el.getBoundingClientRect(), 18)) {
+            return { kind: 'activate', id: p.uid, label: 'Ativar ({E}) · Curar 1' }
+          }
+        }
+      }
+      return null
+    }
+
     // 1. Desafiar personagem do oponente
     for (const o of inZone(st, 'opp', 'play')) {
       if (card(st, o.uid).type === 'Character') {
@@ -875,6 +1020,26 @@ export default function Tutorial() {
 
       if (reason) {
         say(reason, 'bad')
+        return
+      }
+
+      if (hit.kind === 'triggerHeal') {
+        if (exp.kind === 'triggerHeal' && exp.uid === uid && exp.target === hit.id) {
+          spawnBurst(dropX, dropY)
+          complete(exp, true)
+        } else {
+          say('Siga o destaque do guia primeiro.', 'info')
+        }
+        return
+      }
+
+      if (hit.kind === 'activate') {
+        if (exp.kind === 'activate' && exp.uid === uid && exp.target === hit.id) {
+          spawnBurst(dropX, dropY)
+          complete(exp, true)
+        } else {
+          say('Siga o destaque do guia primeiro.', 'info')
+        }
         return
       }
 
@@ -944,8 +1109,8 @@ export default function Tutorial() {
   const onTapCard = useCallback(
     (uid: string) => {
       if (busy) return
+      const exp = eRef.current
       if (tg) {
-        const exp = eRef.current
         if (exp?.kind === 'sing' && uid === exp.target) {
           const el = stageRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"]`)
           if (el) {
@@ -956,6 +1121,15 @@ export default function Tutorial() {
         } else {
           say('Toque na carta destacada como alvo.', 'info')
         }
+        return
+      }
+      if (exp?.kind === 'triggerHeal' && uid === exp.target) {
+        const el = stageRef.current?.querySelector<HTMLElement>(`[data-uid="${uid}"]`)
+        if (el) {
+          const r = el.getBoundingClientRect()
+          spawnBurst(r.left + r.width / 2, r.top + r.height / 2)
+        }
+        complete(exp, false)
         return
       }
       setSheet(uid)
@@ -1096,7 +1270,15 @@ export default function Tutorial() {
         }
       }
     } else {
-      if (c.type === 'Character') {
+      if (e?.kind === 'triggerHeal' && drag.uid === e.uid) {
+        map.set(e.target, { label: `Curar ${e.n}` })
+      } else if (c.type === 'Item') {
+        for (const p of inZone(s, 'me', 'play')) {
+          if (card(s, p.uid).type === 'Character' && p.dmg > 0) {
+            map.set(p.uid, { label: 'Curar 1' })
+          }
+        }
+      } else if (c.type === 'Character') {
         map.set('me-lore', { label: `Missão +${c.lore ?? 0}` })
         for (const o of inZone(s, 'opp', 'play')) {
           if (card(s, o.uid).type === 'Character' && o.exerted) {
@@ -1206,7 +1388,7 @@ export default function Tutorial() {
       <AnimatePresence>
         {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} expected={e} />}
       </AnimatePresence>
-      <AnimatePresence>{won && <Victory s={s} restart={() => jump(0)} />}</AnimatePresence>
+      <AnimatePresence>{won && <VictoryHub s={s} restart={() => jump(0)} jumpTo={jump} />}</AnimatePresence>
     </div>
   )
 }
@@ -1397,6 +1579,15 @@ function FlyingCard({ f, s }: { f: Flight; s: GS }) {
     rotKeys = [f.owner === 'opp' ? 10 : -10, f.owner === 'opp' ? -4 : 4, 0]
     flipKeys = [startY, f.endBack ? 180 : 90, endY]
     times = [0, 0.5, 1]
+  } else if (f.kind === 'action') {
+    const midX = typeof window !== 'undefined' ? window.innerWidth / 2 : (f.from.x + f.to.x) / 2
+    const midY = typeof window !== 'undefined' ? window.innerHeight * 0.44 : (f.from.y + f.to.y) / 2
+    xKeys = [f.from.x, midX, midX, f.to.x]
+    yKeys = [f.from.y, midY, midY, f.to.y]
+    scaleKeys = [0.76, 1.38, 1.32, 0.56]
+    rotKeys = [f.owner === 'opp' ? -8 : 8, 0, 0, 3]
+    flipKeys = [startY, 0, 0, 0]
+    times = [0, 0.24, 0.68, 1]
   } else if (f.kind === 'banish') {
     const midX = (f.from.x + f.to.x) / 2
     const midY = Math.min(f.from.y, f.to.y) - 36
@@ -2288,7 +2479,7 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
   const pops = fx.filter((f) => f.uid === inst.uid && f.kind !== 'lunge')
   const width = c.landscape ? 'calc(var(--cw) * 1.4)' : 'var(--cw)'
   const base = inst.under ? card(s, inst.under) : null
-  const canDrag = inst.owner === 'me' && c.type === 'Character'
+  const canDrag = inst.owner === 'me' && (c.type === 'Character' || c.type === 'Item')
 
   const haloClass = isHot
     ? dropHint?.danger
@@ -2390,7 +2581,7 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
             transition={{ duration: 0.72, ease: [0.2, 0.7, 0.3, 1] }}
             className="token-3d pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-gold px-2.5 py-0.5 text-sm font-bold text-night"
           >
-            +{p.n} lore
+            {p.kind === 'heal' ? `-${p.n} dano` : `+${p.n} lore`}
           </motion.span>
         ))}
       </AnimatePresence>
@@ -2536,7 +2727,11 @@ function dragHintText(expected?: Expect, uid?: string): string | null {
     case 'shift':
       return 'Arraste sobre o Stitch na mesa para fazer Shift.'
     case 'move':
-      return 'Arraste este personagem até Pedra do Reino para movê-lo.'
+      return 'Arraste este personagem até Terras do Reino para movê-lo.'
+    case 'triggerHeal':
+      return 'Arraste esta carta até o Stitch (ou toque nele) para curar 3 de dano e comprar 3 cartas.'
+    case 'activate':
+      return 'Arraste este Item até a Rapunzel para exauri-lo e curar 1 de dano.'
     default:
       return null
   }
@@ -2650,55 +2845,6 @@ function CardSheet({
               </p>
             )}
           </div>
-        </div>
-      </motion.div>
-    </motion.div>
-  )
-}
-
-/* ------------------------------------------------------------------ */
-/* Tela final da partida                                                */
-/* ------------------------------------------------------------------ */
-function Victory({ s, restart }: { s: GS; restart: () => void }) {
-  return (
-    <motion.div
-      className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.2 }}
-    >
-      <motion.div
-        initial={{ y: 12, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.25 }}
-        className="plate w-full max-w-md !bg-night p-6 sm:p-7"
-      >
-        <h2 className="text-3xl font-bold">
-          Vitória: {s.lore.me} a {s.lore.opp}
-        </h2>
-        <ul className="mt-4 divide-y divide-line border-y border-line text-[0.94rem] text-fg-2">
-          {[
-            'Tinteiro: 1 carta com anel dourado por turno',
-            'Personagem recém-jogado seca até o próximo turno',
-            'Missão exaure e soma lore',
-            'Só personagens exauridos podem ser desafiados',
-            'Canções, Shift e Locais',
-          ].map((t) => (
-            <li key={t} className="py-2">
-              {t}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <Link to="/produtos" className="btn">
-            Escolher um deck
-          </Link>
-          <Link to="/regras" className="link">
-            Regras completas
-          </Link>
-          <button onClick={restart} className="link text-fg-2">
-            Jogar de novo
-          </button>
         </div>
       </motion.div>
     </motion.div>

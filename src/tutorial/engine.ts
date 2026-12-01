@@ -44,6 +44,8 @@ export type Op =
   | { op: 'sing'; uid: string; singer: string; target?: string }
   | { op: 'shift'; uid: string; base: string }
   | { op: 'move'; uid: string; loc: string }
+  | { op: 'heal'; uid: string; n: number; source?: string; exertSource?: boolean }
+  | { op: 'action'; uid: string; target?: string; dmg?: number; banish?: boolean; aoeOwner?: Owner; singer?: string }
   | { op: 'lore'; who: Owner; n: number }
 
 export const PHASES = ['Preparar', 'Começo', 'Comprar', 'Principal', 'Fim']
@@ -64,22 +66,67 @@ export const challenger = (c: Card) => {
   const m = line(c, /^Challenger \+(\d+)/)
   return m ? +m[1] : 0
 }
+export const resist = (c: Card) => {
+  const m = line(c, /^Resist \+(\d+)/)
+  return m ? +m[1] : 0
+}
 
 /* ---------- estado inicial ---------- */
-const ME_DECK = ['stitch-newdog', 'aurora-regal', 'ariel-singer', 'lilo-wish', 'mcduck-manor', 'let-it-go', 'hades-schemer', 'stitch-rockstar', 'mickey-friend', 'cri-kee', 'hakuna-matata', 'pride-lands']
-const OPP_DECK = ['captain-hook', 'gaston', 'hercules', 'peter-pan-rush', 'robin-hood', 'eeyore', 'fire-cannons', 'mickey-tailor', 'maleficent-dragon', 'dragon-fire', 'grab-your-sword']
+type DeckEntry = string | [key: string, uid: string]
+
+const ME_DECK: DeckEntry[] = [
+  'stitch-newdog',
+  'aurora-regal',
+  'ariel-singer',
+  'lilo-wish',
+  'mcduck-manor',
+  'let-it-go',
+  'hades-schemer',
+  'stitch-rockstar',
+  'mickey-friend',
+  'cri-kee',
+  'hakuna-matata',
+  'pride-lands',
+  // Turnos 6 a 8 (partida completa até 20 de lore, sem acelerar)
+  'rapunzel-healing',
+  'dinglehopper',
+  'pumbaa',
+  'aurora-guardian',
+  'heihei',
+  'moana',
+]
+
+const OPP_DECK: DeckEntry[] = [
+  'captain-hook',
+  'gaston',
+  'hercules',
+  'peter-pan-rush',
+  'robin-hood',
+  'eeyore',
+  'fire-cannons',
+  'mickey-tailor',
+  'maleficent-dragon',
+  'dragon-fire',
+  'grab-your-sword',
+  // Turnos 5 a 8 (2ª cópia de Ió com Resistência +1 e reforços)
+  ['eeyore', 'o-eeyore-2'],
+  ['robin-hood', 'o-robin-hood-2'],
+  'simba-heir',
+  ['gaston', 'o-gaston-2'],
+]
 
 export const UID: Record<string, string> = {}
 export function initial(): GS {
   const cards: Record<string, Inst> = {}
   let seq = 0
-  const add = (owner: Owner, key: string) => {
-    const uid = (owner === 'me' ? 'm-' : 'o-') + key
-    UID[key] = uid
+  const add = (owner: Owner, entry: DeckEntry) => {
+    const key = Array.isArray(entry) ? entry[0] : entry
+    const uid = Array.isArray(entry) ? entry[1] : (owner === 'me' ? 'm-' : 'o-') + key
+    if (!UID[key]) UID[key] = uid
     cards[uid] = { uid, key, owner, zone: 'deck', seq: seq++, exerted: false, dmg: 0, drying: false }
   }
-  ME_DECK.forEach((k) => add('me', k))
-  OPP_DECK.forEach((k) => add('opp', k))
+  ME_DECK.forEach((e) => add('me', e))
+  OPP_DECK.forEach((e) => add('opp', e))
   return { cards, seq, lore: { me: 0, opp: 0 }, deckCount: { me: 60, opp: 60 }, active: 'me', turn: { me: 0, opp: 0 }, phase: -1, inked: false, log: [] }
 }
 
@@ -138,6 +185,11 @@ export function whyNot(s: GS, kind: string, uid: string): string | null {
       const singers = inZone(s, 'me', 'play').filter((x) => !x.exerted && !x.drying && card(s, x.uid).type === 'Character' && singerValue(card(s, x.uid)) >= c.cost)
       return singers.length ? null : `Precisa de personagem pronto de custo ${c.cost}+.`
     }
+    case 'activate':
+      if (i.exerted) return 'Este item já foi exaurido neste turno.'
+      return null
+    case 'triggerHeal':
+      return null
   }
   return null
 }
@@ -161,6 +213,7 @@ export function actionsFor(s: GS, uid: string): { kind: string; label: string }[
       { kind: 'challenge', label: 'Desafiar' },
       { kind: 'move', label: 'Mover' },
     ]
+  if (i.zone === 'play' && c.type === 'Item') return [{ kind: 'activate', label: 'Ativar ({E})' }]
   return []
 }
 
@@ -213,7 +266,7 @@ export function apply(prev: GS, o: Op): GS {
       // locais dão lore no começo do turno
       for (const l of inZone(s, o.who, 'play'))
         if (card(s, l.uid).type === 'Location' && card(s, l.uid).lore) {
-          s.lore[o.who] += card(s, l.uid).lore ?? 0
+          s.lore[o.who] = Math.min(20, s.lore[o.who] + (card(s, l.uid).lore ?? 0))
           log(`${nm(s, l.uid)} deu +${card(s, l.uid).lore} lore`, o.who)
         }
       break
@@ -253,7 +306,7 @@ export function apply(prev: GS, o: Op): GS {
     case 'quest': {
       const i = s.cards[o.uid]
       i.exerted = true
-      s.lore[i.owner] += card(s, o.uid).lore ?? 0
+      s.lore[i.owner] = Math.min(20, s.lore[i.owner] + (card(s, o.uid).lore ?? 0))
       log(`${nm(s, o.uid)} saiu em missão: +${card(s, o.uid).lore ?? 0} lore`, i.owner)
       break
     }
@@ -263,8 +316,8 @@ export function apply(prev: GS, o: Op): GS {
       const ca = card(s, o.a)
       const cb = card(s, o.b)
       a.exerted = true
-      b.dmg += (ca.strength ?? 0) + challenger(ca)
-      if (cb.type === 'Character') a.dmg += Math.max(0, (cb.strength ?? 0) - (has(ca, 'Resist') ? 1 : 0))
+      b.dmg += Math.max(0, (ca.strength ?? 0) + challenger(ca) - resist(cb))
+      if (cb.type === 'Character') a.dmg += Math.max(0, (cb.strength ?? 0) - resist(ca))
       log(`${nm(s, o.a)} desafiou ${nm(s, o.b)}`, a.owner)
       break
     }
@@ -306,6 +359,42 @@ export function apply(prev: GS, o: Op): GS {
       payInk(s, i.owner, card(s, o.loc).move ?? 0)
       i.at = o.loc
       log(`${nm(s, o.uid)} foi para ${nm(s, o.loc)}`, i.owner)
+      break
+    }
+    case 'heal': {
+      const target = s.cards[o.uid]
+      if (o.source && o.exertSource) s.cards[o.source].exerted = true
+      const healed = Math.min(target.dmg, o.n)
+      target.dmg -= healed
+      log(`${nm(s, o.uid)} curou ${healed} de dano`, target.owner)
+      break
+    }
+    case 'action': {
+      const i = s.cards[o.uid]
+      const c = card(s, o.uid)
+      if (o.singer) s.cards[o.singer].exerted = true
+      else payInk(s, i.owner, c.cost)
+      moveTo(s, o.uid, 'discard')
+      if (o.target) {
+        const t = s.cards[o.target]
+        const ct = card(s, o.target)
+        if (o.banish) {
+          log(`${nm(s, o.uid)} baniu ${nm(s, o.target)}`, i.owner)
+          moveTo(s, o.target, 'discard')
+        } else if (o.dmg) {
+          const dealt = Math.max(0, o.dmg - resist(ct))
+          t.dmg += dealt
+          log(`${nm(s, o.uid)} causou ${dealt} de dano em ${nm(s, o.target)}`, i.owner)
+        }
+      } else if (o.aoeOwner && o.dmg) {
+        for (const x of inZone(s, o.aoeOwner, 'play')) {
+          const cx = card(s, x.uid)
+          if (cx.type === 'Character') {
+            x.dmg += Math.max(0, o.dmg - resist(cx))
+          }
+        }
+        log(`${nm(s, o.uid)} causou ${o.dmg} de dano em cada personagem`, i.owner)
+      }
       break
     }
     case 'lore':

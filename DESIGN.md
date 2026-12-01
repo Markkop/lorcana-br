@@ -120,8 +120,14 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   em 4 etapas didáticas (Encontro com destaque de efeitos ativos e inativos,
   troca simultânea de Força `{S}`, dados 3D de dano rolando sobre cada carta
   com barra de Vontade `{W}` e carimbo de Resultado), com pausa e tradução
-  rápida. Orientação em balão contextual ancorado junto à carta ou área
-  destacada, sem faixa fixa no topo nem barra lateral verbosa.
+  rápida. A partida prossegue sem aceleração até 20 de Lore (Turnos 1 a 8),
+  cobrindo Mulligan, Resistência, habilidades desencadeadas, cura, Itens
+  ativados (`{E}`), Ações diretas, banimento, Proteção (Ward) e dano em
+  área. Ao vencer, abre-se o explorador interativo pós-partida (`VictoryHub`)
+  com abas por categoria, tradução de cartas, simulador de dados 3D,
+  comparadores interativos de regras e salto direto para rever cada
+  momento na mesa. Orientação em balão contextual ancorado junto à carta ou
+  área destacada, sem faixa fixa no topo nem barra lateral verbosa.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,

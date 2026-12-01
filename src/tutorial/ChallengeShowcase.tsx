@@ -5,7 +5,7 @@ import { DamageDice, DamageDie } from '../components/DamageDice'
 import { GameIcon } from '../components/Icons'
 import { Icons } from '../components/RichText'
 import type { Card } from '../lib/cards'
-import { card, challenger, has, willpower, type GS, type Owner } from './engine'
+import { card, challenger, has, resist, willpower, type GS, type Owner } from './engine'
 
 export interface ChallengePayload {
   before: GS
@@ -31,6 +31,7 @@ interface SideSummary {
   baseStrength: number
   bonusStrength: number
   totalStrength: number
+  resistVal: number
   baseWillpower: number
   willpowerBonus: number
   totalWillpower: number
@@ -55,6 +56,8 @@ function analyzeChallenge(p: ChallengePayload): { attacker: SideSummary; defende
 
   const aCh = challenger(ca)
   const bCh = challenger(cb)
+  const aRes = resist(ca)
+  const bRes = resist(cb)
   const aWp = willpower(before, aBefore)
   const bWp = willpower(before, bBefore)
   const aWpBonus = aWp - (ca.willpower ?? 0)
@@ -88,11 +91,11 @@ function analyzeChallenge(p: ChallengePayload): { attacker: SideSummary; defende
       tone: 'gold',
     })
   }
-  if (has(ca, 'Resist')) {
+  if (aRes > 0) {
     aEffects.push({
       id: 'a-resist',
-      label: 'Resistência +1',
-      detail: 'Reduz em 1 o dano sofrido.',
+      label: `Resistência +${aRes}`,
+      detail: `Reduz em ${aRes} o dano sofrido.`,
       active: true,
       tone: 'gold',
     })
@@ -126,11 +129,11 @@ function analyzeChallenge(p: ChallengePayload): { attacker: SideSummary; defende
       tone: 'muted',
     })
   }
-  if (has(cb, 'Resist')) {
+  if (bRes > 0) {
     bEffects.push({
       id: 'b-resist',
-      label: 'Resistência +1',
-      detail: 'Reduz em 1 o dano sofrido.',
+      label: `Resistência +${bRes}`,
+      detail: `Reduz em ${bRes} o dano sofrido.`,
       active: true,
       tone: 'gold',
     })
@@ -163,6 +166,7 @@ function analyzeChallenge(p: ChallengePayload): { attacker: SideSummary; defende
     baseStrength: ca.strength ?? 0,
     bonusStrength: aCh,
     totalStrength: (ca.strength ?? 0) + aCh,
+    resistVal: aRes,
     baseWillpower: ca.willpower ?? 0,
     willpowerBonus: aWpBonus,
     totalWillpower: aWp,
@@ -189,6 +193,7 @@ function analyzeChallenge(p: ChallengePayload): { attacker: SideSummary; defende
     baseStrength: cb.type === 'Character' ? (cb.strength ?? 0) : 0,
     bonusStrength: 0,
     totalStrength: cb.type === 'Character' ? (cb.strength ?? 0) : 0,
+    resistVal: bRes,
     baseWillpower: cb.willpower ?? 0,
     willpowerBonus: bWpBonus,
     totalWillpower: bWp,
@@ -218,6 +223,9 @@ function beatCaption(beat: number, attacker: SideSummary, defender: SideSummary)
   if (beat === 1) {
     if (defender.card.type === 'Location') {
       return `${attacker.name} aplica ${attacker.totalStrength} {S} no local. Locais não causam dano de volta.`
+    }
+    if (defender.resistVal > 0) {
+      return `Resistência +${defender.resistVal} reduz o golpe de ${attacker.name} (${attacker.totalStrength}-${defender.resistVal}=${defender.incomingDmg} {S}). ${defender.name} revida com ${attacker.incomingDmg} {S}.`
     }
     return `Os dois trocam dano ao mesmo tempo: ${attacker.name} causa ${defender.incomingDmg} {S} e ${defender.name} revida com ${attacker.incomingDmg} {S}.`
   }
@@ -649,7 +657,11 @@ function ExchangeCenter({
         className="flex w-full flex-col items-center gap-1"
       >
         <div className="flex items-center gap-1 rounded border border-gold/75 bg-night-2 px-1.5 py-0.5 text-[0.7rem] font-extrabold tabular-nums text-gold-2 sm:px-2.5 sm:text-[0.82rem]">
-          {attacker.bonusStrength > 0 ? (
+          {defender.resistVal > 0 ? (
+            <span>
+              {attacker.totalStrength}-{defender.resistVal}={defender.incomingDmg}
+            </span>
+          ) : attacker.bonusStrength > 0 ? (
             <span>
               {attacker.baseStrength}+{attacker.bonusStrength}
             </span>
