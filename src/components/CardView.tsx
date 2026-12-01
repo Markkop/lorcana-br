@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { type Card, RARITY_PT, typeLine } from '../lib/cards'
 import { INK_BY_ID } from '../data/inks'
 import { RulesLine, Icons } from './RichText'
-import { CostBadge, GameIcon } from './Icons'
+import { CostBadge, GameIcon, InkColorIcon } from './Icons'
 
 /* ------------------------------------------------------------------ */
 /* Imagem da carta                                                     */
@@ -263,7 +263,7 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
           <p className="text-sm text-fg-3">
             {card.inks.map((i) => (
               <span key={i} className="mr-3 whitespace-nowrap">
-                <span className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
+                <InkColorIcon ink={i} size="1.15em" className="mr-1" />
                 {INK_BY_ID[i].pt}
               </span>
             ))}

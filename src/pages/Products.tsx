@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { PageHeader } from '../components/Layout'
 import { CardImage, useCardModal } from '../components/CardView'
-import { CostBadge } from '../components/Icons'
+import { CostBadge, InkColorIcon, InkInlineText } from '../components/Icons'
 import { RulesLine } from '../components/RichText'
 import { CardBack } from '../components/CardBack'
 import { loadAllCards, type Card, TYPE_PT, RARITY_PT as CARD_RARITY_PT } from '../lib/cards'
@@ -23,14 +23,14 @@ function useDb() {
   return { db, err }
 }
 
-function Inks({ inks }: { inks: InkId[] }) {
+function Inks({ inks, sep = ', ' }: { inks: InkId[]; sep?: string }) {
   return (
     <span>
       {inks.map((i, k) => (
         <span key={i}>
-          {k > 0 && ', '}
+          {k > 0 && sep}
           <span className="whitespace-nowrap">
-            <span className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
+            <InkColorIcon ink={i} size="1.08em" className="mr-1" />
             {INK_BY_ID[i].pt}
           </span>
         </span>
@@ -82,7 +82,9 @@ function ProductList({ db }: { db: Db | null }) {
                 <p className="mt-4 text-fg-3">
                   {p.kind} · {p.setName}
                 </p>
-                <h2 className="mt-1 text-xl font-bold group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">{p.kind === 'Deck Inicial' ? p.short : p.title}</h2>
+                <h2 className="mt-1 text-xl font-bold group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+                  <InkInlineText text={p.kind === 'Deck Inicial' ? p.short : p.title} />
+                </h2>
                 <p className="mt-1 text-fg-2">{p.blurb}</p>
                 {p.inks.length > 0 && (
                   <p className="mt-2 text-[0.95rem]">
@@ -122,7 +124,9 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
           <p className="text-fg-3">
             {p.kind} · {p.release}
           </p>
-          <h1 className="mt-1 text-[2rem] font-bold [overflow-wrap:anywhere] sm:text-[2.8rem]">{p.title.replace(' · ', ': ')}</h1>
+          <h1 className="mt-1 text-[2rem] font-bold [overflow-wrap:anywhere] sm:text-[2.8rem]">
+            <InkInlineText text={p.title.replace(' · ', ': ')} />
+          </h1>
           <p className="mt-3 text-lg text-fg-2">{p.blurb}</p>
           {p.inks.length > 0 && (
             <p className="mt-3">
@@ -170,7 +174,7 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
                 {promo.namePt ?? promo.name}, {promo.versionPt ?? promo.version}
               </h3>
               <p className="mt-1 text-fg-3">
-                {TYPE_PT[promo.type]} · custo {promo.cost} · {promo.inks.map((i) => INK_BY_ID[i].pt).join(' e ')}
+                {TYPE_PT[promo.type]} · custo {promo.cost} · <Inks inks={promo.inks} sep=" e " />
               </p>
               <div className="mt-4 space-y-3">
                 {promo.pt.map((l, i) => (
@@ -191,7 +195,9 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
               {p.decks.map((d, i) => (
                 <button key={d.key} onClick={() => setDeckIdx(i)} aria-pressed={deckIdx === i} className={`px-4 py-2 text-left ${deckIdx === i ? 'bg-gold text-night' : ''}`}>
                   <span className="font-semibold">{d.name}</span>
-                  <span className={`block text-sm ${deckIdx === i ? 'text-night/75' : 'text-fg-3'}`}>{d.inks.map((x) => INK_BY_ID[x].pt).join(' e ')}</span>
+                  <span className={`block text-sm ${deckIdx === i ? 'text-night/75' : 'text-fg-3'}`}>
+                    <Inks inks={d.inks} sep=" e " />
+                  </span>
                 </button>
               ))}
             </div>
@@ -307,7 +313,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
               {byInk.map((b) => (
                 <tr key={b.ink}>
                   <td className="py-0.5">
-                    <span className="swatch mr-1.5" style={{ background: INK_BY_ID[b.ink].color }} />
+                    <InkColorIcon ink={b.ink} size="1.1em" className="mr-1.5" />
                     {INK_BY_ID[b.ink].pt}
                   </td>
                   <td className="text-right tabular-nums">{b.n}</td>
@@ -402,7 +408,7 @@ function DeckView({ deck, db }: { deck: ProductDeck; db: Db }) {
                 </td>
                 <td className="py-2 pr-3">
                   {l.card.inks.map((i) => (
-                    <span key={i} className="swatch mr-1" style={{ background: INK_BY_ID[i].color }} />
+                    <InkColorIcon key={i} ink={i} size="1.05em" className="mr-1.5" standalone />
                   ))}
                   <span className="font-semibold">{l.card.namePt ?? l.card.name}</span>
                   {l.card.version && <span className="text-fg-2">, {l.card.versionPt ?? l.card.version}</span>}

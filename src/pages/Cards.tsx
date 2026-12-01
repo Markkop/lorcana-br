@@ -4,6 +4,7 @@ import { PageHeader } from '../components/Layout'
 import { loadAllCards, type Card, type CardType, TYPE_PT } from '../lib/cards'
 import { INKS, INK_BY_ID, type InkId } from '../data/inks'
 import { CardImage } from '../components/CardView'
+import { InkColorIcon } from '../components/Icons'
 
 const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
 const TYPES: CardType[] = ['Character', 'Action', 'Song', 'Item', 'Location']
@@ -99,7 +100,7 @@ export default function Cards() {
         <div className="grid grid-cols-2 gap-1.5">
           {INKS.map((i) => (
             <button key={i.id} onClick={() => toggle(inks, i.id, setInks)} aria-pressed={inks.includes(i.id)} className="toggle flex items-center gap-2 text-left">
-              <span className="swatch" style={{ background: i.color }} />
+              <InkColorIcon ink={i.id} size={17} />
               {i.pt}
             </button>
           ))}

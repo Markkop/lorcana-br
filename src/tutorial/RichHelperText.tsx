@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
 import { DamageDice } from '../components/DamageDice'
-import { GameIcon } from '../components/Icons'
+import { GameIcon, InkColorIcon } from '../components/Icons'
 import { Icons } from '../components/RichText'
 import { INK_BY_ID, type InkId } from '../data/inks'
 import { KEYWORDS, type Keyword } from '../data/keywords'
@@ -434,6 +434,15 @@ function resolveContextualTarget(raw: TokenDef['target'], state: GS | null): Hel
   return raw
 }
 
+const INK_TOKEN_CLS: Record<InkId, string> = {
+  Amber: 'text-[#ffd466] decoration-[#f4b223]/85 hover:text-[#ffe9a8] hover:decoration-[#ffd466]',
+  Amethyst: 'text-[#dfa6f7] decoration-[#a755c2]/90 hover:text-[#f2d4ff] hover:decoration-[#dfa6f7]',
+  Emerald: 'text-[#6ee79a] decoration-[#28a74e]/90 hover:text-[#b2f5ca] hover:decoration-[#6ee79a]',
+  Ruby: 'text-[#ff859d] decoration-[#dc143c]/90 hover:text-[#ffc2ce] hover:decoration-[#ff859d]',
+  Sapphire: 'text-[#73d2ff] decoration-[#0a95db]/90 hover:text-[#c2ecff] hover:decoration-[#73d2ff]',
+  Steel: 'text-[#cfd9e6] decoration-[#94a3b8]/85 hover:text-[#f1f5f9] hover:decoration-[#e2e8f0]',
+}
+
 function tokenStyle(target: HelpTarget): { cls: string; tip: string } {
   if (target.kind === 'card') {
     const c = fc(target.cardKey)
@@ -452,7 +461,7 @@ function tokenStyle(target: HelpTarget): { cls: string; tip: string } {
   if (target.kind === 'ink') {
     const ink = INK_BY_ID[target.id]
     return {
-      cls: 'text-[#f3dc9f] decoration-[#e2bc62]/75 hover:text-mark hover:decoration-mark',
+      cls: `${INK_TOKEN_CLS[target.id]} whitespace-nowrap`,
       tip: `Tinta ${ink.pt}: clique para ver características`,
     }
   }
@@ -518,6 +527,7 @@ export function HelperText({
           }}
           className={`inline cursor-pointer rounded-[2px] font-semibold underline decoration-dotted decoration-[1.5px] underline-offset-[3px] transition-colors hover:decoration-solid focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-mark ${cls}`}
         >
+          {target.kind === 'ink' && <InkColorIcon ink={target.id} size={iconSize ?? '1.06em'} className="mr-1" />}
           {matched}
         </button>,
       )
@@ -753,9 +763,9 @@ function CardDetailBody({
                 key={inkId}
                 type="button"
                 onClick={() => onNavigate({ kind: 'ink', id: inkId })}
-                className="inline-flex items-center gap-1 rounded border border-line bg-night-2 px-2 py-0.5 font-semibold text-fg-2 transition-colors hover:border-gold/70 hover:text-gold-2"
+                className="inline-flex items-center gap-1.5 rounded border border-line bg-night-2 px-2 py-0.5 font-semibold text-fg-2 transition-colors hover:border-gold/70 hover:text-gold-2"
               >
-                <span className="h-2 w-2 rounded-full" style={{ background: ink.color }} />
+                <InkColorIcon ink={inkId} size={14} />
                 {ink.pt}
               </button>
             )
@@ -1022,10 +1032,7 @@ function InkDetailBody({
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-2.5">
-        <span
-          className="h-5 w-5 shrink-0 rounded-full border border-white/30 shadow-[0_0_12px_rgb(0_0_0/.6)]"
-          style={{ background: ink.color }}
-        />
+        <InkColorIcon ink={id} size={30} standalone />
         <div>
           <h3 className="font-display text-xl font-bold leading-tight text-gold-2">
             Tinta {ink.pt}
@@ -1051,7 +1058,11 @@ function InkDetailBody({
 
       <div>
         <p className="mb-1.5 text-[0.68rem] font-bold uppercase tracking-[0.1em] text-fg-3">
-          Cartas famosas de {ink.pt}
+          Cartas famosas de{' '}
+          <span className="whitespace-nowrap">
+            <InkColorIcon ink={id} size="1.15em" className="mr-1" />
+            {ink.pt}
+          </span>
         </p>
         <div className="grid grid-cols-2 gap-2">
           {ink.cards.slice(0, 4).map((ck) => {

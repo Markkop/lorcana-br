@@ -15,9 +15,10 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
 import { DamageDice } from '../components/DamageDice'
 import { Icons } from '../components/RichText'
-import { GameIcon } from '../components/Icons'
+import { GameIcon, InkColorIcon } from '../components/Icons'
 import { CardBack } from '../components/CardBack'
 import { InkMark } from '../components/Layout'
+import type { InkId } from '../data/inks'
 import { TYPE_PT } from '../lib/cards'
 import {
   apply,
@@ -2234,7 +2235,7 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
   const v = s.lore[owner]
   const mine = owner === 'me'
   const pct = Math.min(100, (v / 20) * 100)
-  const inks = mine ? ['var(--color-amber)', 'var(--color-sapphire)'] : ['var(--color-ruby)', 'var(--color-steel)']
+  const inks: InkId[] = mine ? ['Amber', 'Sapphire'] : ['Ruby', 'Steel']
 
   return (
     <div className="token-3d flex items-center gap-2 rounded-lg border border-gilt/80 bg-gradient-to-b from-[#1a234a] to-[#0d1229] px-2 py-1 sm:gap-2.5 sm:px-2.5 sm:py-1.5">
@@ -2265,8 +2266,8 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
             <span>Lore</span>
           </span>
           <span className="flex items-center gap-1">
-            {inks.map((c, k) => (
-              <span key={k} className="swatch !h-[0.52rem] !w-[0.52rem]" style={{ background: c }} />
+            {inks.map((ink) => (
+              <InkColorIcon key={ink} ink={ink} size={13} standalone />
             ))}
           </span>
         </div>

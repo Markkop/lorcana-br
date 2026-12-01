@@ -5,6 +5,7 @@ import { INKS, INK_BY_ID, type InkId } from '../data/inks'
 import { PRODUCTS } from '../data/products'
 import { fc } from '../lib/cards'
 import { CardImage } from '../components/CardView'
+import { InkColorIcon, InkInlineText } from '../components/Icons'
 
 /** Decks prontos que existem para cada dupla (vem da página de produtos) */
 const pairKey = (a: InkId, b: InkId) => [a, b].sort().join('+')
@@ -29,7 +30,7 @@ export default function Inks() {
         <nav aria-label="Tintas" className="flex flex-wrap gap-x-6 gap-y-2 border-y border-line py-3 text-[0.95rem]">
           {INKS.map((i) => (
             <a key={i.id} href={`#${i.id}`} className="link whitespace-nowrap">
-              <span className="swatch mr-1.5" style={{ background: i.color }} />
+              <InkColorIcon ink={i.id} size="1.12em" className="mr-1.5" />
               {i.pt}
             </a>
           ))}
@@ -42,7 +43,7 @@ export default function Inks() {
           <section key={ink.id} id={ink.id} className="grid scroll-mt-20 gap-6 border-b border-line py-10 md:grid-cols-[15rem_minmax(0,1fr)] md:gap-10">
             <div>
               <h2 className="flex items-center gap-3 text-3xl font-bold">
-                <span className="inline-block h-6 w-6 rotate-45 rounded-[3px] shadow-[inset_0_0_0_1px_rgb(255_255_255/.25)]" style={{ background: ink.color }} />
+                <InkColorIcon ink={ink.id} size={32} />
                 {ink.pt}
               </h2>
               <p className="mt-1 text-fg-3">
@@ -60,7 +61,8 @@ export default function Inks() {
                   {ink.pairs.map((p, i) => (
                     <span key={p}>
                       {i > 0 && ' e '}
-                      <a href={`#${p}`} className="link">
+                      <a href={`#${p}`} className="link whitespace-nowrap">
+                        <InkColorIcon ink={p} size="1.05em" className="mr-1" />
                         {INK_BY_ID[p].pt}
                       </a>
                     </span>
@@ -81,8 +83,8 @@ export default function Inks() {
           <h2 className="text-3xl font-bold">Cartas de duas tintas</h2>
           <div className="grid items-start gap-6 sm:grid-cols-[minmax(0,1fr)_9rem]">
             <p className="max-w-[40rem] text-lg">
-              Algumas cartas têm duas cores ao mesmo tempo. Elas contam como as duas, então só entram em um deck que use exatamente essas duas tintas. A Minnie ao lado é
-              Âmbar e Rubi.
+              Algumas cartas têm duas cores ao mesmo tempo. Elas contam como as duas, então só entram em um deck que use exatamente essas duas tintas.{' '}
+              <InkInlineText text="A Minnie ao lado é Âmbar e Rubi." />
             </p>
             <div className="w-36">
               <CardImage card={fc('minnie-defender')} />
@@ -121,9 +123,10 @@ function PairMatrix() {
                 <tr key={k} className="border-b border-line">
                   <td className="py-2.5 pr-4 align-top">
                     <span className="whitespace-nowrap">
-                      <span className="swatch mr-1" style={{ background: a.color }} />
-                      <span className="swatch mr-2" style={{ background: b.color }} />
-                      {a.pt} e {b.pt}
+                      <InkColorIcon ink={a.id} size="1.08em" className="mr-1" />
+                      {a.pt} e{' '}
+                      <InkColorIcon ink={b.id} size="1.08em" className="mr-1" />
+                      {b.pt}
                     </span>
                     {rec && <span className="block text-sm text-fg-3 sm:hidden">combina bem</span>}
                   </td>
@@ -133,7 +136,7 @@ function PairMatrix() {
                       <span key={p.slug + j}>
                         {j > 0 && ', '}
                         <Link to={`/produtos/${p.slug}`} className="link">
-                          {p.name}
+                          <InkInlineText text={p.name} />
                         </Link>
                       </span>
                     ))}
