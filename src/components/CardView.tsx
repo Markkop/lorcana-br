@@ -1,7 +1,8 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { type Card, CLASS_PT, RARITY_PT, TYPE_PT, typeLine } from '../lib/cards'
+import { type Card, CLASS_PT, RARITY_PT, TYPE_PT } from '../lib/cards'
 import { INK_BY_ID, type InkId } from '../data/inks'
+import { KEYWORDS, type Keyword } from '../data/keywords'
 import { RulesLine, Icons, splitAbility } from './RichText'
 import { CostBadge, GameIcon, InkColorIcon } from './Icons'
 
@@ -16,6 +17,7 @@ export function CardImage({
   translate = false,
   dim = false,
   badge,
+  overlay,
   eager = false,
   foil = false,
 }: {
@@ -27,6 +29,7 @@ export function CardImage({
   translate?: boolean
   dim?: boolean
   badge?: ReactNode
+  overlay?: ReactNode
   eager?: boolean
   foil?: boolean
 }) {
@@ -84,6 +87,7 @@ export function CardImage({
             style={card.landscape ? { width: '71.7%', height: '139.47%', transform: 'translate(-50%,-50%) rotate(90deg)' } : undefined}
           />
           <AnimatePresence>{translate && <TranslationOverlay card={card} />}</AnimatePresence>
+          {overlay}
         </div>
       </motion.div>
       {badge}
@@ -467,10 +471,379 @@ export function CardModalProvider({ children }: { children: ReactNode }) {
   )
 }
 
+type HotspotId = 'cost' | 'name' | 'strength' | 'move' | 'willpower' | 'ink' | 'type' | 'rules' | 'lore' | 'footer'
+
+interface CardHotspot {
+  id: HotspotId
+  label: string
+  style: CSSProperties
+  tagPos?: 'top' | 'bottom'
+  tagAlign?: 'left' | 'center' | 'right'
+  title: string
+  badge?: ReactNode
+  summary: ReactNode
+  extra?: ReactNode
+}
+
+const ORIGIN_INFO: Record<string, { label: string; desc: string }> = {
+  Storyborn: {
+    label: 'Nascido da História (Storyborn)',
+    desc: 'Personagem fiel à sua versão original nos filmes da Disney.',
+  },
+  Dreamborn: {
+    label: 'Nascido do Sonho (Dreamborn)',
+    desc: 'Versão reimaginada pela tinta mágica de Lorcana.',
+  },
+  Floodborn: {
+    label: 'Nascido da Enchente (Floodborn)',
+    desc: 'Versão transformada pela Enchente; costuma ter Transmutar (Shift) para entrar sobre outro personagem de mesmo nome.',
+  },
+}
+
+const TYPE_EXPLAIN: Record<Card['type'], string> = {
+  Character: 'Fica na mesa. Depois de secar, pode sair em missão, desafiar, cantar canções e usar habilidades.',
+  Action: 'Resolve seu efeito imediatamente ao ser jogada e vai direto para a pilha de descarte.',
+  Song: 'É uma Ação especial: além de pagar o custo em tinta, você pode exaurir um personagem seco de custo igual ou maior para cantá-la de graça.',
+  Item: 'Fica na mesa gerando efeitos contínuos ou ativáveis. Não pode ser desafiado em combate.',
+  Location: 'Fica na mesa, gera lore no início do seu turno e pode receber personagens. Pode ser desafiado mesmo pronto e não causa dano de volta.',
+}
+
+function detectCardKeywords(card: Card): Keyword[] {
+  const enText = card.en.join('\n')
+  if (!enText) return []
+  return KEYWORDS.filter((kw) => new RegExp(`\\b${kw.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(enText))
+}
+
+function buildCardHotspots(card: Card, pt: boolean): CardHotspot[] {
+  const isChar = !card.landscape && card.type === 'Character'
+  const isLoc = card.landscape
+  const hasLoreCol = (isChar || isLoc) && (card.lore ?? 0) > 0
+  const isFullArt = card.rarity === 'Enchanted' || card.rarity === 'Epic' || card.rarity === 'Iconic'
+  const kws = detectCardKeywords(card)
+  const originKey = card.classifications.find((c) => ORIGIN_INFO[c])
+  const otherClasses = card.classifications.filter((c) => !ORIGIN_INFO[c])
+  const hasTranslatedName =
+    (!!card.namePt && card.namePt !== card.name) || (!!card.versionPt && card.versionPt !== card.version)
+
+  const zones: CardHotspot[] = []
+
+  // 1. Custo & anel de tinteiro
+  zones.push({
+    id: 'cost',
+    label: 'Custo',
+    tagPos: 'bottom',
+    tagAlign: isLoc ? 'right' : 'left',
+    style: isLoc
+      ? { top: '2.6%', right: '2.0%', width: '12.4%', height: '18.0%', borderRadius: '9999px' }
+      : { top: '2.0%', left: '2.8%', width: '16.0%', height: '12.0%', borderRadius: '9999px' },
+    title: 'Custo de tinta',
+    badge: (
+      <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-0.5 font-bold tabular-nums text-gold-2">
+          {card.cost} <GameIcon k="I" size={12} />
+        </span>
+        <span
+          className={`rounded border px-1.5 py-0.5 text-[0.7rem] font-semibold ${
+            card.inkwell ? 'border-gold/50 bg-gold/12 text-gold-2' : 'border-line bg-night-2 text-fg-3'
+          }`}
+        >
+          {card.inkwell ? 'Tintável' : 'Não tintável'}
+        </span>
+      </span>
+    ),
+    summary: (
+      <>
+        Você exaure <b>{card.cost}</b> {card.cost === 1 ? 'carta' : 'cartas'} do tinteiro <GameIcon k="I" /> para jogar esta carta.{' '}
+        {card.inkwell
+          ? 'O anel dourado em volta do número indica que ela também pode ir para o tinteiro (1 vez por turno).'
+          : 'Sem o anel dourado ao redor do número, ela não pode ser colocada no tinteiro — só jogada pelo custo.'}
+      </>
+    ),
+    extra:
+      card.type === 'Song' ? (
+        <p className="text-[0.82rem] text-gold-2/90">
+          Por ser uma <b>Canção</b>, qualquer personagem seco seu com custo <b>{card.cost} ou mais</b> pode ser exaurido para cantá-la sem pagar tinta.
+        </p>
+      ) : undefined,
+  })
+
+  // 2. Nome e versão
+  zones.push({
+    id: 'name',
+    label: 'Nome',
+    style: isLoc
+      ? { top: '50.0%', left: '14.2%', right: '14.2%', height: '13.2%', borderRadius: '0.45rem' }
+      : { top: '53.0%', left: '4.2%', right: isChar ? '29.2%' : '4.2%', height: '10.2%', borderRadius: '0.45rem' },
+    title: card.version ? 'Nome e versão' : 'Nome da carta',
+    summary: card.version ? (
+      <>
+        Cada deck pode ter até <b>4 cópias</b> do mesmo nome completo (nome + versão). Outras versões do mesmo personagem contam separadamente — e <b>Transmutar (Shift)</b> verifica só o nome principal.
+      </>
+    ) : (
+      <>
+        Cada deck pode ter até <b>4 cópias</b> de uma carta com o mesmo nome.
+      </>
+    ),
+    extra: hasTranslatedName ? (
+      <p className="text-[0.82rem] text-fg-3">
+        {pt ? 'Original (EN)' : 'Em português'}:{' '}
+        <span className="text-fg-2">
+          {pt
+            ? `${card.name}${card.version ? ` — ${card.version}` : ''}`
+            : `${card.namePt ?? card.name}${card.versionPt || card.version ? ` — ${card.versionPt ?? card.version}` : ''}`}
+        </span>
+      </p>
+    ) : undefined,
+  })
+
+  // 3. Força (Personagens)
+  if (card.strength != null && isChar) {
+    zones.push({
+      id: 'strength',
+      label: 'Força',
+      style: { top: '52.0%', left: '71.2%', width: '12.6%', height: '11.8%', borderRadius: '9999px' },
+      title: 'Força',
+      badge: (
+        <span className="inline-flex items-center gap-1 font-bold tabular-nums text-gold-2">
+          {card.strength} <GameIcon k="S" size={13} />
+        </span>
+      ),
+      summary: (
+        <>
+          Causa <b>{card.strength} de dano</b> em desafios — tanto quando ataca quanto ao revidar quando é desafiado.
+        </>
+      ),
+    })
+  }
+
+  // 4. Custo de movimento (Locais)
+  if (card.move != null && isLoc) {
+    zones.push({
+      id: 'move',
+      label: 'Mover',
+      tagAlign: 'left',
+      style: { top: '50.0%', left: '4.4%', width: '9.4%', height: '13.2%', borderRadius: '9999px' },
+      title: 'Custo de movimento',
+      badge: (
+        <span className="inline-flex items-center gap-1 font-bold tabular-nums text-gold-2">
+          {card.move} <GameIcon k="I" size={12} />
+        </span>
+      ),
+      summary: (
+        <>
+          Pague <b>{card.move}</b> <GameIcon k="I" /> na sua fase principal para mover um dos seus personagens para este local. Personagens que entraram neste turno já podem se mover.
+        </>
+      ),
+    })
+  }
+
+  // 5. Vontade (Personagens e Locais)
+  if (card.willpower != null) {
+    zones.push({
+      id: 'willpower',
+      label: 'Vontade',
+      tagAlign: 'right',
+      style: isLoc
+        ? { top: '50.0%', right: '4.0%', width: '9.8%', height: '13.2%', borderRadius: '9999px' }
+        : { top: '52.0%', left: '84.2%', width: '12.2%', height: '11.8%', borderRadius: '9999px' },
+      title: 'Vontade',
+      badge: (
+        <span className="inline-flex items-center gap-1 font-bold tabular-nums text-gold-2">
+          {card.willpower} <GameIcon k="W" size={13} />
+        </span>
+      ),
+      summary: isLoc ? (
+        <>
+          Aguenta até <b>{card.willpower} de dano</b> antes de ser banido. O dano acumula entre turnos; locais podem ser desafiados mesmo prontos e não causam dano de volta.
+        </>
+      ) : (
+        <>
+          Quando o dano acumulado chega a <b>{card.willpower}</b>, o personagem é banido e vai para o descarte. O dano permanece de um turno para o outro.
+        </>
+      ),
+    })
+  }
+
+  // 6. Emblema da tinta
+  zones.push({
+    id: 'ink',
+    label: 'Tinta',
+    tagAlign: 'left',
+    style: isLoc
+      ? { top: '63.6%', left: '3.0%', width: '6.0%', height: '4.6%', borderRadius: '9999px' }
+      : { top: '63.6%', left: '4.6%', width: '6.8%', height: '3.5%', borderRadius: '9999px' },
+    title: card.inks.length > 1 ? 'Tintas da carta (dupla)' : 'Tinta da carta',
+    badge: (
+      <span className="inline-flex items-center gap-2">
+        {card.inks.map((id) => (
+          <span key={id} className="inline-flex items-center gap-1 text-[0.78rem] font-semibold text-fg">
+            <InkColorIcon ink={id} size={14} />
+            {INK_BY_ID[id].pt}
+          </span>
+        ))}
+      </span>
+    ),
+    summary: (
+      <div className="space-y-1.5">
+        {card.inks.map((id) => (
+          <p key={id}>
+            <b className="text-fg">{INK_BY_ID[id].pt}:</b> {INK_BY_ID[id].vibe}
+          </p>
+        ))}
+      </div>
+    ),
+    extra: (
+      <p className="text-[0.8rem] text-fg-3">
+        {card.inks.length > 1
+          ? 'Carta de duas tintas: só pode entrar em decks que usem exatamente essas duas cores.'
+          : 'Cada deck pode combinar no máximo 2 tintas diferentes.'}
+      </p>
+    ),
+  })
+
+  // 7. Tipo e classificações
+  zones.push({
+    id: 'type',
+    label: card.classifications.length ? 'Classificações' : 'Tipo',
+    style: isLoc
+      ? { top: '63.6%', left: '9.4%', right: '3.8%', height: '4.6%', borderRadius: '0.35rem' }
+      : { top: '63.6%', left: '11.8%', right: '4.6%', height: '3.5%', borderRadius: '0.35rem' },
+    title: card.classifications.length ? 'Tipo e classificações' : 'Tipo da carta',
+    badge: <span className="text-[0.78rem] font-semibold text-gold-2">{TYPE_PT[card.type]}</span>,
+    summary: TYPE_EXPLAIN[card.type],
+    extra: (originKey || otherClasses.length > 0) && (
+      <div className="space-y-1.5 text-[0.82rem] text-fg-2">
+        {originKey && (
+          <p>
+            <b className="text-fg">{ORIGIN_INFO[originKey].label}:</b> {ORIGIN_INFO[originKey].desc}
+          </p>
+        )}
+        {otherClasses.length > 0 && (
+          <p className="text-fg-3">
+            Outras cartas podem citar{' '}
+            <span className="text-fg-2">{otherClasses.map((c) => CLASS_PT[c] ?? c).join(', ')}</span> em habilidades e bônus.
+          </p>
+        )}
+      </div>
+    ),
+  })
+
+  // 8. Caixa de texto (habilidades e ambientação)
+  const oppositeLines = pt ? card.en : card.pt.length ? card.pt : []
+  const showOppositeLines =
+    oppositeLines.length > 0 &&
+    oppositeLines.some((line, idx) => line !== (pt ? card.pt[idx] : card.en[idx]))
+  const oppositeFlavor = pt ? card.flavorEn : card.flavorPt
+  const showOppositeFlavor =
+    !!oppositeFlavor && oppositeFlavor !== (pt ? card.flavorPt : card.flavorEn)
+
+  zones.push({
+    id: 'rules',
+    label: card.en.length ? 'Habilidades' : 'Texto',
+    style: isLoc
+      ? { top: '68.6%', bottom: '10.6%', left: '3.2%', right: hasLoreCol ? '11.6%' : '3.2%', borderRadius: '0.45rem' }
+      : { top: '67.4%', bottom: '7.2%', left: '4.5%', right: hasLoreCol ? '12.6%' : '4.5%', borderRadius: '0.45rem' },
+    title: card.en.length ? 'Caixa de habilidades' : 'Carta baunilha',
+    summary:
+      card.en.length === 0 ? (
+        'Sem habilidades especiais — uma carta "baunilha", focada apenas nos números. O texto em itálico é ambientação e não afeta o jogo.'
+      ) : kws.length > 0 ? (
+        'Contém palavras-chave com regras próprias resumidas abaixo:'
+      ) : (
+        'Mostra os efeitos e condições desta carta em partida. Textos em itálico entre parênteses são lembretes da regra.'
+      ),
+    extra: (
+      <div className="space-y-2.5">
+        {kws.length > 0 && (
+          <div className="space-y-2">
+            {kws.map((kw) => (
+              <div key={kw.en} className="rounded border border-gilt/45 bg-night-2/85 px-2.5 py-2">
+                <p className="text-[0.82rem] font-semibold text-gold-2">
+                  {kw.pt} <span className="font-normal text-fg-3">({kw.en})</span>
+                </p>
+                <p className="mt-0.5 text-[0.8rem] leading-snug text-fg-2">{kw.short}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {showOppositeLines && (
+          <div className="space-y-1.5 border-t border-line pt-2 text-[0.82rem]">
+            <p className="label">{pt ? 'Texto original (EN)' : 'Tradução (PT-BR)'}</p>
+            {oppositeLines.map((line, idx) => (
+              <p key={idx} className="leading-snug text-fg-2">
+                <RulesLine line={line} plain={pt} />
+              </p>
+            ))}
+          </div>
+        )}
+        {showOppositeFlavor && (
+          <p className="border-l-2 border-gold/35 pl-2.5 text-[0.78rem] italic text-fg-3 whitespace-pre-line">
+            {oppositeFlavor}
+          </p>
+        )}
+      </div>
+    ),
+  })
+
+  // 9. Lore (Personagens e Locais com lore > 0)
+  if (hasLoreCol) {
+    zones.push({
+      id: 'lore',
+      label: 'Lore',
+      tagAlign: 'right',
+      style: isLoc
+        ? { top: '68.6%', bottom: '10.6%', right: '3.0%', width: '8.2%', borderRadius: '0.45rem' }
+        : { top: '67.4%', bottom: '7.2%', right: '4.2%', width: '8.0%', borderRadius: '0.45rem' },
+      title: 'Lore',
+      badge: (
+        <span className="inline-flex items-center gap-1 font-bold tabular-nums text-gold-2">
+          {card.lore} <GameIcon k="L" size={13} />
+        </span>
+      ),
+      summary: isLoc ? (
+        <>
+          Gera <b>{card.lore} de lore</b> <GameIcon k="L" /> automaticamente no <b>início de cada turno seu</b> enquanto estiver na mesa. O primeiro a chegar a 20 vence.
+        </>
+      ) : (
+        <>
+          Exaurir este personagem seco para <b>sair em missão</b> garante <b>{card.lore} de lore</b> <GameIcon k="L" /> rumo aos 20 necessários para vencer.
+        </>
+      ),
+    })
+  }
+
+  // 10. Rodapé (raridade, coleção e artista)
+  zones.push({
+    id: 'footer',
+    label: 'Raridade',
+    style: isLoc
+      ? { bottom: '1.4%', left: '3.5%', right: '3.5%', height: '8.6%', borderRadius: '0.4rem' }
+      : { bottom: '1.2%', left: '4.5%', right: '4.5%', height: '5.5%', borderRadius: '0.4rem' },
+    title: 'Raridade e coleção',
+    badge: <span className="text-[0.78rem] font-semibold text-gold-2">{RARITY_PT[card.rarity] ?? card.rarity}</span>,
+    summary: (
+      <>
+        O símbolo central indica a raridade (<b>{RARITY_PT[card.rarity] ?? card.rarity}</b>), junto do número da carta (<b>nº {card.num}</b>) na coleção <b>{card.setName ?? card.set}</b> e o crédito de ilustração.
+      </>
+    ),
+    extra: isFullArt ? (
+      <p className="text-[0.8rem] text-gold-2/90">
+        Versão especial com arte estendida: joga exatamente igual à carta padrão nas regras.
+      </p>
+    ) : undefined,
+  })
+
+  return zones
+}
+
 function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; onClose: () => void }) {
   const [pt, setPt] = useState(startPt)
+  const [hovered, setHovered] = useState<HotspotId | null>(null)
+  const [pinned, setPinned] = useState<HotspotId | null>(null)
+  const [showGuides, setShowGuides] = useState(true)
   const panel = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
+
   useEffect(() => {
     closeBtn.current?.focus()
     const k = (e: KeyboardEvent) => {
@@ -503,18 +876,79 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
     }
   }, [onClose])
 
-  const big = { ...card, imgSmall: card.img }
-  const stats: [string, ReactNode][] = [
-    ['Custo', <span className="flex items-center gap-1.5">{card.cost} <span className="text-fg-3">{card.inkwell ? 'tintável' : 'não tintável'}</span></span>],
-    ...(card.strength != null ? [['Força', <span>{card.strength} <GameIcon k="S" /></span>] as [string, ReactNode]] : []),
-    ...(card.willpower != null ? [['Vontade', <span>{card.willpower} <GameIcon k="W" /></span>] as [string, ReactNode]] : []),
-    ...(card.lore != null ? [['Lore', <span>{card.lore} <GameIcon k="L" /></span>] as [string, ReactNode]] : []),
-    ...(card.move != null ? [['Mover', <span>{card.move} <GameIcon k="I" /></span>] as [string, ReactNode]] : []),
-  ]
+  const big = useMemo(() => ({ ...card, imgSmall: card.img }), [card])
+  const hotspots = useMemo(() => buildCardHotspots(card, pt), [card, pt])
+  const activeId = hovered ?? pinned
+  const activeSpot = hotspots.find((h) => h.id === activeId) ?? null
+
+  const hotspotOverlay = (
+    <div
+      data-card-hotspots="1"
+      className="absolute inset-0 z-[4]"
+      onMouseLeave={() => setHovered(null)}
+    >
+      {hotspots.map((spot) => {
+        const isActive = activeId === spot.id
+        const isDimmed = activeId !== null && !isActive
+        const alignCls =
+          spot.tagAlign === 'left'
+            ? 'left-0'
+            : spot.tagAlign === 'right'
+              ? 'right-0'
+              : 'left-1/2 -translate-x-1/2'
+        return (
+          <button
+            key={spot.id}
+            type="button"
+            data-hotspot={spot.id}
+            aria-label={`${spot.title}: ver detalhes`}
+            aria-pressed={pinned === spot.id}
+            onMouseEnter={() => setHovered(spot.id)}
+            onFocus={() => setHovered(spot.id)}
+            onBlur={() => setHovered((cur) => (cur === spot.id ? null : cur))}
+            onClick={(e) => {
+              e.stopPropagation()
+              setPinned((cur) => (cur === spot.id ? null : spot.id))
+            }}
+            className="group absolute cursor-pointer transition-all duration-150 focus:outline-none"
+            style={{
+              ...spot.style,
+              border: isActive
+                ? '2px solid #f4d37e'
+                : showGuides
+                  ? '1.5px dashed rgba(232, 199, 124, 0.45)'
+                  : '1.5px solid transparent',
+              background: isActive
+                ? 'rgba(244, 211, 126, 0.18)'
+                : showGuides && !isDimmed
+                  ? 'rgba(232, 199, 124, 0.04)'
+                  : 'transparent',
+              boxShadow: isActive
+                ? '0 0 0 2px rgba(244, 211, 126, 0.25), 0 0 16px rgba(244, 211, 126, 0.45)'
+                : undefined,
+              opacity: isDimmed ? (showGuides ? 0.28 : 0) : 1,
+              zIndex: isActive ? 6 : 4,
+            }}
+          >
+            {isActive && (
+              <span
+                data-hotspot-tag={spot.id}
+                className={`pointer-events-none absolute whitespace-nowrap rounded bg-night/95 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.04em] text-gold-2 shadow-md ring-1 ring-gold/70 ${alignCls} ${
+                  spot.tagPos === 'bottom' ? 'top-full mt-1' : 'bottom-full mb-1'
+                }`}
+              >
+                {spot.label}
+              </span>
+            )}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/70 p-3 sm:items-center sm:p-6"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/75 p-3 sm:items-center sm:p-5"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.12 } }}
@@ -522,98 +956,182 @@ function CardModal({ card, startPt, onClose }: { card: Card; startPt: boolean; o
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={card.name}
+      aria-label={card.namePt ?? card.name}
     >
       <motion.div
-        initial={{ y: 12, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 8, opacity: 0 }}
+        initial={{ y: 12, opacity: 0, scale: 0.98 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        exit={{ y: 8, opacity: 0, scale: 0.98 }}
         transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
         ref={panel}
         onClick={(e) => e.stopPropagation()}
-        className="plate relative grid w-full max-w-5xl gap-x-9 gap-y-4 !bg-night p-4 sm:p-7 md:grid-cols-[minmax(0,400px)_1fr]"
+        className={`plate relative w-full !bg-night p-4 sm:p-5 ${card.landscape ? 'max-w-[880px]' : 'max-w-[780px]'}`}
       >
-        <div className="flex justify-end md:col-span-2 md:-mb-2">
-          <button ref={closeBtn} onClick={onClose} className="btn-line !py-1.5 text-sm">
+        {/* Barra superior compacta com dados que não ficam legíveis na carta */}
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[0.8rem] text-fg-3">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-fg-2">
+              {card.inks.map((i) => (
+                <span key={i} className="inline-flex items-center gap-1 whitespace-nowrap">
+                  <InkColorIcon ink={i} size="1.15em" />
+                  {INK_BY_ID[i].pt}
+                </span>
+              ))}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>{card.setName ?? `Coleção ${card.set}`}</span>
+            <span aria-hidden="true">·</span>
+            <span className="tabular-nums">nº {card.num}</span>
+            <span aria-hidden="true">·</span>
+            <span className="rounded border border-gilt/50 bg-night-2 px-1.5 py-0.5 text-[0.72rem] font-semibold text-gold-2">
+              {RARITY_PT[card.rarity] ?? card.rarity}
+            </span>
+          </div>
+          <button ref={closeBtn} onClick={onClose} className="btn-line !px-3 !py-1 text-xs">
             Fechar
           </button>
         </div>
 
-        <div className="flex flex-col gap-3">
-          <CardImage card={big} translate={pt} onClick={() => setPt((v) => !v)} className={card.landscape ? 'w-full' : 'w-full max-w-[380px]'} eager />
-          <div className="flex w-full max-w-[380px] rounded border border-gilt text-sm font-semibold" role="group" aria-label="Idioma da carta">
-            <button onClick={() => setPt(false)} aria-pressed={!pt} className={`flex-1 px-3 py-2 ${!pt ? 'bg-gold text-night' : ''}`}>
-              Inglês (original)
-            </button>
-            <button onClick={() => setPt(true)} aria-pressed={pt} className={`flex-1 px-3 py-2 ${pt ? 'bg-gold text-night' : ''}`}>
-              Tradução do fansite
-            </button>
-          </div>
-          <p className="text-sm text-fg-3">Toque na carta ou aperte T para trocar.</p>
-          {!!card.illustrators?.length && <p className="text-sm text-fg-3">Ilustração de {card.illustrators.join(', ')}</p>}
-        </div>
-
-        <div className="min-w-0">
-          <p className="text-sm text-fg-3">
-            {card.inks.map((i) => (
-              <span key={i} className="mr-3 whitespace-nowrap">
-                <InkColorIcon ink={i} size="1.15em" className="mr-1" />
-                {INK_BY_ID[i].pt}
-              </span>
-            ))}
-            {RARITY_PT[card.rarity] ?? card.rarity} · {card.setName ?? `Coleção ${card.set}`} · nº {card.num}
-          </p>
-          <h2 className="mt-2 text-3xl font-bold sm:text-4xl">{card.namePt ?? card.name}</h2>
-          {(card.versionPt ?? card.version) && <p className="mt-1 text-xl text-fg-2">{card.versionPt ?? card.version}</p>}
-          {((card.namePt && card.namePt !== card.name) || (card.versionPt && card.versionPt !== card.version)) && (
-            <p className="mt-1 text-sm text-fg-3">
-              Em inglês: {card.name}
-              {card.version && `, ${card.version}`}
-            </p>
-          )}
-
-          <dl className="mt-5 grid grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] border-y border-line">
-            {stats.map(([k, v]) => (
-              <div key={k} className="py-2.5 pr-3">
-                <dt className="label">{k}</dt>
-                <dd className="text-lg font-semibold">{v}</dd>
+        <div
+          className={`grid items-start gap-5 ${
+            card.landscape ? 'md:grid-cols-[minmax(0,450px)_1fr]' : 'md:grid-cols-[minmax(0,335px)_1fr]'
+          }`}
+        >
+          {/* Carta com áreas interativas de destaque */}
+          <div className="mx-auto flex w-full max-w-[335px] flex-col gap-2.5 md:mx-0 md:max-w-none">
+            <CardImage
+              card={big}
+              translate={pt}
+              onClick={null}
+              overlay={hotspotOverlay}
+              className="w-full"
+              eager
+            />
+            <div className="flex items-center gap-2">
+              <div
+                className="flex flex-1 rounded border border-gilt text-xs font-semibold"
+                role="group"
+                aria-label="Idioma da carta"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPt(false)}
+                  aria-pressed={!pt}
+                  className={`flex-1 px-2.5 py-1.5 transition-colors ${!pt ? 'bg-gold text-night' : 'text-fg-2 hover:text-fg'}`}
+                >
+                  Original (EN)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPt(true)}
+                  aria-pressed={pt}
+                  className={`flex-1 px-2.5 py-1.5 transition-colors ${pt ? 'bg-gold text-night' : 'text-fg-2 hover:text-fg'}`}
+                >
+                  Tradução (PT)
+                </button>
               </div>
-            ))}
-          </dl>
-
-          <p className="mt-4 text-sm text-fg-3">{typeLine(card, true)}</p>
-
-          <div className="mt-2 divide-y divide-line">
-            {card.en.length === 0 && <p className="py-3 italic text-fg-2">Sem habilidades. Uma carta "baunilha": só os números.</p>}
-            {card.en.map((en, i) => {
-              const ptLine = card.pt[i]
-              const showEn = !!ptLine && ptLine !== en
-              return (
-                <div key={i} className="py-3">
-                  <p className="leading-relaxed">
-                    <RulesLine line={ptLine ?? en} />
-                  </p>
-                  {showEn && (
-                    <p className="mt-1 text-sm leading-snug text-fg-3">
-                      <span className="label mr-1.5">EN</span>
-                      <RulesLine line={en} plain />
-                    </p>
-                  )}
-                </div>
-              )
-            })}
+              <button
+                type="button"
+                onClick={() => setShowGuides((v) => !v)}
+                aria-pressed={showGuides}
+                title="Mostrar ou ocultar contornos das áreas na carta"
+                className={`rounded border px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                  showGuides
+                    ? 'border-gilt/70 bg-gold/10 text-gold-2'
+                    : 'border-line text-fg-3 hover:border-fg-3 hover:text-fg'
+                }`}
+              >
+                Áreas
+              </button>
+            </div>
           </div>
 
-          {card.flavorEn && (
-            <blockquote className="mt-3 border-l-2 border-gold/40 pl-3 text-[0.95rem] italic">
-              <p className="whitespace-pre-line">{card.flavorPt ?? card.flavorEn}</p>
-              {card.flavorPt && card.flavorPt !== card.flavorEn && <p className="mt-1 whitespace-pre-line text-fg-3">{card.flavorEn}</p>}
-            </blockquote>
-          )}
+          {/* Painel contextual: detalhes da área em foco + informações compactas extras */}
+          <div className="flex min-w-0 flex-col gap-3.5">
+            <div
+              data-hotspot-inspector="1"
+              className={`min-h-[156px] rounded-md border p-3.5 transition-colors ${
+                activeSpot
+                  ? 'border-gilt/75 bg-night-2/85'
+                  : 'border-line/80 bg-night-2/45'
+              }`}
+            >
+              {activeSpot ? (
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h3 className="font-display text-base font-bold text-gold-2">{activeSpot.title}</h3>
+                    <div className="flex items-center gap-2">
+                      {activeSpot.badge}
+                      {pinned === activeSpot.id && (
+                        <button
+                          type="button"
+                          onClick={() => setPinned(null)}
+                          aria-label="Desafixar área"
+                          className="rounded border border-line px-1.5 py-0.5 text-[0.7rem] text-fg-3 hover:border-fg-3 hover:text-fg"
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-[0.88rem] leading-relaxed text-fg-2">{activeSpot.summary}</div>
+                  {activeSpot.extra}
+                </div>
+              ) : (
+                <div className="flex h-full min-h-[124px] flex-col justify-center gap-1.5 text-fg-2">
+                  <p className="text-[0.88rem] font-medium text-fg">
+                    Passe o mouse sobre qualquer área destacada da carta
+                  </p>
+                  <p className="text-[0.8rem] text-fg-3">
+                    Veja o que cada número, símbolo ou seção significa — ou toque em uma parte abaixo para fixar.
+                  </p>
+                </div>
+              )}
+            </div>
 
-          <p className="mt-5 text-sm text-fg-3">
-            {card.reviewed ? 'Tradução revisada à mão.' : 'Tradução automática ajustada com o glossário do site. Pode ter erros.'}
-          </p>
+            {/* Seleção rápida sincronizada com as áreas da carta */}
+            <div>
+              <p className="label mb-1.5">Partes desta carta</p>
+              <div className="flex flex-wrap gap-1.5" onMouseLeave={() => setHovered(null)}>
+                {hotspots.map((spot) => {
+                  const isActive = activeId === spot.id
+                  return (
+                    <button
+                      key={spot.id}
+                      type="button"
+                      data-hotspot-chip={spot.id}
+                      aria-pressed={pinned === spot.id}
+                      onMouseEnter={() => setHovered(spot.id)}
+                      onFocus={() => setHovered(spot.id)}
+                      onBlur={() => setHovered((cur) => (cur === spot.id ? null : cur))}
+                      onClick={() => setPinned((cur) => (cur === spot.id ? null : spot.id))}
+                      className={`rounded border px-2 py-1 text-xs font-semibold transition-colors ${
+                        isActive
+                          ? 'border-gold bg-gold/18 text-gold-2'
+                          : 'border-line bg-night-2/60 text-fg-2 hover:border-gilt/70 hover:text-fg'
+                      }`}
+                    >
+                      {spot.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            {/* Metadados compactos que não estão evidentes na carta */}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-line pt-2.5 text-xs text-fg-3">
+              {!!card.illustrators?.length && (
+                <span>
+                  Ilustração: <span className="text-fg-2">{card.illustrators.join(', ')}</span>
+                </span>
+              )}
+              <span>
+                {card.reviewed
+                  ? 'Tradução revisada à mão'
+                  : 'Tradução automática com glossário'}
+              </span>
+            </div>
+          </div>
         </div>
       </motion.div>
     </motion.div>
