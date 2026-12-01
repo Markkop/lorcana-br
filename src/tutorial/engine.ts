@@ -35,6 +35,7 @@ export type Op =
   | { op: 'turn'; who: Owner }
   | { op: 'phase'; p: number }
   | { op: 'draw'; who: Owner; n?: number }
+  | { op: 'returnDeck'; uid: string }
   | { op: 'ink'; uid: string }
   | { op: 'play'; uid: string; exerted?: boolean }
   | { op: 'quest'; uid: string }
@@ -65,7 +66,7 @@ export const challenger = (c: Card) => {
 }
 
 /* ---------- estado inicial ---------- */
-const ME_DECK = ['stitch-newdog', 'aurora-regal', 'ariel-singer', 'lilo-wish', 'mcduck-manor', 'let-it-go', 'stitch-rockstar', 'mickey-friend', 'cri-kee', 'hakuna-matata', 'pride-lands']
+const ME_DECK = ['stitch-newdog', 'aurora-regal', 'ariel-singer', 'lilo-wish', 'mcduck-manor', 'let-it-go', 'hades-schemer', 'stitch-rockstar', 'mickey-friend', 'cri-kee', 'hakuna-matata', 'pride-lands']
 const OPP_DECK = ['captain-hook', 'gaston', 'hercules', 'peter-pan-rush', 'robin-hood', 'eeyore', 'fire-cannons', 'mickey-tailor', 'maleficent-dragon', 'dragon-fire', 'grab-your-sword']
 
 export const UID: Record<string, string> = {}
@@ -227,6 +228,13 @@ export function apply(prev: GS, o: Op): GS {
         s.deckCount[o.who]--
       }
       break
+    case 'returnDeck': {
+      const owner = s.cards[o.uid].owner
+      moveTo(s, o.uid, 'deck')
+      s.deckCount[owner]++
+      log(`${WHO(owner)} devolveu ${nm(s, o.uid)} ao deck`, owner)
+      break
+    }
     case 'ink':
       log(s.cards[o.uid].owner === 'me' ? `Você pôs ${nm(s, o.uid)} no tinteiro` : 'Oponente pôs uma carta no tinteiro', s.cards[o.uid].owner)
       moveTo(s, o.uid, 'ink')

@@ -2,6 +2,7 @@ import type { Op, Owner } from './engine'
 
 export type Expect =
   | { kind: 'next'; label?: string }
+  | { kind: 'mulligan'; uid: string }
   | { kind: 'ink' | 'play' | 'quest'; uid: string; fail?: boolean }
   | { kind: 'challenge'; uid: string; target: string }
   | { kind: 'sing'; uid: string; singer: string; target: string }
@@ -25,6 +26,8 @@ const main: Op = { op: 'phase', p: 3 }
 
 export function expectOps(e: Expect): Op[] {
   switch (e.kind) {
+    case 'mulligan':
+      return [{ op: 'returnDeck', uid: e.uid }, { op: 'draw', who: 'me' }]
     case 'ink':
       return [{ op: 'ink', uid: e.uid }]
     case 'play':
@@ -71,10 +74,18 @@ export const STEPS: Step[] = [
   },
   {
     chapter: 'Preparação',
-    say: 'Pode trocar cartas da mão uma vez (mulligan).',
-    note: 'Esta mão já está ótima.',
-    hl: ['me-hand'],
-    expect: N('Manter mão'),
+    say: 'Mulligan: devolva cartas pesadas ao fundo do deck e compre novas (1 vez).',
+    note: 'Hades custa 7 e não vira tinta. Marque-o e troque.',
+    hl: ['m-hades-schemer'],
+    expect: { kind: 'mulligan', uid: 'm-hades-schemer' },
+    win: 'Carta trocada e deck embaralhado!',
+  },
+  {
+    chapter: 'Preparação',
+    say: 'Hades voltou ao fundo do deck e você comprou o Stitch Rock Star.',
+    note: 'Depois de comprar, embaralhe o deck.',
+    hl: ['m-stitch-rockstar'],
+    expect: N('Começar turno 1'),
   },
 
   /* -------------------- TURNO 1 -------------------- */

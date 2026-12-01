@@ -1,4 +1,14 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
@@ -47,6 +57,7 @@ const DELAY: Record<Op['op'], number> = {
   turn: 600,
   phase: 320,
   draw: 150,
+  returnDeck: 680,
   ink: 550,
   play: 650,
   quest: 880,
@@ -76,9 +87,12 @@ export default function Tutorial() {
   const [fx, setFx] = useState<Fx[]>([])
   const [sheet, setSheet] = useState<string | null>(null)
   const [tg, setTg] = useState<Targeting | null>(null)
+  const [mulliganSel, setMulliganSel] = useState(false)
+  const [shuffling, setShuffling] = useState(false)
   const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'bad' | 'info'; id: number } | null>(null)
   const [shake, setShake] = useState<string | null>(null)
   const [won, setWon] = useState(false)
+  const stageRef = useRef<HTMLDivElement>(null)
   const token = useRef(0)
   const sRef = useRef(s)
   sRef.current = s
@@ -120,6 +134,10 @@ export default function Tutorial() {
         const back = after.cards[o.a].dmg - before.cards[o.a].dmg
         if (back) add.push({ id: id + 0.2, kind: 'dmg', uid: o.a, n: back })
       }
+      if (o.op === 'returnDeck') {
+        setShuffling(true)
+        setTimeout(() => setShuffling(false), 850)
+      }
       sRef.current = after
       setS(after)
       if (add.length) {
@@ -138,6 +156,7 @@ export default function Tutorial() {
       setIdx(i)
       setSheet(null)
       setTg(null)
+      setMulliganSel(false)
       if (i >= STEPS.length) {
         setWon(true)
         return
@@ -154,6 +173,8 @@ export default function Tutorial() {
     setWon(false)
     setSheet(null)
     setTg(null)
+    setMulliganSel(false)
+    setShuffling(false)
     setFx([])
     const ns = replay(i, true)
     sRef.current = ns
@@ -166,6 +187,7 @@ export default function Tutorial() {
     async (e: Expect) => {
       setSheet(null)
       setTg(null)
+      setMulliganSel(false)
       const ok = await run(expectOps(e))
       if (!ok) return
       const w = STEPS[idx].win
@@ -178,7 +200,7 @@ export default function Tutorial() {
   const e = step?.expect
   const expectsCard = e && 'uid' in e ? e.uid : null
 
-  /* Atalho de teclado: Enter/Espaço avança passos informativos, Esc cancela alvo */
+  /* Atalho de teclado: Enter/Seta avança passos informativos ou confirma Mulligan; Esc cancela alvo */
   useEffect(() => {
     const onKey = (ev: KeyboardEvent) => {
       if (sheet || won) return
@@ -186,15 +208,18 @@ export default function Tutorial() {
         setTg(null)
         return
       }
+      if (document.activeElement?.tagName === 'BUTTON' || document.activeElement?.tagName === 'A') return
       if (!busy && e?.kind === 'next' && (ev.key === 'Enter' || ev.key === 'ArrowRight')) {
-        if (document.activeElement?.tagName === 'BUTTON' || document.activeElement?.tagName === 'A') return
         ev.preventDefault()
         enter(idx + 1)
+      } else if (!busy && e?.kind === 'mulligan' && mulliganSel && ev.key === 'Enter') {
+        ev.preventDefault()
+        complete(e)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [sheet, won, tg, busy, e, enter, idx])
+  }, [sheet, won, tg, busy, e, mulliganSel, enter, complete, idx])
 
   /* ---------- ações do jogador ---------- */
   const onAction = (kind: string, uid: string) => {
@@ -252,6 +277,17 @@ export default function Tutorial() {
   const onTapCard = (uid: string) => {
     if (busy) return
     if (tg) return onTarget(uid)
+    if (e?.kind === 'mulligan') {
+      if (uid === e.uid) {
+        setMulliganSel((v) => !v)
+        return
+      }
+      const inst = s.cards[uid]
+      if (inst?.owner === 'me' && inst.zone === 'hand') {
+        say('Boa carta inicial. Marque o Hades (custo 7).', 'info')
+        return
+      }
+    }
     setSheet(uid)
   }
 
@@ -269,16 +305,16 @@ export default function Tutorial() {
   }
 
   /* ---------- destaques ---------- */
-  const hl = useMemo(() => {
-    const set = new Set(step?.hl ?? [])
-    const t = tgExpected()
+  const hlIds = useMemo(() => {
     if (tg) {
-      set.clear()
-      if (t) set.add(t)
+      const t = tgExpected()
+      return t ? [t] : []
     }
-    return set
+    return step?.hl ?? []
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, tg, e])
+
+  const hl = useMemo(() => new Set(hlIds), [hlIds])
   const dimming = hl.size > 0 && !busy
 
   const ctx: BoardCtx = {
@@ -290,6 +326,8 @@ export default function Tutorial() {
     tapCard: onTapCard,
     hint: !tg && !sheet && !busy ? expectsCard : null,
     targeting: !!tg,
+    mulliganUid: e?.kind === 'mulligan' && mulliganSel ? e.uid : null,
+    shuffling,
   }
 
   return (
@@ -301,20 +339,25 @@ export default function Tutorial() {
     >
       <TopBar idx={idx} jump={jump} />
 
-      <div className="tabletop relative flex min-h-0 flex-1 flex-col overflow-hidden">
-        <CoachRibbon
+      <div ref={stageRef} className="tabletop relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <LayoutGroup>
+          <Board ctx={ctx} onPass={onPass} passHl={hl.has('pass')} />
+        </LayoutGroup>
+
+        <CoachCallout
+          stageRef={stageRef}
           idx={idx}
+          hlIds={hlIds}
           busy={busy}
+          hidden={!!sheet || won}
           next={() => enter(idx + 1)}
           back={() => idx > 0 && jump(idx - 1)}
           doForMe={doForMe}
           tg={tg}
           cancelTg={() => setTg(null)}
+          mulliganSel={mulliganSel}
+          confirmMulligan={() => e && complete(e)}
         />
-
-        <LayoutGroup>
-          <Board ctx={ctx} onPass={onPass} passHl={hl.has('pass')} />
-        </LayoutGroup>
 
         <AnimatePresence>
           {toast && (
@@ -402,27 +445,175 @@ function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Faixa compacta de orientação (sem barra lateral verbosa)             */
+/* Balão contextual ancorado perto da área destacada                    */
 /* ------------------------------------------------------------------ */
-function CoachRibbon({
+type CalloutPos = {
+  left: number
+  top: number
+  arrow: 'top' | 'bottom' | null
+  arrowX: number
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
+
+function CoachCallout({
+  stageRef,
   idx,
+  hlIds,
   busy,
+  hidden,
   next,
   back,
   doForMe,
   tg,
   cancelTg,
+  mulliganSel,
+  confirmMulligan,
 }: {
+  stageRef: RefObject<HTMLDivElement | null>
   idx: number
+  hlIds: string[]
   busy: boolean
+  hidden: boolean
   next: () => void
   back: () => void
   doForMe: () => void
   tg: Targeting | null
   cancelTg: () => void
+  mulliganSel: boolean
+  confirmMulligan: () => void
 }) {
+  const boxRef = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<CalloutPos | null>(null)
   const step = STEPS[idx]
-  if (!step) return null
+  const visible = !!step && !busy && !hidden
+  const hlKey = hlIds.join(',')
+
+  const measure = useCallback(() => {
+    const stage = stageRef.current
+    const box = boxRef.current
+    if (!stage || !box || !visible) return
+
+    const sr = stage.getBoundingClientRect()
+    const W = sr.width
+    const H = sr.height
+    const bw = box.offsetWidth || Math.min(W - 20, 340)
+    const bh = box.offsetHeight || 104
+    const PAD = 10
+    const GAP = 16
+
+    const rects = hlIds
+      .map((id) => {
+        const safe = id.replace(/"/g, '\\"')
+        return stage.querySelector<HTMLElement>(`[data-uid="${safe}"], [data-zone="${safe}"]`)
+      })
+      .filter((el): el is HTMLElement => !!el)
+      .map((el) => {
+        const b = el.getBoundingClientRect()
+        return {
+          left: b.left - sr.left,
+          right: b.right - sr.left,
+          top: b.top - sr.top,
+          bottom: b.bottom - sr.top,
+          cx: (b.left + b.right) / 2 - sr.left,
+          cy: (b.top + b.bottom) / 2 - sr.top,
+        }
+      })
+
+    if (rects.length === 0) {
+      setPos({
+        left: clamp((W - bw) / 2, PAD, W - bw - PAD),
+        top: clamp((H - bh) / 2, PAD, H - bh - PAD),
+        arrow: null,
+        arrowX: bw / 2,
+      })
+      return
+    }
+
+    // Dois ou mais alvos em metades opostas: posiciona entre eles sem cobrir nenhum
+    if (rects.length >= 2) {
+      const sorted = [...rects].sort((a, b) => a.cy - b.cy)
+      const upper = sorted[0]
+      const lower = sorted[sorted.length - 1]
+      const gap = lower.top - upper.bottom
+      const spansHalves = upper.cy < H * 0.45 && lower.cy > H * 0.55
+
+      if (gap >= bh + 14) {
+        const midX = (upper.cx + lower.cx) / 2
+        setPos({
+          left: clamp(midX - bw / 2, PAD, W - bw - PAD),
+          top: clamp(upper.bottom + (gap - bh) / 2, PAD, H - bh - PAD),
+          arrow: null,
+          arrowX: bw / 2,
+        })
+        return
+      }
+
+      if (spansHalves && hlIds.includes('opp-area') && hlIds.includes('me-area')) {
+        setPos({
+          left: clamp((W - bw) / 2, PAD, W - bw - PAD),
+          top: clamp((upper.bottom + lower.top) / 2 - bh / 2, PAD, H - bh - PAD),
+          arrow: null,
+          arrowX: bw / 2,
+        })
+        return
+      }
+    }
+
+    // Alvo único ou alvos agrupados na mesma metade
+    const target =
+      rects.length === 1
+        ? rects[0]
+        : {
+            left: Math.min(...rects.map((r) => r.left)),
+            right: Math.max(...rects.map((r) => r.right)),
+            top: Math.min(...rects.map((r) => r.top)),
+            bottom: Math.max(...rects.map((r) => r.bottom)),
+            cx: rects.reduce((acc, r) => acc + r.cx, 0) / rects.length,
+            cy: rects.reduce((acc, r) => acc + r.cy, 0) / rects.length,
+          }
+
+    const spaceAbove = target.top - PAD - GAP
+    const spaceBelow = H - target.bottom - PAD - GAP
+
+    // Se o alvo está na metade inferior, prefere acima; na superior, prefere abaixo
+    let placeAbove = target.cy >= H * 0.46
+    if (placeAbove && spaceAbove < bh && spaceBelow >= bh) placeAbove = false
+    else if (!placeAbove && spaceBelow < bh && spaceAbove >= bh) placeAbove = true
+    else if (spaceAbove < bh && spaceBelow < bh) placeAbove = spaceAbove >= spaceBelow
+
+    const left = clamp(target.cx - bw / 2, PAD, W - bw - PAD)
+    const top = placeAbove
+      ? clamp(target.top - bh - GAP, PAD, H - bh - PAD)
+      : clamp(target.bottom + GAP, PAD, H - bh - PAD)
+    const arrowX = clamp(target.cx - left, 18, bw - 18)
+
+    setPos({
+      left,
+      top,
+      arrow: placeAbove ? 'bottom' : 'top',
+      arrowX,
+    })
+  }, [stageRef, hlIds, visible])
+
+  useLayoutEffect(() => {
+    if (!visible) return
+    measure()
+    const t1 = setTimeout(measure, 90)
+    const t2 = setTimeout(measure, 380)
+    const ro = new ResizeObserver(() => measure())
+    if (stageRef.current) ro.observe(stageRef.current)
+    if (boxRef.current) ro.observe(boxRef.current)
+    window.addEventListener('resize', measure)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+      ro.disconnect()
+      window.removeEventListener('resize', measure)
+    }
+  }, [measure, visible, idx, hlKey, tg?.stage, mulliganSel, stageRef])
+
+  if (!visible || !step) return null
   const e = step.expect
   const tgText =
     tg &&
@@ -436,61 +627,87 @@ function CoachRibbon({
           ? 'Sobre qual personagem?'
           : 'Para qual local?')
 
+  const mulliganReady = e.kind === 'mulligan' && mulliganSel
+
   return (
-    <div className="z-20 shrink-0 px-2 pt-1.5 sm:px-4 sm:pt-2">
-      <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-2.5 rounded-lg border border-gilt/75 bg-night/92 px-3 py-1.5 shadow-[0_8px_24px_rgb(0_0_0/.7)] sm:gap-4 sm:px-4 sm:py-2">
-        <div className="min-w-0 flex-1">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={idx + (tg ? tg.stage : '')}
-              initial={{ opacity: 0, y: 3 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -2 }}
-              transition={{ duration: 0.14 }}
-              className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5"
-            >
-              <p className="text-[0.9rem] font-semibold leading-snug text-fg sm:text-[1rem]">
-                <Icons text={tgText ?? step.say} />
-              </p>
-              {step.note && !tg && (
-                <p className="text-[0.8rem] leading-snug text-fg-2 sm:text-[0.86rem]">
-                  <Icons text={step.note} />
-                </p>
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
+    <motion.div
+      ref={boxRef}
+      data-callout="1"
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{
+        opacity: pos ? 1 : 0,
+        scale: 1,
+        x: pos?.left ?? 0,
+        y: pos?.top ?? 0,
+      }}
+      transition={{
+        opacity: { duration: 0.16 },
+        scale: { duration: 0.16 },
+        x: { duration: 0.22, ease: [0.2, 0.7, 0.3, 1] },
+        y: { duration: 0.22, ease: [0.2, 0.7, 0.3, 1] },
+      }}
+      style={{ position: 'absolute', left: 0, top: 0 }}
+      className="z-40 w-[min(calc(100%-20px),340px)] rounded-[8px] border border-gold/80 bg-night/96 px-3.5 py-2.5 shadow-[0_16px_38px_rgb(0_0_0/.88),0_0_0_1px_rgb(226_188_98/.18)] sm:w-[min(calc(100%-24px),368px)] sm:px-4 sm:py-3"
+    >
+      {/* Ponteiro dourado voltado para a área destacada */}
+      {pos?.arrow === 'bottom' && (
+        <span
+          aria-hidden
+          style={{ left: pos.arrowX }}
+          className="pointer-events-none absolute -bottom-[6px] h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-gold/80 bg-night"
+        />
+      )}
+      {pos?.arrow === 'top' && (
+        <span
+          aria-hidden
+          style={{ left: pos.arrowX }}
+          className="pointer-events-none absolute -top-[6px] h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-gold/80 bg-night"
+        />
+      )}
 
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            onClick={back}
-            disabled={idx === 0}
-            aria-label="Passo anterior"
-            className="rounded border border-line bg-night-2 px-2 py-1 text-[0.78rem] text-fg-2 transition-colors hover:border-fg-3 hover:text-fg disabled:opacity-25 sm:px-2.5"
-          >
-            <span className="sm:hidden">←</span>
-            <span className="hidden sm:inline">Voltar</span>
-          </button>
+      <p className="text-[0.88rem] font-semibold leading-snug text-fg sm:text-[0.95rem]">
+        <Icons text={tgText ?? step.say} />
+      </p>
+      {step.note && !tg && (
+        <p className="mt-1 text-[0.78rem] leading-snug text-fg-2 sm:text-[0.84rem]">
+          <Icons text={step.note} />
+        </p>
+      )}
 
-          {busy ? (
-            <span className="px-2 text-[0.8rem] text-fg-3">Jogando…</span>
-          ) : e.kind === 'next' ? (
-            <button onClick={next} className="btn !px-3 !py-1 text-[0.84rem] sm:!px-4 sm:!py-1.5">
+      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line/60 pt-2">
+        <button
+          onClick={back}
+          disabled={idx === 0}
+          aria-label="Passo anterior"
+          className="rounded border border-line bg-night-2 px-2 py-1 text-[0.76rem] text-fg-2 transition-colors hover:border-fg-3 hover:text-fg disabled:opacity-25 sm:px-2.5"
+        >
+          Voltar
+        </button>
+
+        <div className="flex items-center gap-2">
+          {e.kind === 'next' ? (
+            <button onClick={next} className="btn !px-3.5 !py-1 text-[0.82rem] sm:!px-4 sm:!py-1.5 sm:text-[0.86rem]">
               {e.label ?? 'Continuar'}
             </button>
+          ) : mulliganReady ? (
+            <button
+              onClick={confirmMulligan}
+              className="btn !px-3.5 !py-1 text-[0.82rem] sm:!px-4 sm:!py-1.5 sm:text-[0.86rem]"
+            >
+              Trocar (1)
+            </button>
           ) : tg ? (
-            <button onClick={cancelTg} className="btn-line !px-2.5 !py-1 text-[0.82rem]">
+            <button onClick={cancelTg} className="btn-line !px-2.5 !py-1 text-[0.8rem]">
               Cancelar
             </button>
           ) : (
             <button onClick={doForMe} className="btn-line !px-2.5 !py-1 text-[0.78rem] text-fg-2">
-              <span className="sm:hidden">Fazer</span>
-              <span className="hidden sm:inline">Fazer por mim</span>
+              Fazer por mim
             </button>
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   )
 }
 
@@ -506,17 +723,19 @@ type BoardCtx = {
   tapCard: (uid: string) => void
   hint: string | null
   targeting: boolean
+  mulliganUid: string | null
+  shuffling: boolean
 }
 
 function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
   const { s } = ctx
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between px-1.5 pb-1 pt-0.5 [--cw:min(18.5vw,9.2dvh,calc((100dvh-195px)/5.35))] sm:px-4 md:[--cw:min(11vw,10.2dvh,calc((100dvh-175px)/5.3))] lg:[--cw:min(8.8vw,11.2dvh,calc((100dvh-155px)/5.25))]">
-      {/* Palco 3D com a mão do oponente apoiada logo atrás da borda superior do tapete */}
-      <div className="flex min-h-0 w-full max-w-[1120px] flex-1 flex-col items-center justify-center px-1 sm:px-3">
+    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between px-1.5 pb-1 pt-1 [--cw:min(19vw,10.2dvh,calc((100dvh-140px)/5.2))] sm:px-4 md:[--cw:min(11.5vw,11.2dvh,calc((100dvh-125px)/5.15))] lg:[--cw:min(9.4vw,12dvh,calc((100dvh-115px)/5.1))]">
+      {/* Palco 3D com a mão do oponente sobreposta à borda superior do tapete */}
+      <div className="relative flex min-h-0 w-full max-w-[1120px] flex-1 flex-col items-center justify-center px-1 sm:px-3">
         <OppHand s={s} />
-        <div className="playmat-stage w-full">
-          <div className="playmat flex w-full flex-col justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-5 sm:py-3">
+        <div className="playmat-stage relative z-10 w-full">
+          <div className="playmat flex w-full flex-col justify-between gap-1.5 px-2.5 pb-2 pt-4 sm:gap-2 sm:px-5 sm:pb-3 sm:pt-5">
             <PlaymatEtching />
 
             {/* Metade do oponente */}
@@ -595,18 +814,25 @@ function Zone({
 }) {
   const on = ctx.hl.has(id)
   return (
-    <div className={`relative rounded-lg transition-shadow ${on ? 'z-20 hl-halo' : ''} ${className}`} style={style}>
+    <div
+      data-zone={id}
+      className={`relative rounded-lg transition-shadow ${on ? 'z-20 hl-halo' : ''} ${className}`}
+      style={style}
+    >
       {children}
     </div>
   )
 }
 
-/** Mão do oponente em leque invertido logo atrás da borda superior do tapete */
+/** Mão do oponente em leque invertido sobreposta à borda superior do tapete */
 function OppHand({ s }: { s: GS }) {
   const hand = inZone(s, 'opp', 'hand')
   const mid = (hand.length - 1) / 2
   return (
-    <div className="relative z-0 -mb-3 flex h-[calc(var(--cw)*0.46)] shrink-0 items-start justify-center overflow-visible sm:-mb-4">
+    <div
+      data-zone="opp-hand"
+      className="pointer-events-none relative z-30 -mb-5 flex h-[calc(var(--cw)*0.54)] shrink-0 items-start justify-center overflow-visible sm:-mb-6"
+    >
       {hand.map((c, i) => {
         const offset = i - mid
         return (
@@ -614,11 +840,11 @@ function OppHand({ s }: { s: GS }) {
             key={c.uid}
             layoutId={c.uid}
             transition={EASE}
-            className="w-[calc(var(--cw)*0.56)] origin-bottom drop-shadow-[0_6px_8px_rgb(0_0_0/.8)]"
+            className="w-[calc(var(--cw)*0.62)] origin-top drop-shadow-[0_10px_14px_rgb(0_0_0/.85)]"
             style={{
-              marginLeft: i ? 'calc(var(--cw) * -0.22)' : 0,
-              rotate: `${-offset * 2.4}deg`,
-              y: Math.abs(offset) * 1.6,
+              marginLeft: i ? 'calc(var(--cw) * -0.24)' : 0,
+              rotate: `${-offset * 2.8}deg`,
+              y: Math.max(0, 6 - Math.abs(offset) * 1.4),
             }}
           >
             <CardBack className="w-full" />
@@ -710,7 +936,7 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
 
 /** Fileira de mesa: Lore, Tinteiro, Descarte e Baralho 3D (espelhado para o oponente) */
 function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
-  const { s } = ctx
+  const { s, shuffling } = ctx
   const ink = inZone(s, owner, 'ink')
   const deck = inZone(s, owner, 'deck').slice(0, 6)
   const discard = inZone(s, owner, 'discard')
@@ -799,14 +1025,22 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
         ctx={ctx}
         className="relative h-[calc(var(--cw)*0.58*1.4)] w-[calc(var(--cw)*0.58)] shrink-0"
       >
-        <div className="deck-stack relative h-full w-full -translate-y-[3px]">
+        <motion.div
+          animate={
+            mine && shuffling
+              ? { x: [0, -5, 5, -3, 3, 0], rotate: [0, -3.5, 3.5, -2, 0] }
+              : { x: 0, rotate: 0 }
+          }
+          transition={{ duration: 0.45, ease: [0.2, 0.7, 0.3, 1] }}
+          className="deck-stack relative h-full w-full -translate-y-[3px]"
+        >
           <CardBack className="w-full" />
           {deck.map((c) => (
             <motion.div key={c.uid} layoutId={c.uid} transition={EASE} className="absolute inset-0">
               <CardBack className="w-full" />
             </motion.div>
           ))}
-        </div>
+        </motion.div>
         <span className="token-3d absolute -bottom-1.5 -right-1.5 z-10 grid min-w-[20px] place-items-center rounded-full border border-gold-2/70 bg-night px-1 py-0.5 text-[0.62rem] font-bold leading-none tabular-nums text-gold-2">
           {s.deckCount[owner]}
         </span>
@@ -993,6 +1227,7 @@ function CenterRail({
 
       {/* Moeda física 3D de Passar Turno */}
       <button
+        data-zone="pass"
         onClick={onPass}
         disabled={!mine}
         className={`relative shrink-0 rounded-full px-3.5 py-1 text-[0.76rem] font-bold tracking-[0.03em] transition-all disabled:opacity-45 sm:px-4 sm:py-1.5 sm:text-[0.82rem] ${
@@ -1011,7 +1246,7 @@ function CenterRail({
 
 /** Sua mão em leque 3D natural na borda frontal da mesa */
 function Hand({ ctx }: { ctx: BoardCtx }) {
-  const { s, hl, dimming } = ctx
+  const { s, hl, dimming, mulliganUid } = ctx
   const hand = inZone(s, 'me', 'hand')
   const mid = (hand.length - 1) / 2
   const spread = hand.length > 6 ? 2.6 : 3.4
@@ -1024,28 +1259,34 @@ function Hand({ ctx }: { ctx: BoardCtx }) {
     >
       {hand.map((c, i) => {
         const on = hl.has(c.uid)
+        const marked = mulliganUid === c.uid
         const offset = i - mid
-        const angle = on ? 0 : offset * spread
-        const arcY = on ? -16 : Math.pow(Math.abs(offset), 1.5) * 2.2
+        const angle = on || marked ? 0 : offset * spread
+        const arcY = marked ? -24 : on ? -14 : Math.pow(Math.abs(offset), 1.5) * 2.2
         return (
           <motion.div
             key={c.uid}
             layoutId={c.uid}
             transition={EASE}
-            animate={{ rotate: angle, y: arcY }}
+            animate={{ rotate: angle, y: arcY, scale: marked ? 1.05 : 1 }}
             whileHover={{ y: -24, rotate: 0, scale: 1.09, zIndex: 40 }}
             className={`relative w-[calc(var(--cw)*1.08)] shrink-0 origin-bottom cursor-pointer drop-shadow-[0_10px_18px_rgb(0_0_0/.85)] transition-opacity ${
               dimming && !on ? 'opacity-50' : ''
             }`}
             style={{
               marginLeft: i ? `calc(var(--cw) * ${hand.length > 5 ? -0.36 : -0.22})` : 0,
-              zIndex: on ? 30 : i + 1,
+              zIndex: marked ? 35 : on ? 30 : i + 1,
             }}
             data-uid={c.uid}
             onClick={() => ctx.tapCard(c.uid)}
           >
-            <div className={`rounded-[5%/3.5%] ${on ? 'hl-halo' : ''}`}>
+            <div className={`relative rounded-[5%/3.5%] ${on ? 'hl-halo' : ''}`}>
               <CardImage card={card(s, c.uid)} onClick={null} eager />
+              {marked && (
+                <span className="token-3d pointer-events-none absolute -top-2.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border border-mark bg-gold px-2 py-0.5 text-[0.64rem] font-extrabold uppercase tracking-[0.08em] text-night shadow-[0_4px_10px_rgb(0_0_0/.8)]">
+                  Devolver
+                </span>
+              )}
             </div>
           </motion.div>
         )

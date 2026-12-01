@@ -106,8 +106,10 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   costura dourada e emblema hexagonal gravado, inclinado em perspectiva 3D
   sobre mesa de madeira escura (`wood`). Pilha de 60 cartas com espessura
   física, trilhas de Lore (0–20) com pino deslizante, fichas 3D de dano,
-  moeda de passar turno e mão em leque curvo à frente. Orientação em faixa
-  compacta no topo, sem barra lateral nem diário verboso.
+  moeda de passar turno, mão do oponente sobreposta à borda superior do
+  tapete e sua mão em leque curvo à frente. Orientação em balão contextual
+  ancorado junto à carta ou área destacada, com os botões de ação e avanço
+  no próprio balão, sem faixa fixa no topo nem barra lateral verbosa.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,
