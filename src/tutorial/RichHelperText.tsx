@@ -668,8 +668,8 @@ function HelpDetailModal({
         className="plate relative max-h-[90dvh] w-full max-w-[540px] overflow-y-auto !bg-night p-4 shadow-[0_24px_64px_rgb(0_0_0/.92)] sm:p-5"
       >
         {/* Barra superior com Voltar (se navegou de outro termo) e Fechar */}
-        <div className="mb-3 flex items-center justify-between gap-2 border-b border-line/70 pb-2">
-          <div className="flex items-center gap-2">
+        <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div>
             {canGoBack && (
               <button
                 type="button"
@@ -680,15 +680,6 @@ function HelpDetailModal({
                 ← Voltar
               </button>
             )}
-            <span className="text-[0.68rem] font-bold uppercase tracking-[0.12em] text-fg-3">
-              {target.kind === 'card'
-                ? 'Detalhes da carta'
-                : target.kind === 'keyword'
-                  ? 'Palavra-chave de Lorcana'
-                  : target.kind === 'ink'
-                    ? 'Tinta de Lorcana'
-                    : 'Regra do jogo'}
-            </span>
           </div>
           <button
             type="button"
@@ -820,15 +811,8 @@ function ExampleCardStrip({
   return (
     <div
       data-example-cards="1"
-      className="rounded-[8px] border border-line/75 bg-night-2/55 px-2.5 pb-2.5 pt-2"
+      className="rounded-[8px] border border-line/75 bg-night-2/55 p-2"
     >
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <span className="text-[0.65rem] font-bold uppercase tracking-[0.11em] text-fg-3">
-          Exemplos de cartas
-        </span>
-        <span className="text-[0.68rem] text-fg-3">Clique para ver completa</span>
-      </div>
-
       <div className="mx-auto grid max-w-[400px] grid-cols-3 gap-2 sm:gap-2.5">
         {items.map((item) => {
           const title = item.card.namePt ?? item.card.name
@@ -839,7 +823,8 @@ function ExampleCardStrip({
               data-example-card={item.cardKey ?? item.card.id}
               onClick={() => onNavigate({ kind: 'card', cardKey: item.cardKey, card: item.card })}
               aria-label={`Ver carta completa: ${title}`}
-              className="group flex min-w-0 flex-col items-center gap-1 rounded-[6px] border border-line/75 bg-night/75 p-1 text-center transition-all hover:-translate-y-0.5 hover:border-gold/80 hover:bg-night focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+              title={title}
+              className="group flex min-w-0 items-center justify-center rounded-[6px] border border-line/75 bg-night/75 p-1 transition-all hover:-translate-y-0.5 hover:border-gold/80 hover:bg-night focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
             >
               <div
                 className="grid w-full place-items-center overflow-hidden rounded-[4px] bg-night-3/40"
@@ -853,9 +838,6 @@ function ExampleCardStrip({
                   className={item.card.landscape ? 'w-full' : 'h-full'}
                 />
               </div>
-              <span className="w-full truncate px-0.5 text-[0.68rem] font-semibold leading-tight text-[#8dd5ff] transition-colors group-hover:text-gold-2">
-                {title}
-              </span>
             </button>
           )
         })}
@@ -864,13 +846,12 @@ function ExampleCardStrip({
           <div
             key={`ph-${i}`}
             aria-hidden="true"
-            className="flex min-w-0 flex-col items-center gap-1 rounded-[6px] border border-line/40 bg-night/40 p-1"
+            className="flex min-w-0 items-center justify-center rounded-[6px] border border-line/40 bg-night/40 p-1"
           >
             <div
               className="w-full animate-pulse rounded-[4px] bg-night-3/60"
               style={{ aspectRatio: allLandscape ? '940 / 674' : '674 / 940' }}
             />
-            <span className="h-3 w-3/4 animate-pulse rounded bg-night-3/60" />
           </div>
         ))}
       </div>
