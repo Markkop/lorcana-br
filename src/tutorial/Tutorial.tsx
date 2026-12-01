@@ -29,6 +29,7 @@ import {
   shiftCost,
   singerValue,
   whyNot,
+  willpower,
   type GS,
   type Inst,
   type Op,
@@ -39,11 +40,16 @@ import { CHAPTERS, expectOps, STEPS, type Expect } from './script'
 /* ------------------------------------------------------------------ */
 /* Estado: reconstrução determinística                                 */
 /* ------------------------------------------------------------------ */
-const expandOps = (ops: Op[]): Op[] =>
+type ExpandedOp = { op: Op; batch?: { i: number; total: number } }
+
+const expandOps = (ops: Op[]): ExpandedOp[] =>
   ops.flatMap((o) =>
     o.op === 'draw' && (o.n ?? 1) > 1
-      ? Array.from({ length: o.n! }, () => ({ op: 'draw', who: o.who }) as Op)
-      : [o],
+      ? Array.from({ length: o.n! }, (_, i) => ({
+          op: { op: 'draw', who: o.who } as Op,
+          batch: { i, total: o.n! },
+        }))
+      : [{ op: o }],
   )
 
 function replay(i: number, withAuto: boolean): GS {
@@ -54,28 +60,54 @@ function replay(i: number, withAuto: boolean): GS {
   return s
 }
 
-const DELAY: Record<Op['op'], number> = {
-  turn: 600,
-  phase: 320,
-  draw: 150,
-  returnDeck: 680,
-  ink: 550,
-  play: 650,
-  quest: 880,
-  challenge: 900,
-  cleanup: 750,
-  sing: 900,
-  shift: 800,
-  move: 800,
-  lore: 700,
-}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
-const EASE = { duration: 0.34, ease: [0.2, 0.7, 0.3, 1] as const }
+const EASE = { duration: 0.32, ease: [0.2, 0.7, 0.3, 1] as const }
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v))
 
-type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge'; uid: string; n?: number; dir?: number }
+type Pt = { x: number; y: number }
+type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge'; uid: string; n?: number; dx?: number; dy?: number }
 type Burst = { id: number; x: number; y: number; danger?: boolean }
 type Targeting = { kind: 'sing'; uid: string; singer: string }
+
+type Flight = {
+  id: number
+  kind: 'draw' | 'ink' | 'play' | 'banish' | 'returnDeck' | 'shift' | 'move' | 'sing'
+  uid: string
+  owner: Owner
+  from: Pt
+  to: Pt
+  w: number
+  duration: number
+  startBack: boolean
+  endBack: boolean
+  revealMid?: boolean
+  exerted?: boolean
+  danger?: boolean
+  label?: string
+}
+
+type AutoArc = {
+  id: number
+  from: Pt
+  to: Pt
+  danger?: boolean
+  label?: string
+}
+
+type LoreSpark = {
+  id: number
+  from: Pt
+  to: Pt
+  n: number
+  owner: Owner
+  duration: number
+}
+
+type TurnBanner = {
+  id: number
+  text: string
+  owner: Owner
+}
 
 type DropTarget = {
   kind: 'mulligan' | 'ink' | 'play' | 'shift' | 'sing' | 'quest' | 'challenge' | 'move'
@@ -113,6 +145,11 @@ export default function Tutorial() {
   const [busy, setBusy] = useState(false)
   const [fx, setFx] = useState<Fx[]>([])
   const [bursts, setBursts] = useState<Burst[]>([])
+  const [flights, setFlights] = useState<Flight[]>([])
+  const [inFlight, setInFlight] = useState<Set<string>>(() => new Set())
+  const [autoArc, setAutoArc] = useState<AutoArc | null>(null)
+  const [sparks, setSparks] = useState<LoreSpark[]>([])
+  const [turnBanner, setTurnBanner] = useState<TurnBanner | null>(null)
   const [sheet, setSheet] = useState<string | null>(null)
   const [tg, setTg] = useState<Targeting | null>(null)
   const [tgCursor, setTgCursor] = useState<{ x: number; y: number } | null>(null)
@@ -150,47 +187,480 @@ export default function Tutorial() {
   const spawnBurst = useCallback((x: number, y: number, danger = false) => {
     const id = Date.now() + Math.random()
     setBursts((b) => [...b, { id, x, y, danger }])
-    setTimeout(() => setBursts((b) => b.filter((item) => item.id !== id)), 420)
+    setTimeout(() => setBursts((b) => b.filter((item) => item.id !== id)), 440)
   }, [])
 
-  /** Executa operações com animação */
-  const run = useCallback(async (ops: Op[]) => {
-    const my = ++token.current
-    setBusy(true)
-    for (const o of expandOps(ops)) {
-      if (token.current !== my) return false
-      const before = sRef.current
-      let after: GS
-      try {
-        after = apply(before, o)
-      } catch (err) {
-        console.error('Passo inválido', o, err)
-        continue
-      }
-      const id = Date.now() + Math.random()
-      const add: Fx[] = []
-      if (o.op === 'quest') add.push({ id, kind: 'lore', uid: o.uid, n: card(before, o.uid).lore ?? 0 })
-      if (o.op === 'challenge') {
-        add.push({ id, kind: 'lunge', uid: o.a, dir: before.cards[o.a].owner === 'me' ? -1 : 1 })
-        add.push({ id: id + 0.1, kind: 'dmg', uid: o.b, n: after.cards[o.b].dmg - before.cards[o.b].dmg })
-        const back = after.cards[o.a].dmg - before.cards[o.a].dmg
-        if (back) add.push({ id: id + 0.2, kind: 'dmg', uid: o.a, n: back })
-      }
-      if (o.op === 'returnDeck') {
-        setShuffling(true)
-        setTimeout(() => setShuffling(false), 850)
-      }
-      sRef.current = after
-      setS(after)
-      if (add.length) {
-        setFx((f) => [...f, ...add])
-        setTimeout(() => setFx((f) => f.filter((x) => !add.includes(x))), 1250)
-      }
-      await sleep(DELAY[o.op])
-    }
-    if (token.current === my) setBusy(false)
-    return token.current === my
+  const rectOf = useCallback((sel: string): DOMRect | null => {
+    return stageRef.current?.querySelector<HTMLElement>(sel)?.getBoundingClientRect() ?? null
   }, [])
+
+  const centerOf = useCallback(
+    (sel: string): Pt | null => {
+      const r = rectOf(sel)
+      return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null
+    },
+    [rectOf],
+  )
+
+  /** Largura real de uma carta na mesa (derivada do deck, que tem 0.58 * --cw) */
+  const cardWidth = useCallback(() => {
+    const dr = rectOf('[data-zone="me-deck"]')
+    if (dr && dr.width > 12) return clamp(dr.width / 0.58, 62, 132)
+    return 94
+  }, [rectOf])
+
+  const hideWhileFlying = useCallback((uid: string, ms: number) => {
+    setInFlight((prev) => {
+      const next = new Set(prev)
+      next.add(uid)
+      return next
+    })
+    setTimeout(() => {
+      setInFlight((prev) => {
+        if (!prev.has(uid)) return prev
+        const next = new Set(prev)
+        next.delete(uid)
+        return next
+      })
+    }, ms)
+  }, [])
+
+  const launchFlight = useCallback((f: Omit<Flight, 'id'>) => {
+    const id = Date.now() + Math.random()
+    setFlights((list) => [...list, { ...f, id }])
+    setTimeout(() => {
+      setFlights((list) => list.filter((item) => item.id !== id))
+    }, f.duration + 40)
+  }, [])
+
+  const launchSpark = useCallback((sp: Omit<LoreSpark, 'id'>) => {
+    const id = Date.now() + Math.random()
+    setSparks((list) => [...list, { ...sp, id }])
+    setTimeout(() => {
+      setSparks((list) => list.filter((item) => item.id !== id))
+    }, sp.duration + 80)
+  }, [])
+
+  /** Executa operações com animações completas em tela (compra, tinta, baixar carta, missão, desafio e descarte) */
+  const run = useCallback(
+    async (ops: Op[], opts?: { skipFlight?: boolean }) => {
+      const my = ++token.current
+      const skip = !!opts?.skipFlight
+      setBusy(true)
+
+      const commit = (next: GS) => {
+        sRef.current = next
+        setS(next)
+      }
+
+      const list = expandOps(ops)
+      for (let i = 0; i < list.length; i++) {
+        if (token.current !== my) return false
+        const { op: o, batch } = list[i]
+        const before = sRef.current
+        let after: GS
+        try {
+          after = apply(before, o)
+        } catch (err) {
+          console.error('Passo inválido', o, err)
+          continue
+        }
+        const cw = cardWidth()
+
+        if (o.op === 'turn') {
+          const prevLore = before.lore[o.who]
+          commit(after)
+          const label = o.who === 'opp' ? 'Turno do oponente' : `Seu turno ${after.turn.me}`
+          const bid = Date.now() + Math.random()
+          setTurnBanner({ id: bid, text: label, owner: o.who })
+          setTimeout(() => setTurnBanner((cur) => (cur?.id === bid ? null : cur)), 640)
+          if (after.lore[o.who] > prevLore) {
+            const lp = centerOf(`[data-zone="${o.who}-lore"]`)
+            if (lp) spawnBurst(lp.x, lp.y)
+          }
+          await sleep(o.who === 'opp' ? 380 : 340)
+          continue
+        }
+
+        if (o.op === 'phase') {
+          commit(after)
+          await sleep(145)
+          continue
+        }
+
+        if (o.op === 'draw') {
+          const top = inZone(before, o.who, 'deck')[0]
+          const from = centerOf(`[data-zone="${o.who}-deck"]`)
+          const handRect = rectOf(`[data-zone="${o.who}-hand"]`)
+          if (top && from && handRect) {
+            const isBatch = !!batch
+            const spreadOffset = isBatch ? (batch.i - (batch.total - 1) / 2) * (cw * 0.42) : 0
+            const to: Pt = {
+              x: clamp(handRect.left + handRect.width / 2 + spreadOffset, handRect.left + 26, handRect.right - 26),
+              y: handRect.top + handRect.height / 2,
+            }
+            const dur = isBatch ? 290 : 410
+            hideWhileFlying(top.uid, dur)
+            commit(after)
+            launchFlight({
+              kind: 'draw',
+              uid: top.uid,
+              owner: o.who,
+              from,
+              to,
+              w: cw * (o.who === 'opp' ? 0.72 : 1.0),
+              duration: dur,
+              startBack: true,
+              endBack: o.who === 'opp',
+              label: !isBatch && o.who === 'opp' ? 'Comprou 1 carta' : undefined,
+            })
+            if (isBatch) {
+              const isLastOfBatch = batch.i === batch.total - 1
+              await sleep(isLastOfBatch ? 260 : 105)
+            } else {
+              await sleep(dur + 45)
+            }
+          } else {
+            commit(after)
+            await sleep(140)
+          }
+          continue
+        }
+
+        if (o.op === 'returnDeck') {
+          if (!skip) {
+            const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf('[data-zone="me-hand"]')
+            const to = centerOf('[data-zone="me-deck"]')
+            if (from && to) {
+              hideWhileFlying(o.uid, 420)
+              launchFlight({
+                kind: 'returnDeck',
+                uid: o.uid,
+                owner: 'me',
+                from,
+                to,
+                w: cw,
+                duration: 420,
+                startBack: false,
+                endBack: true,
+                label: 'Ao fundo do deck',
+              })
+              await sleep(360)
+              if (token.current !== my) return false
+              spawnBurst(to.x, to.y)
+            }
+          }
+          commit(after)
+          setShuffling(true)
+          setTimeout(() => setShuffling(false), 760)
+          await sleep(skip ? 520 : 440)
+          continue
+        }
+
+        if (o.op === 'ink') {
+          const owner = before.cards[o.uid].owner
+          const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf(`[data-zone="${owner}-hand"]`)
+          const inkRect = rectOf(`[data-zone="${owner}-ink"]`)
+          if (!skip && from && inkRect) {
+            const count = inZone(before, owner, 'ink').length
+            const slotX =
+              owner === 'me'
+                ? Math.min(inkRect.left + 64 + count * (cw * 0.36), inkRect.right - 22)
+                : Math.max(inkRect.right - 64 - count * (cw * 0.36), inkRect.left + 22)
+            const to: Pt = { x: slotX, y: inkRect.top + inkRect.height / 2 }
+            const dur = 620
+            hideWhileFlying(o.uid, dur)
+            launchFlight({
+              kind: 'ink',
+              uid: o.uid,
+              owner,
+              from,
+              to,
+              w: cw,
+              duration: dur,
+              startBack: owner === 'opp',
+              endBack: true,
+              revealMid: true,
+              label: '+1 Tinta',
+            })
+            await sleep(510)
+            if (token.current !== my) return false
+            commit(after)
+            spawnBurst(to.x, to.y)
+            await sleep(160)
+          } else {
+            commit(after)
+            await sleep(340)
+          }
+          continue
+        }
+
+        if (o.op === 'play') {
+          const owner = before.cards[o.uid].owner
+          const c = card(before, o.uid)
+          const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf(`[data-zone="${owner}-hand"]`)
+          const playRect = rectOf(`[data-zone="${owner}-play"]`)
+          if (!skip && from && playRect) {
+            const existing = inZone(before, owner, 'play').length
+            const to: Pt = {
+              x: clamp(playRect.left + playRect.width / 2 + existing * (cw * 0.42), playRect.left + cw * 0.7, playRect.right - cw * 0.7),
+              y: playRect.top + playRect.height / 2,
+            }
+            const dur = 680
+            const displayName = c.namePt ?? c.name
+            hideWhileFlying(o.uid, dur)
+            launchFlight({
+              kind: 'play',
+              uid: o.uid,
+              owner,
+              from,
+              to,
+              w: c.landscape ? cw * 1.4 : cw,
+              duration: dur,
+              startBack: owner === 'opp',
+              endBack: false,
+              exerted: !!o.exerted,
+              label: o.exerted ? `${displayName} · Exaurido` : `${displayName} · ${c.cost} {I}`,
+            })
+            await sleep(575)
+            if (token.current !== my) return false
+            commit(after)
+            spawnBurst(to.x, to.y)
+            await sleep(175)
+          } else {
+            commit(after)
+            await sleep(380)
+          }
+          continue
+        }
+
+        if (o.op === 'quest') {
+          const owner = before.cards[o.uid].owner
+          const loreGain = card(before, o.uid).lore ?? 0
+          const from = centerOf(`[data-uid="${o.uid}"]`)
+          const to = centerOf(`[data-zone="${owner}-lore"]`)
+          const id = Date.now() + Math.random()
+
+          if (!skip && from && to) {
+            setAutoArc({ id, from, to, label: `Missão (+${loreGain} {L})` })
+            await sleep(240)
+            if (token.current !== my) {
+              setAutoArc(null)
+              return false
+            }
+          }
+
+          if (from && to) {
+            launchSpark({ from, to, n: loreGain, owner, duration: 360 })
+          }
+          commit(after)
+          const pop: Fx = { id, kind: 'lore', uid: o.uid, n: loreGain }
+          setFx((f) => [...f, pop])
+          setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 1150)
+
+          await sleep(320)
+          if (token.current !== my) {
+            setAutoArc(null)
+            return false
+          }
+          setAutoArc(null)
+          if (to) spawnBurst(to.x, to.y)
+          await sleep(skip ? 260 : 280)
+          continue
+        }
+
+        if (o.op === 'challenge') {
+          const from = centerOf(`[data-uid="${o.a}"]`)
+          const to = centerOf(`[data-uid="${o.b}"]`)
+          const id = Date.now() + Math.random()
+
+          if (!skip && from && to) {
+            setAutoArc({ id, from, to, danger: true, label: 'Desafiar' })
+            await sleep(280)
+            if (token.current !== my) {
+              setAutoArc(null)
+              return false
+            }
+            setAutoArc(null)
+          }
+
+          const dx = from && to ? clamp((to.x - from.x) * 0.68, -220, 220) : 0
+          const dy = from && to ? clamp((to.y - from.y) * 0.68, -190, 190) : (before.cards[o.a].owner === 'me' ? -46 : 46)
+          const lungeFx: Fx = { id, kind: 'lunge', uid: o.a, dx, dy }
+          setFx((f) => [...f, lungeFx])
+          setTimeout(() => setFx((f) => f.filter((x) => x.id !== id)), 520)
+
+          await sleep(165)
+          if (token.current !== my) return false
+
+          const dmgs: Fx[] = []
+          dmgs.push({ id: id + 0.1, kind: 'dmg', uid: o.b, n: after.cards[o.b].dmg - before.cards[o.b].dmg })
+          const back = after.cards[o.a].dmg - before.cards[o.a].dmg
+          if (back) dmgs.push({ id: id + 0.2, kind: 'dmg', uid: o.a, n: back })
+
+          commit(after)
+          if (to) spawnBurst(to.x, to.y, true)
+          setShake(o.b)
+          setTimeout(() => setShake((cur) => (cur === o.b ? null : cur)), 420)
+          setFx((f) => [...f, ...dmgs])
+          setTimeout(() => setFx((f) => f.filter((x) => !dmgs.includes(x))), 1150)
+
+          await sleep(580)
+          continue
+        }
+
+        if (o.op === 'cleanup') {
+          const doomed = Object.values(before.cards).filter(
+            (x) => x.zone === 'play' && x.dmg > 0 && x.dmg >= willpower(before, x),
+          )
+          if (doomed.length === 0) {
+            commit(after)
+            continue
+          }
+          const dur = 470
+          const targets: Pt[] = []
+          for (const d of doomed) {
+            const from = centerOf(`[data-uid="${d.uid}"]`)
+            const to = centerOf(`[data-zone="${d.owner}-discard"]`)
+            if (from && to) {
+              hideWhileFlying(d.uid, dur)
+              targets.push(to)
+              launchFlight({
+                kind: 'banish',
+                uid: d.uid,
+                owner: d.owner,
+                from,
+                to,
+                w: cw,
+                duration: dur,
+                startBack: false,
+                endBack: false,
+                danger: true,
+                label: 'Banido',
+              })
+            }
+          }
+          commit(after)
+          await sleep(dur - 40)
+          if (token.current !== my) return false
+          for (const pt of targets) spawnBurst(pt.x, pt.y, true)
+          await sleep(120)
+          continue
+        }
+
+        if (o.op === 'sing') {
+          const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf('[data-zone="me-hand"]')
+          const singerPt = centerOf(`[data-uid="${o.singer}"]`)
+          const targetPt = o.target ? centerOf(`[data-uid="${o.target}"]`) : null
+          if (!skip && from && singerPt) {
+            hideWhileFlying(o.uid, 420)
+            launchFlight({
+              kind: 'sing',
+              uid: o.uid,
+              owner: 'me',
+              from,
+              to: singerPt,
+              w: cw,
+              duration: 420,
+              startBack: false,
+              endBack: false,
+              label: 'Cantar (0 {I})',
+            })
+            await sleep(360)
+            if (token.current !== my) return false
+            spawnBurst(singerPt.x, singerPt.y)
+          }
+          if (singerPt && targetPt) {
+            const aid = Date.now() + Math.random()
+            setAutoArc({ id: aid, from: singerPt, to: targetPt, label: 'Let It Go' })
+            await sleep(260)
+            if (token.current !== my) {
+              setAutoArc(null)
+              return false
+            }
+            setAutoArc(null)
+            spawnBurst(targetPt.x, targetPt.y)
+          }
+          commit(after)
+          await sleep(380)
+          continue
+        }
+
+        if (o.op === 'shift') {
+          const from = centerOf(`[data-uid="${o.uid}"]`) ?? centerOf('[data-zone="me-hand"]')
+          const to = centerOf(`[data-uid="${o.base}"]`)
+          if (!skip && from && to) {
+            hideWhileFlying(o.uid, 460)
+            launchFlight({
+              kind: 'shift',
+              uid: o.uid,
+              owner: 'me',
+              from,
+              to,
+              w: cw,
+              duration: 460,
+              startBack: false,
+              endBack: false,
+              label: 'Shift',
+            })
+            await sleep(410)
+            if (token.current !== my) return false
+            spawnBurst(to.x, to.y)
+          }
+          commit(after)
+          await sleep(360)
+          continue
+        }
+
+        if (o.op === 'move') {
+          const from = centerOf(`[data-uid="${o.uid}"]`)
+          const to = centerOf(`[data-uid="${o.loc}"]`)
+          if (!skip && from && to) {
+            hideWhileFlying(o.uid, 440)
+            launchFlight({
+              kind: 'move',
+              uid: o.uid,
+              owner: 'me',
+              from,
+              to,
+              w: cw,
+              duration: 440,
+              startBack: false,
+              endBack: false,
+              label: 'Mover',
+            })
+            await sleep(390)
+            if (token.current !== my) return false
+            spawnBurst(to.x, to.y)
+          }
+          commit(after)
+          await sleep(340)
+          continue
+        }
+
+        if (o.op === 'lore') {
+          const to = centerOf(`[data-zone="${o.who}-lore"]`)
+          const playCenter = centerOf(`[data-zone="${o.who}-play"]`)
+          if (playCenter && to) {
+            launchSpark({ from: playCenter, to, n: o.n, owner: o.who, duration: 300 })
+            await sleep(240)
+            if (token.current !== my) return false
+          }
+          commit(after)
+          if (to) spawnBurst(to.x, to.y)
+          await sleep(320)
+          continue
+        }
+
+        commit(after)
+        await sleep(350)
+      }
+
+      if (token.current === my) setBusy(false)
+      return token.current === my
+    },
+    [cardWidth, centerOf, hideWhileFlying, launchFlight, launchSpark, rectOf, spawnBurst],
+  )
 
   /** Entrar em um passo (com animação) */
   const enter = useCallback(
@@ -222,6 +692,11 @@ export default function Tutorial() {
     setDrag(null)
     setShuffling(false)
     setFx([])
+    setFlights([])
+    setInFlight(new Set())
+    setAutoArc(null)
+    setSparks([])
+    setTurnBanner(null)
     const ns = replay(i, true)
     sRef.current = ns
     setS(ns)
@@ -230,13 +705,13 @@ export default function Tutorial() {
 
   /** Conclui o passo atual executando a ação esperada */
   const complete = useCallback(
-    async (exp: Expect) => {
+    async (exp: Expect, manual = false) => {
       setSheet(null)
       setTg(null)
       setTgCursor(null)
       dragRef.current = null
       setDrag(null)
-      const ok = await run(expectOps(exp))
+      const ok = await run(expectOps(exp), { skipFlight: manual })
       if (!ok) return
       const w = STEPS[idxRef.current]?.win
       if (w) say(w, 'ok')
@@ -371,7 +846,7 @@ export default function Tutorial() {
       if (hit.kind === 'mulligan') {
         if (exp.kind === 'mulligan' && exp.uid === uid) {
           spawnBurst(dropX, dropY)
-          complete(exp)
+          complete(exp, true)
         } else {
           say('Boa carta inicial. Arraste o Hades (custo 7) até o deck.', 'info')
         }
@@ -403,7 +878,7 @@ export default function Tutorial() {
         }
         if (exp.kind === 'challenge' && exp.uid === uid && exp.target === hit.id) {
           spawnBurst(dropX, dropY, true)
-          complete(exp)
+          complete(exp, true)
         } else {
           say('Siga o destaque do guia primeiro.', 'info')
         }
@@ -413,7 +888,7 @@ export default function Tutorial() {
       if (hit.kind === 'shift') {
         if (exp.kind === 'shift' && exp.uid === uid && exp.base === hit.id) {
           spawnBurst(dropX, dropY)
-          complete(exp)
+          complete(exp, true)
         } else {
           say('Siga o destaque do guia primeiro.', 'info')
         }
@@ -423,7 +898,7 @@ export default function Tutorial() {
       if (hit.kind === 'move') {
         if (exp.kind === 'move' && exp.uid === uid && exp.loc === hit.id) {
           spawnBurst(dropX, dropY)
-          complete(exp)
+          complete(exp, true)
         } else {
           say('Siga o destaque do guia primeiro.', 'info')
         }
@@ -452,7 +927,7 @@ export default function Tutorial() {
         return
       }
       spawnBurst(dropX, dropY)
-      complete(exp)
+      complete(exp, true)
     },
     [complete, enter, say, spawnBurst],
   )
@@ -468,7 +943,7 @@ export default function Tutorial() {
             const r = el.getBoundingClientRect()
             spawnBurst(r.left + r.width / 2, r.top + r.height / 2)
           }
-          complete(exp)
+          complete(exp, true)
         } else {
           say('Toque na carta destacada como alvo.', 'info')
         }
@@ -558,7 +1033,7 @@ export default function Tutorial() {
   const onPass = () => {
     if (busy || !e) return
     if (s.active !== 'me') return
-    if (e.kind === 'pass') return complete(e)
+    if (e.kind === 'pass') return complete(e, true)
     say('Faça primeiro a jogada destacada.', 'info')
   }
 
@@ -571,7 +1046,7 @@ export default function Tutorial() {
       setTimeout(() => enter(idx + 1), 900)
       return
     }
-    complete(e)
+    complete(e, false)
   }
 
   /* ---------- destaques & zonas de soltar ---------- */
@@ -636,6 +1111,7 @@ export default function Tutorial() {
     dimming,
     fx,
     shake,
+    inFlight,
     tapCard: onTapCard,
     startDrag: onCardPointerDown,
     dragUid: isDragging ? drag.uid : null,
@@ -651,6 +1127,7 @@ export default function Tutorial() {
       data-busy={busy ? 1 : 0}
       data-expect={JSON.stringify(e ?? null)}
       data-dragging={isDragging ? 1 : 0}
+      data-flights={flights.length}
       className="fixed inset-0 flex select-none flex-col overflow-hidden bg-night text-fg"
     >
       <TopBar idx={idx} jump={jump} />
@@ -676,8 +1153,19 @@ export default function Tutorial() {
           }}
         />
 
-        {/* Camada de efeitos de arrastar e soltar: carta flutuante 3D, arco de mira e anéis hexagonais */}
-        <DragOverlay drag={drag} s={s} tg={tg} tgCursor={tgCursor} stageRef={stageRef} bursts={bursts} />
+        {/* Camada de efeitos: cartas em voo 3D, arcos de mira, gemas de lore, faixa de turno e anéis hexagonais */}
+        <DragOverlay
+          drag={drag}
+          s={s}
+          tg={tg}
+          tgCursor={tgCursor}
+          stageRef={stageRef}
+          bursts={bursts}
+          flights={flights}
+          autoArc={autoArc}
+          sparks={sparks}
+          turnBanner={turnBanner}
+        />
 
         <AnimatePresence>
           {toast && (
@@ -711,7 +1199,7 @@ export default function Tutorial() {
 }
 
 /* ------------------------------------------------------------------ */
-/* Camada visual de Drag & Drop (carta 3D, arco de mira, impacto hex)   */
+/* Camada visual: Drag & Drop + Voos 3D das ações do oponente           */
 /* ------------------------------------------------------------------ */
 function DragOverlay({
   drag,
@@ -720,6 +1208,10 @@ function DragOverlay({
   tgCursor,
   stageRef,
   bursts,
+  flights,
+  autoArc,
+  sparks,
+  turnBanner,
 }: {
   drag: DragState | null
   s: GS
@@ -727,6 +1219,10 @@ function DragOverlay({
   tgCursor: { x: number; y: number } | null
   stageRef: RefObject<HTMLDivElement | null>
   bursts: Burst[]
+  flights: Flight[]
+  autoArc: AutoArc | null
+  sparks: LoreSpark[]
+  turnBanner: TurnBanner | null
 }) {
   const activeHand = drag?.active && drag.from === 'hand'
   const activeBoard = drag?.active && drag.from === 'board'
@@ -741,18 +1237,54 @@ function DragOverlay({
     }
   }
 
-  const arcFrom = activeBoard
-    ? { x: drag.originX, y: drag.originY }
-    : singOrigin
-  const arcTo = activeBoard
-    ? { x: drag.x, y: drag.y }
-    : tgCursor
+  const arcFrom = activeBoard ? { x: drag.originX, y: drag.originY } : singOrigin
+  const arcTo = activeBoard ? { x: drag.x, y: drag.y } : tgCursor
   const arcDanger = activeBoard ? !!drag.hover?.danger : false
   const arcHot = activeBoard ? !!drag.hover : false
   const arcLabel = activeBoard ? drag.hover?.label : null
 
   return (
     <div className="pointer-events-none fixed inset-0 z-50 overflow-hidden">
+      {/* Faixa breve de troca de turno sobre a linha central */}
+      <AnimatePresence>
+        {turnBanner && (
+          <motion.div
+            key={turnBanner.id}
+            data-turn-banner="1"
+            initial={{ opacity: 0, scale: 0.9, y: 6 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: -6 }}
+            transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
+            className="fixed left-1/2 top-[47%] z-40 -translate-x-1/2 -translate-y-1/2"
+          >
+            <div
+              className={`token-3d flex items-center gap-2 rounded-md border px-4 py-1.5 font-display text-[0.82rem] font-bold uppercase tracking-[0.14em] shadow-[0_14px_30px_rgb(0_0_0/.85)] sm:text-[0.9rem] ${
+                turnBanner.owner === 'opp'
+                  ? 'border-[#d9586d] bg-night/95 text-[#f7cbd2]'
+                  : 'border-gold bg-night/95 text-gold-2'
+              }`}
+            >
+              <span
+                className={`inline-block h-2 w-2 rotate-45 ${
+                  turnBanner.owner === 'opp' ? 'bg-[#d9586d]' : 'bg-gold'
+                }`}
+              />
+              <span>{turnBanner.text}</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Cartas em voo 3D (compra, tinteiro com revelação e giro, jogar na mesa, banimento) */}
+      {flights.map((f) => (
+        <FlyingCard key={f.id} f={f} s={s} />
+      ))}
+
+      {/* Gemas de lore voando ao marcador em Missões */}
+      {sparks.map((sp) => (
+        <FlyingLoreSpark key={sp.id} sp={sp} />
+      ))}
+
       {/* Carta física arrastada da mão com inclinação dinâmica e sombra de altura */}
       {activeHand && (
         <div
@@ -784,10 +1316,13 @@ function DragOverlay({
         </div>
       )}
 
-      {/* Arco curvo dourado/carmesim para ações de personagens na mesa e alvo de canção */}
+      {/* Arco curvo dourado/carmesim (arraste do jogador, canção ou ação automática do oponente) */}
       {arcFrom && arcTo && <TargetArc from={arcFrom} to={arcTo} danger={arcDanger} hot={arcHot} label={arcLabel} />}
+      {autoArc && (
+        <TargetArc from={autoArc.from} to={autoArc.to} danger={!!autoArc.danger} hot label={autoArc.label} />
+      )}
 
-      {/* Anel hexagonal de tinta ao soltar em um alvo válido */}
+      {/* Anel hexagonal de tinta ao soltar ou concluir uma ação */}
       <AnimatePresence>
         {bursts.map((b) => (
           <motion.svg
@@ -805,6 +1340,148 @@ function DragOverlay({
         ))}
       </AnimatePresence>
     </div>
+  )
+}
+
+/** Carta física animada em voo 3D (com flip real frente/verso, arco e etiqueta de ação) */
+function FlyingCard({ f, s }: { f: Flight; s: GS }) {
+  const c = card(s, f.uid)
+  const dur = f.duration / 1000
+  const startY = f.startBack ? 180 : 0
+  const endY = f.endBack ? 180 : 0
+
+  let xKeys: number[]
+  let yKeys: number[]
+  let scaleKeys: number[]
+  let rotKeys: number[]
+  let flipKeys: number[]
+  let times: number[]
+
+  if (f.kind === 'ink' && f.revealMid) {
+    const midX = (f.from.x + f.to.x) / 2
+    const midY = f.owner === 'opp' ? Math.max(f.from.y, f.to.y) + 76 : Math.min(f.from.y, f.to.y) - 64
+    xKeys = [f.from.x, midX, midX, f.to.x]
+    yKeys = [f.from.y, midY, midY, f.to.y]
+    scaleKeys = [0.76, 1.22, 1.16, 0.42]
+    rotKeys = [f.owner === 'opp' ? -6 : 6, 0, 0, 0]
+    flipKeys = [startY, 0, 0, 180]
+    times = [0, 0.28, 0.62, 1]
+  } else if (f.kind === 'play') {
+    const midX = (f.from.x + f.to.x) / 2
+    const midY = (f.from.y + f.to.y) / 2 + (f.owner === 'opp' ? 24 : -26)
+    xKeys = [f.from.x, midX, f.to.x, f.to.x]
+    yKeys = [f.from.y, midY, f.to.y - 18, f.to.y]
+    scaleKeys = [0.72, 1.26, 1.15, 1.0]
+    rotKeys = [f.owner === 'opp' ? -8 : 8, 0, f.exerted ? 50 : 0, f.exerted ? 90 : 0]
+    flipKeys = [startY, 0, 0, 0]
+    times = [0, 0.3, 0.78, 1]
+  } else if (f.kind === 'draw') {
+    const midX = (f.from.x + f.to.x) / 2
+    const midY = f.owner === 'opp' ? Math.max(f.from.y, f.to.y) + 36 : Math.min(f.from.y, f.to.y) - 42
+    xKeys = [f.from.x, midX, f.to.x]
+    yKeys = [f.from.y, midY, f.to.y]
+    scaleKeys = [0.68, f.owner === 'opp' ? 1.04 : 1.16, f.owner === 'opp' ? 0.78 : 1.0]
+    rotKeys = [f.owner === 'opp' ? 10 : -10, f.owner === 'opp' ? -4 : 4, 0]
+    flipKeys = [startY, f.endBack ? 180 : 90, endY]
+    times = [0, 0.5, 1]
+  } else if (f.kind === 'banish') {
+    const midX = (f.from.x + f.to.x) / 2
+    const midY = Math.min(f.from.y, f.to.y) - 36
+    xKeys = [f.from.x, midX, f.to.x]
+    yKeys = [f.from.y, midY, f.to.y]
+    scaleKeys = [1.0, 0.94, 0.56]
+    rotKeys = [0, -14, 2]
+    flipKeys = [0, 0, 0]
+    times = [0, 0.45, 1]
+  } else {
+    const midX = (f.from.x + f.to.x) / 2
+    const midY = Math.min(f.from.y, f.to.y) - 44
+    xKeys = [f.from.x, midX, f.to.x]
+    yKeys = [f.from.y, midY, f.to.y]
+    scaleKeys = [0.92, 1.18, f.kind === 'returnDeck' ? 0.58 : 1.0]
+    rotKeys = [-5, 2, 0]
+    flipKeys = [startY, startY, endY]
+    times = [0, 0.52, 1]
+  }
+
+  return (
+    <motion.div
+      data-flight={f.kind}
+      data-flight-owner={f.owner}
+      initial={{ x: xKeys[0], y: yKeys[0], scale: scaleKeys[0], rotate: rotKeys[0], opacity: 0.96 }}
+      animate={{ x: xKeys, y: yKeys, scale: scaleKeys, rotate: rotKeys, opacity: 1 }}
+      transition={{ duration: dur, times, ease: [0.22, 0.8, 0.3, 1] }}
+      style={{
+        position: 'fixed',
+        left: 0,
+        top: 0,
+        width: f.w,
+        marginLeft: -f.w / 2,
+        marginTop: -(f.w * (c.landscape ? 0.72 : 1.4)) / 2,
+        perspective: 900,
+      }}
+      className="will-change-transform"
+    >
+      <motion.div
+        initial={{ rotateY: flipKeys[0] }}
+        animate={{ rotateY: flipKeys }}
+        transition={{ duration: dur, times, ease: [0.22, 0.8, 0.3, 1] }}
+        style={{ transformStyle: 'preserve-3d' }}
+        className={`relative rounded-[5%/3.5%] shadow-[0_24px_42px_rgb(0_0_0/.88)] ${
+          f.danger
+            ? 'ring-2 ring-danger shadow-[0_24px_42px_rgb(0_0_0/.88),0_0_22px_rgb(239_91_91/.55)]'
+            : 'ring-1 ring-gold/80 shadow-[0_24px_42px_rgb(0_0_0/.88),0_0_20px_rgb(255_217_90/.35)]'
+        }`}
+      >
+        <div style={{ backfaceVisibility: 'hidden' }}>
+          <CardImage card={c} onClick={null} eager />
+        </div>
+        <div
+          style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+          className="absolute inset-0"
+        >
+          <CardBack className="h-full w-full" />
+        </div>
+      </motion.div>
+
+      {f.label && (
+        <span
+          className={`token-3d absolute -top-3.5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded border px-2 py-0.5 text-[0.68rem] font-extrabold tracking-[0.03em] shadow-[0_6px_14px_rgb(0_0_0/.88)] ${
+            f.danger
+              ? 'border-[#ffb4a8] bg-danger text-night'
+              : 'border-mark bg-gold text-night'
+          }`}
+        >
+          <Icons text={f.label} />
+        </span>
+      )}
+    </motion.div>
+  )
+}
+
+/** Gema dourada de Lore voando em arco até o marcador ao completar uma Missão */
+function FlyingLoreSpark({ sp }: { sp: LoreSpark }) {
+  const cx = (sp.from.x + sp.to.x) / 2
+  const cy = Math.min(sp.from.y, sp.to.y) - clamp(Math.hypot(sp.to.x - sp.from.x, sp.to.y - sp.from.y) * 0.24, 24, 90)
+  const dur = sp.duration / 1000
+  const opp = sp.owner === 'opp'
+
+  return (
+    <motion.div
+      initial={{ x: sp.from.x, y: sp.from.y, scale: 0.65, opacity: 0.9 }}
+      animate={{ x: [sp.from.x, cx, sp.to.x], y: [sp.from.y, cy, sp.to.y], scale: [0.65, 1.35, 0.9], opacity: [0.9, 1, 0.85] }}
+      transition={{ duration: dur, ease: [0.22, 0.8, 0.3, 1] }}
+      style={{ position: 'fixed', left: 0, top: 0, marginLeft: -16, marginTop: -16 }}
+      className="pointer-events-none z-50"
+    >
+      <div
+        className={`grid h-8 w-8 place-items-center rounded-full border shadow-[0_0_18px_rgb(255_217_90/.7)] ${
+          opp ? 'border-[#f7cbd2] bg-[#521523] text-[#f7cbd2]' : 'border-mark bg-[#2b2416] text-mark'
+        }`}
+      >
+        <GameIcon k="L" size={16} />
+      </div>
+    </motion.div>
   )
 }
 
@@ -1181,6 +1858,7 @@ type BoardCtx = {
   dimming: boolean
   fx: Fx[]
   shake: string | null
+  inFlight: Set<string>
   tapCard: (uid: string) => void
   startDrag: (ev: ReactPointerEvent<HTMLElement>, uid: string, from: 'hand' | 'board') => void
   dragUid: string | null
@@ -1196,7 +1874,7 @@ function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; pas
     <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between px-1.5 pb-1 pt-1 [--cw:min(19vw,10.2dvh,calc((100dvh-140px)/5.2))] sm:px-4 md:[--cw:min(11.5vw,11.2dvh,calc((100dvh-125px)/5.15))] lg:[--cw:min(9.4vw,12dvh,calc((100dvh-115px)/5.1))]">
       {/* Palco 3D com a mão do oponente sobreposta à borda superior do tapete */}
       <div className="relative flex min-h-0 w-full max-w-[1120px] flex-1 flex-col items-center justify-center px-1 sm:px-3">
-        <OppHand s={s} />
+        <OppHand s={s} inFlight={ctx.inFlight} />
         <div className="playmat-stage relative z-10 w-full">
           <div className="playmat flex w-full flex-col justify-between gap-1.5 px-2.5 pb-2 pt-4 sm:gap-2 sm:px-5 sm:pb-3 sm:pt-5">
             <PlaymatEtching />
@@ -1309,7 +1987,7 @@ function Zone({
 }
 
 /** Mão do oponente em leque invertido sobreposta à borda superior do tapete */
-function OppHand({ s }: { s: GS }) {
+function OppHand({ s, inFlight }: { s: GS; inFlight: Set<string> }) {
   const hand = inZone(s, 'opp', 'hand')
   const mid = (hand.length - 1) / 2
   return (
@@ -1319,16 +1997,21 @@ function OppHand({ s }: { s: GS }) {
     >
       {hand.map((c, i) => {
         const offset = i - mid
+        const hidden = inFlight.has(c.uid)
         return (
           <motion.div
             key={c.uid}
-            layoutId={c.uid}
+            data-uid={c.uid}
+            layout
             transition={EASE}
+            animate={{
+              rotate: -offset * 2.8,
+              y: Math.max(0, 6 - Math.abs(offset) * 1.4),
+              opacity: hidden ? 0 : 1,
+            }}
             className="w-[calc(var(--cw)*0.62)] origin-top drop-shadow-[0_10px_14px_rgb(0_0_0/.85)]"
             style={{
               marginLeft: i ? 'calc(var(--cw) * -0.24)' : 0,
-              rotate: `${-offset * 2.8}deg`,
-              y: Math.max(0, 6 - Math.abs(offset) * 1.4),
             }}
           >
             <CardBack className="w-full" />
@@ -1414,9 +2097,8 @@ function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
 
 /** Fileira de mesa: Lore, Tinteiro, Descarte e Baralho 3D (espelhado para o oponente) */
 function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
-  const { s, shuffling } = ctx
+  const { s, shuffling, inFlight } = ctx
   const ink = inZone(s, owner, 'ink')
-  const deck = inZone(s, owner, 'deck').slice(0, 6)
   const discard = inZone(s, owner, 'discard')
   const top = discard[discard.length - 1]
   const mine = owner === 'me'
@@ -1452,7 +2134,9 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
           {ink.map((c) => (
             <motion.div
               key={c.uid}
-              layoutId={c.uid}
+              layout
+              initial={{ scale: 1.15, opacity: 0.5 }}
+              animate={{ scale: 1, opacity: inFlight.has(c.uid) ? 0 : 1 }}
               transition={EASE}
               className="w-[calc(var(--cw)*0.34)] shrink-0 drop-shadow-[0_3px_4px_rgb(0_0_0/.75)]"
             >
@@ -1478,8 +2162,9 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
             )}
             <motion.div
               key={top.uid}
-              layoutId={top.uid}
-              transition={EASE}
+              initial={{ scale: 1.08, opacity: 0.4 }}
+              animate={{ scale: 1, opacity: inFlight.has(top.uid) ? 0 : 1 }}
+              transition={{ duration: 0.2 }}
               className="card-on-mat relative z-10 h-full w-full cursor-pointer rotate-[2deg]"
               onClick={() => ctx.tapCard(top.uid)}
             >
@@ -1506,15 +2191,16 @@ function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
           className="deck-stack relative h-full w-full -translate-y-[3px]"
         >
           <CardBack className="w-full" />
-          {deck.map((c) => (
-            <motion.div key={c.uid} layoutId={c.uid} transition={EASE} className="absolute inset-0">
-              <CardBack className="w-full" />
-            </motion.div>
-          ))}
         </motion.div>
-        <span className="token-3d absolute -bottom-1.5 -right-1.5 z-10 grid min-w-[20px] place-items-center rounded-full border border-gold-2/70 bg-night px-1 py-0.5 text-[0.62rem] font-bold leading-none tabular-nums text-gold-2">
+        <motion.span
+          key={s.deckCount[owner]}
+          initial={{ scale: 1.25 }}
+          animate={{ scale: 1 }}
+          transition={{ duration: 0.22 }}
+          className="token-3d absolute -bottom-1.5 -right-1.5 z-10 grid min-w-[20px] place-items-center rounded-full border border-gold-2/70 bg-night px-1 py-0.5 text-[0.62rem] font-bold leading-none tabular-nums text-gold-2"
+        >
           {s.deckCount[owner]}
-        </span>
+        </motion.span>
       </Zone>
     </div>
   )
@@ -1578,12 +2264,13 @@ function PlayRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
 
 /** Carta física apoiada sobre o tapete, com arraste para Missão/Desafio/Mover */
 function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
-  const { s, hl, dimming, fx, dragUid, dropHints, hotDropId } = ctx
+  const { s, hl, dimming, fx, dragUid, dropHints, hotDropId, inFlight } = ctx
   const c = card(s, inst.uid)
   const on = hl.has(inst.uid)
   const isSource = dragUid === inst.uid
   const dropHint = dropHints.get(inst.uid)
   const isHot = hotDropId === inst.uid
+  const hidden = inFlight.has(inst.uid)
   const lunge = fx.find((f) => f.kind === 'lunge' && f.uid === inst.uid)
   const pops = fx.filter((f) => f.uid === inst.uid && f.kind !== 'lunge')
   const width = c.landscape ? 'calc(var(--cw) * 1.4)' : 'var(--cw)'
@@ -1602,19 +2289,27 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
 
   return (
     <motion.div
-      layoutId={inst.uid}
-      transition={EASE}
+      layout
+      initial={{ scale: 1.12, y: -8, opacity: 0.75 }}
+      transition={lunge ? { duration: 0.42, times: [0, 0.42, 1], ease: [0.22, 0.85, 0.3, 1] } : EASE}
       animate={
-        lunge
-          ? { y: [0, lunge.dir! * 38, 0], scale: [1, 1.09, 1] }
-          : ctx.shake === inst.uid
-            ? { x: [0, -6, 6, -4, 4, 0] }
-            : { y: isSource ? -10 : isHot ? -6 : on ? -5 : 0, x: 0, scale: isSource || isHot ? 1.06 : on ? 1.03 : 1 }
+        hidden
+          ? { opacity: 0, scale: 0.96 }
+          : lunge
+            ? { x: [0, lunge.dx ?? 0, 0], y: [0, lunge.dy ?? 0, 0], scale: [1, 1.14, 1], opacity: 1 }
+            : ctx.shake === inst.uid
+              ? { x: [0, -7, 7, -5, 5, 0], opacity: 1 }
+              : {
+                  y: isSource ? -10 : isHot ? -6 : on ? -5 : 0,
+                  x: 0,
+                  scale: isSource || isHot ? 1.06 : on ? 1.03 : 1,
+                  opacity: dimming && !on ? 0.45 : 1,
+                }
       }
-      whileHover={dragUid ? undefined : { y: -7, scale: 1.05 }}
-      className={`card-on-mat relative shrink-0 transition-opacity ${
+      whileHover={dragUid || lunge ? undefined : { y: -7, scale: 1.05 }}
+      className={`card-on-mat relative shrink-0 ${
         canDrag ? 'cursor-grab touch-none active:cursor-grabbing' : 'cursor-pointer'
-      } ${dimming && !on ? 'opacity-45' : ''} ${on || isSource || dropHint ? 'z-20' : 'z-10'}`}
+      } ${lunge ? 'z-40' : on || isSource || dropHint ? 'z-20' : 'z-10'}`}
       style={{ width }}
       data-uid={inst.uid}
       draggable={false}
@@ -1763,7 +2458,7 @@ function CenterRail({
 
 /** Sua mão em leque 3D natural na borda frontal da mesa (arraste para agir, toque para ler) */
 function Hand({ ctx }: { ctx: BoardCtx }) {
-  const { s, hl, dimming, dragUid } = ctx
+  const { s, hl, dimming, dragUid, inFlight } = ctx
   const hand = inZone(s, 'me', 'hand')
   const mid = (hand.length - 1) / 2
   const spread = hand.length > 6 ? 2.6 : 3.4
@@ -1777,18 +2472,19 @@ function Hand({ ctx }: { ctx: BoardCtx }) {
       {hand.map((c, i) => {
         const on = hl.has(c.uid)
         const draggingThis = dragUid === c.uid
+        const hidden = inFlight.has(c.uid)
         const offset = i - mid
         const angle = on ? 0 : offset * spread
         const arcY = on ? -14 : Math.pow(Math.abs(offset), 1.5) * 2.2
         return (
           <motion.div
             key={c.uid}
-            layoutId={c.uid}
+            layout
             transition={EASE}
             animate={{
               rotate: angle,
               y: arcY,
-              opacity: draggingThis ? 0.14 : dimming && !on ? 0.5 : 1,
+              opacity: hidden ? 0 : draggingThis ? 0.14 : dimming && !on ? 0.5 : 1,
               scale: draggingThis ? 0.94 : 1,
             }}
             whileHover={dragUid ? undefined : { y: -24, rotate: 0, scale: 1.09, zIndex: 40 }}

@@ -111,9 +111,13 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   soltar direto na mesa (carta 3D inclinada da mão para tinteiro, campo,
   deck ou base de Shift/Canção; arco dourado de personagens na mesa para
   Lore, desafio ou local; anel hexagonal de tinta ao soltar), com toque
-  curto reservado para inspecionar e traduzir a carta. Orientação em balão
-  contextual ancorado junto à carta ou área destacada, sem faixa fixa no
-  topo nem barra lateral verbosa.
+  curto reservado para inspecionar e traduzir a carta. Ações do oponente e
+  sequências automáticas exibem voos 3D completos em tela (compra do deck
+  para a mão, revelação e giro 3D ao colocar no tinteiro, entrada em arco
+  sobre o tapete, arco de mira com gema de Lore em Missões, investida
+  direcional em Desafios e envio ao descarte ao banir), preservando o
+  ritmo ágil. Orientação em balão contextual ancorado junto à carta ou
+  área destacada, sem faixa fixa no topo nem barra lateral verbosa.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,
