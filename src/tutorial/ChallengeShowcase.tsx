@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { CardImage } from '../components/CardView'
 import { DamageDice, DamageDie } from '../components/DamageDice'
 import { GameIcon } from '../components/Icons'
+import { Icons } from '../components/RichText'
 import type { Card } from '../lib/cards'
 import { card, challenger, has, resist, willpower, type GS, type Owner } from './engine'
 import { HelperText } from './RichHelperText'
@@ -42,12 +43,17 @@ interface SideSummary {
   effects: EffectBadge[]
 }
 
-const BEAT_LABELS = ['1. Encontro', '2. Força', '3. Dados', '4. Resultado'] as const
+const BEAT_STEPS = [
+  { num: 1, short: 'Encontro', sub: 'Efeitos na mesa' },
+  { num: 2, short: 'Força', sub: 'Troca de {S}' },
+  { num: 3, short: 'Dados', sub: 'Dano 3D' },
+  { num: 4, short: 'Resultado', sub: 'Desfecho' },
+] as const
 const BEAT_EYEBROWS = [
-  'Etapa 1 de 4 · Encontro e efeitos',
-  'Etapa 2 de 4 · Troca de Força',
-  'Etapa 3 de 4 · Dados de dano 3D',
-  'Etapa 4 de 4 · Resultado na mesa',
+  'Etapa 1/4 · Encontro',
+  'Etapa 2/4 · Troca de Força',
+  'Etapa 3/4 · Dados 3D',
+  'Etapa 4/4 · Resultado',
 ] as const
 const BEAT_NEXT_LABELS = [
   'Ver troca de Força',
@@ -316,33 +322,36 @@ export function ChallengeShowcase({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, transition: { duration: 0.16 } }}
-      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-2 sm:p-4"
+      className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-1.5 sm:p-3"
     >
       <motion.div
-        initial={{ y: 18, scale: 0.96, opacity: 0 }}
+        data-challenge-dialog="1"
+        initial={{ y: 16, scale: 0.97, opacity: 0 }}
         animate={{ y: 0, scale: 1, opacity: 1 }}
-        exit={{ y: 10, scale: 0.98, opacity: 0, transition: { duration: 0.14 } }}
-        transition={{ duration: 0.24, ease: [0.2, 0.7, 0.3, 1] }}
-        className="plate relative flex max-h-[95dvh] w-full max-w-[820px] flex-col overflow-y-auto !bg-night px-3 py-3 sm:px-6 sm:py-4"
+        exit={{ y: 8, scale: 0.98, opacity: 0, transition: { duration: 0.14 } }}
+        transition={{ duration: 0.22, ease: [0.2, 0.7, 0.3, 1] }}
+        className="plate relative flex max-h-[calc(100dvh-12px)] w-full max-w-[940px] flex-col overflow-hidden !bg-night px-2.5 py-2 sm:max-h-[calc(100dvh-24px)] sm:px-5 sm:py-3"
       >
-        {/* Cabeçalho com título do desafio e tradução rápida */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 pb-2.5">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-7 w-7 shrink-0 place-items-center">
-              <svg viewBox="0 0 32 32" className="h-7 w-7 text-danger" aria-hidden>
+        {/* Cabeçalho compacto */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line/70 pb-1.5 sm:pb-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="grid h-6 w-6 shrink-0 place-items-center sm:h-7 sm:w-7">
+              <svg viewBox="0 0 32 32" className="h-full w-full text-danger" aria-hidden>
                 <path d="M16 2 29 9.5v13L16 30 3 22.5v-13z" fill="#3a0d17" stroke="currentColor" strokeWidth="1.8" />
                 <path d="M11 11l10 10M21 11 11 21" stroke="#f3dc9f" strokeWidth="2" strokeLinecap="round" />
               </svg>
             </span>
-            <div>
-              <h2 className="font-display text-[1.05rem] font-bold leading-tight text-gold-2 sm:text-[1.22rem]">
-                Desafio na mesa
-              </h2>
-              <p className="text-[0.72rem] text-fg-3 sm:text-[0.78rem]">
-                {attacker.owner === 'me'
-                  ? 'Seu turno · avance cada etapa no seu ritmo'
-                  : 'Turno do oponente · avance cada etapa no seu ritmo'}
-              </p>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-baseline gap-x-2">
+                <h2 className="font-display text-[0.98rem] font-bold leading-tight text-gold-2 sm:text-[1.15rem]">
+                  Desafio na mesa
+                </h2>
+                <span className="hidden text-[0.72rem] text-fg-3 sm:inline">
+                  {attacker.owner === 'me'
+                    ? 'Seu turno · avance no seu ritmo'
+                    : 'Turno do oponente · avance no seu ritmo'}
+                </span>
+              </div>
             </div>
           </div>
 
@@ -350,82 +359,104 @@ export function ChallengeShowcase({
             type="button"
             onClick={() => setTr((v) => !v)}
             aria-pressed={tr}
-            className="btn-line !px-2.5 !py-1 text-[0.74rem] sm:text-[0.8rem]"
+            className="btn-line shrink-0 !px-2 !py-0.5 text-[0.7rem] sm:!px-2.5 sm:!py-1 sm:text-[0.78rem]"
           >
             {tr ? 'Original (EN)' : 'Traduzir cartas'}
           </button>
         </div>
 
-        {/* Trilha de 4 etapas didáticas (clicável para rever qualquer momento) */}
-        <div className="mt-2.5 flex flex-wrap items-center justify-center gap-1 sm:gap-2">
-          {BEAT_LABELS.map((label, i) => {
-            const active = beat === i
-            const done = beat > i
-            return (
-              <button
-                key={label}
-                type="button"
-                data-challenge-step={i}
-                onClick={() => setBeat(i)}
-                className={`flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[0.68rem] font-semibold transition-colors sm:px-3 sm:py-1 sm:text-[0.76rem] ${
-                  active
-                    ? 'border-gold bg-gold/18 text-gold-2'
-                    : done
-                      ? 'border-gilt/50 bg-night-2 text-fg-2 hover:border-gold/60'
-                      : 'border-line bg-night-2/60 text-fg-3 hover:border-fg-3'
-                }`}
-              >
-                <span
-                  className={`inline-block h-1.5 w-1.5 rotate-45 ${
-                    active ? 'bg-mark' : done ? 'bg-gold/70' : 'bg-line'
+        {/* Corpo principal: trilha vertical das 4 etapas ao lado da arena de cartas */}
+        <div className="mt-2 grid min-h-0 flex-1 grid-cols-[76px_minmax(0,1fr)] items-center gap-2 sm:mt-3 sm:grid-cols-[150px_minmax(0,1fr)] sm:gap-4">
+          {/* Trilha vertical: 1. Encontro · 2. Força · 3. Dados · 4. Resultado */}
+          <nav
+            aria-label="Etapas do desafio"
+            data-challenge-rail="vertical"
+            className="relative flex flex-col justify-center gap-1.5 self-stretch border-r border-line/60 pr-2 sm:gap-2 sm:pr-3.5"
+          >
+            <span
+              aria-hidden
+              className="pointer-events-none absolute bottom-5 left-[11px] top-5 w-px bg-line/70 sm:left-[15px]"
+            />
+            {BEAT_STEPS.map((st, i) => {
+              const active = beat === i
+              const done = beat > i
+              return (
+                <button
+                  key={st.num}
+                  type="button"
+                  data-challenge-step={i}
+                  onClick={() => setBeat(i)}
+                  className={`relative flex items-center gap-1.5 rounded-[6px] border px-1.5 py-1.5 text-left transition-colors sm:gap-2.5 sm:px-2.5 sm:py-2 ${
+                    active
+                      ? 'border-gold bg-gold/16 text-gold-2 shadow-[0_0_16px_rgb(226_188_98/.16)]'
+                      : done
+                        ? 'border-gilt/50 bg-night-2/90 text-fg-2 hover:border-gold/65'
+                        : 'border-line/80 bg-night-2/45 text-fg-3 hover:border-fg-3 hover:text-fg-2'
                   }`}
-                />
-                <span>{label}</span>
-              </button>
-            )
-          })}
+                >
+                  <span
+                    className={`relative z-10 grid h-4 w-4 shrink-0 place-items-center rounded-full border text-[0.6rem] font-extrabold tabular-nums sm:h-5 sm:w-5 sm:text-[0.68rem] ${
+                      active
+                        ? 'border-mark bg-mark text-night'
+                        : done
+                          ? 'border-gold/80 bg-night text-gold-2'
+                          : 'border-line bg-night text-fg-3'
+                    }`}
+                  >
+                    {st.num}
+                  </span>
+                  <span className="min-w-0 leading-tight">
+                    <span className="block truncate text-[0.64rem] font-bold sm:text-[0.78rem]">{st.short}</span>
+                    <span className="hidden text-[0.66rem] text-fg-3 sm:block">
+                      <Icons text={st.sub} size="0.95em" />
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
+          </nav>
+
+          {/* Arena lado a lado: Desafiante vs Alvo */}
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-3 lg:gap-5">
+            <CombatantColumn
+              side={attacker}
+              isAttacker
+              beat={beat}
+              tr={tr}
+              toggleTr={() => setTr((v) => !v)}
+            />
+
+            <ExchangeCenter attacker={attacker} defender={defender} beat={beat} />
+
+            <CombatantColumn
+              side={defender}
+              isAttacker={false}
+              beat={beat}
+              tr={tr}
+              toggleTr={() => setTr((v) => !v)}
+            />
+          </div>
         </div>
 
-        {/* Arena expandida lado a lado: Desafiante vs Alvo */}
-        <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-start gap-2 sm:mt-4 sm:gap-5">
-          <CombatantColumn
-            side={attacker}
-            isAttacker
-            beat={beat}
-            tr={tr}
-            toggleTr={() => setTr((v) => !v)}
-          />
-
-          <ExchangeCenter attacker={attacker} defender={defender} beat={beat} />
-
-          <CombatantColumn
-            side={defender}
-            isAttacker={false}
-            beat={beat}
-            tr={tr}
-            toggleTr={() => setTr((v) => !v)}
-          />
-        </div>
-
-        {/* Explicação didática do momento atual */}
-        <div className="mt-3 rounded-[6px] border border-gilt/60 bg-night-2 px-3 py-2 text-center sm:mt-4 sm:px-4 sm:py-2.5">
-          <p className="text-[0.66rem] font-bold uppercase tracking-[0.11em] text-gold-2/85 sm:text-[0.7rem]">
-            {BEAT_EYEBROWS[beat]}
-          </p>
-          <p className="mt-1 text-[0.8rem] leading-snug text-fg sm:text-[0.9rem]">
+        {/* Explicação didática compacta do momento atual */}
+        <div className="mt-2 shrink-0 rounded-[6px] border border-gilt/60 bg-night-2 px-2.5 py-1.5 text-center sm:mt-2.5 sm:px-3.5 sm:py-2">
+          <p className="text-[0.75rem] leading-snug text-fg sm:text-[0.86rem]">
+            <span className="mr-1.5 inline-block rounded border border-gold/50 bg-gold/12 px-1.5 py-0.5 align-middle text-[0.6rem] font-bold uppercase tracking-[0.09em] text-gold-2 sm:text-[0.65rem]">
+              {BEAT_EYEBROWS[beat]}
+            </span>
             <HelperText text={caption} />
           </p>
         </div>
 
         {/* Rodapé de controle manual: Voltar / Pular à esquerda e Avançar etapa à direita */}
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-0.5">
-          <div className="flex items-center gap-2">
+        <div className="mt-2 flex shrink-0 items-center justify-between gap-2 sm:mt-2.5">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             {beat > 0 && (
               <button
                 type="button"
                 data-challenge-prev="1"
                 onClick={goBack}
-                className="btn-line !px-3 !py-1.5 text-[0.78rem] text-fg-2 sm:text-[0.82rem]"
+                className="btn-line !px-2.5 !py-1 text-[0.74rem] text-fg-2 sm:!px-3 sm:!py-1.5 sm:text-[0.82rem]"
               >
                 ← Voltar
               </button>
@@ -435,9 +466,10 @@ export function ChallengeShowcase({
                 type="button"
                 data-challenge-skip="1"
                 onClick={onDone}
-                className="rounded px-2.5 py-1.5 text-[0.74rem] font-semibold text-fg-3 transition-colors hover:text-fg sm:text-[0.78rem]"
+                className="rounded px-2 py-1 text-[0.7rem] font-semibold text-fg-3 transition-colors hover:text-fg sm:px-2.5 sm:py-1.5 sm:text-[0.78rem]"
               >
-                Pular para a mesa
+                Pular
+                <span className="hidden sm:inline"> para a mesa</span>
               </button>
             )}
           </div>
@@ -447,7 +479,7 @@ export function ChallengeShowcase({
             data-challenge-next="1"
             data-challenge-continue={beat >= 3 ? '1' : undefined}
             onClick={advance}
-            className="btn flex items-center gap-1.5 !px-4 !py-1.5 text-[0.82rem] sm:!px-5 sm:text-[0.88rem]"
+            className="btn flex items-center gap-1.5 !px-3.5 !py-1 text-[0.78rem] sm:!px-5 sm:!py-1.5 sm:text-[0.86rem]"
           >
             <span>{BEAT_NEXT_LABELS[beat]}</span>
             {beat < 3 && <span aria-hidden>→</span>}
@@ -458,7 +490,7 @@ export function ChallengeShowcase({
   )
 }
 
-/** Coluna individual de um combatente: papel, carta ampliada com dado 3D, barra de Vontade e efeitos */
+/** Coluna individual de um combatente: papel, carta responsiva com dado 3D, barra de Vontade e efeitos */
 function CombatantColumn({
   side,
   isAttacker,
@@ -482,17 +514,21 @@ function CombatantColumn({
   // Movimento suave de aproximação na troca de Força (beat 1) e recuo ao receber dano (beat 2)
   const cardMotion =
     beat === 1
-      ? { x: isAttacker ? 10 : -10, rotate: isAttacker ? 2.4 : -2.4, scale: 1.03 }
+      ? { x: isAttacker ? 8 : -8, rotate: isAttacker ? 2.2 : -2.2, scale: 1.02 }
       : beat === 2 && side.incomingDmg > 0
-        ? { x: [0, isAttacker ? -7 : 7, isAttacker ? 4 : -4, 0], rotate: 0, scale: 1 }
+        ? { x: [0, isAttacker ? -6 : 6, isAttacker ? 3 : -3, 0], rotate: 0, scale: 1 }
         : { x: 0, rotate: 0, scale: 1 }
+
+  const cardWidthClass = side.card.landscape
+    ? 'w-[min(100%,clamp(100px,28dvh,224px))]'
+    : 'w-[min(100%,clamp(84px,23dvh,184px))] sm:w-[min(100%,clamp(108px,26dvh,196px))]'
 
   return (
     <div className="flex min-w-0 flex-col items-center">
       {/* Papel do personagem no desafio */}
-      <div className="mb-1.5 flex flex-wrap items-center justify-center gap-1 text-center">
+      <div className="mb-1 flex flex-wrap items-center justify-center text-center">
         <span
-          className={`rounded border px-2 py-0.5 text-[0.65rem] font-bold uppercase tracking-[0.07em] sm:text-[0.72rem] ${
+          className={`rounded border px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.06em] sm:px-2 sm:text-[0.68rem] ${
             side.owner === 'me'
               ? 'border-gold/70 bg-gold/12 text-gold-2'
               : 'border-[#d9586d]/70 bg-[#521523]/55 text-[#f7cbd2]'
@@ -502,19 +538,19 @@ function CombatantColumn({
         </span>
       </div>
 
-      {/* Carta expandida com dado 3D de dano e carimbo de resultado */}
+      {/* Carta responsiva (dimensionada em dvh para caber sem rolagem em qualquer tela) */}
       <motion.div
         animate={cardMotion}
-        transition={{ duration: 0.38, ease: [0.22, 0.8, 0.3, 1] }}
-        className="relative w-full max-w-[144px] sm:max-w-[204px]"
+        transition={{ duration: 0.36, ease: [0.22, 0.8, 0.3, 1] }}
+        className={`relative ${cardWidthClass}`}
       >
         <div
           className={`relative rounded-[5%/3.5%] transition-all duration-200 ${
             highlightCard
               ? isDangerHighlight
-                ? 'ring-2 ring-danger shadow-[0_0_24px_rgb(255_123_107/.45)]'
-                : 'ring-2 ring-mark shadow-[0_0_24px_rgb(255_217_90/.45)]'
-              : 'shadow-[0_14px_30px_rgb(0_0_0/.85)]'
+                ? 'ring-2 ring-danger shadow-[0_0_20px_rgb(255_123_107/.45)]'
+                : 'ring-2 ring-mark shadow-[0_0_20px_rgb(255_217_90/.45)]'
+              : 'shadow-[0_12px_24px_rgb(0_0_0/.85)]'
           } ${showOutcome && side.banished ? 'brightness-[0.68] saturate-[0.35]' : ''}`}
         >
           <CardImage card={side.card} translate={tr} onClick={toggleTr} eager />
@@ -522,25 +558,25 @@ function CombatantColumn({
 
         {/* Selo discreto de Exaurido (mantém a carta em pé para leitura didática) */}
         {(!isAttacker && side.card.type === 'Character') || (isAttacker && beat >= 1) ? (
-          <span className="token-3d pointer-events-none absolute -left-1.5 top-2 z-20 rounded border border-gilt/80 bg-night/95 px-1.5 py-0.5 text-[0.58rem] font-bold uppercase tracking-[0.06em] text-fg-2 sm:text-[0.64rem]">
+          <span className="token-3d pointer-events-none absolute -left-1 top-1.5 z-20 rounded border border-gilt/80 bg-night/95 px-1 py-0.5 text-[0.54rem] font-bold uppercase tracking-[0.05em] text-fg-2 sm:-left-1.5 sm:top-2 sm:px-1.5 sm:text-[0.62rem]">
             Exaurido
           </span>
         ) : null}
 
         {/* Dados físicos 3D de dano no canto superior direito */}
         {showDiceVal > 0 && (
-          <div className="pointer-events-none absolute -right-2.5 -top-2.5 z-30 sm:-right-3.5 sm:-top-3">
-            <DamageDice value={showDiceVal} size="lg" animateRoll={beat >= 2} />
+          <div className="pointer-events-none absolute -right-2 -top-2 z-30 sm:-right-3 sm:-top-2.5">
+            <DamageDice value={showDiceVal} size="md" animateRoll={beat >= 2} />
           </div>
         )}
 
         {/* Carimbo de resultado na etapa 4 */}
         {showOutcome && (
           <motion.div
-            initial={{ scale: 1.45, opacity: 0, rotate: side.banished ? -12 : -4 }}
+            initial={{ scale: 1.4, opacity: 0, rotate: side.banished ? -12 : -4 }}
             animate={{ scale: 1, opacity: 1, rotate: side.banished ? -7 : 0 }}
-            transition={{ duration: 0.28, ease: [0.2, 0.85, 0.3, 1] }}
-            className={`token-3d pointer-events-none absolute inset-x-2 bottom-4 z-30 rounded border-2 py-1 text-center font-display text-[0.76rem] font-extrabold uppercase tracking-[0.12em] shadow-[0_10px_24px_rgb(0_0_0/.9)] sm:inset-x-3 sm:bottom-6 sm:py-1.5 sm:text-[0.9rem] ${
+            transition={{ duration: 0.26, ease: [0.2, 0.85, 0.3, 1] }}
+            className={`token-3d pointer-events-none absolute inset-x-1.5 bottom-3 z-30 rounded border-2 py-0.5 text-center font-display text-[0.68rem] font-extrabold uppercase tracking-[0.11em] shadow-[0_10px_22px_rgb(0_0_0/.9)] sm:inset-x-2.5 sm:bottom-5 sm:py-1 sm:text-[0.86rem] ${
               side.banished
                 ? 'border-[#ffb4a8] bg-[#781220]/96 text-[#fff1ed]'
                 : 'border-mark bg-night/96 text-gold-2'
@@ -552,24 +588,24 @@ function CombatantColumn({
       </motion.div>
 
       {/* Nome + barra visual de Vontade {W} e dano acumulado */}
-      <div className="mt-2 w-full max-w-[168px] sm:max-w-[216px]">
-        <div className="flex items-center justify-between gap-1 text-[0.72rem] sm:text-[0.8rem]">
+      <div className="mt-1.5 w-full max-w-[144px] sm:max-w-[208px]">
+        <div className="flex items-center justify-between gap-1 text-[0.66rem] sm:text-[0.78rem]">
           <span className="truncate font-bold text-fg">{side.name}</span>
-          <span className="flex shrink-0 items-center gap-1.5 font-bold tabular-nums text-fg-2">
+          <span className="flex shrink-0 items-center gap-1 font-bold tabular-nums text-fg-2">
             <span className="inline-flex items-center gap-0.5 text-gold-2">
               {side.totalStrength}
-              <GameIcon k="S" size={12} />
+              <GameIcon k="S" size={11} />
             </span>
             <span className="text-fg-3">/</span>
             <span className="inline-flex items-center gap-0.5 text-fg">
               {side.totalWillpower}
-              <GameIcon k="W" size={12} />
+              <GameIcon k="W" size={11} />
             </span>
           </span>
         </div>
 
         {/* Medidor segmentado de Vontade vs Dano */}
-        <div className="mt-1 flex gap-1" aria-label={`Dano ${showDiceVal} de ${side.totalWillpower} vontade`}>
+        <div className="mt-0.5 flex gap-0.5 sm:mt-1 sm:gap-1" aria-label={`Dano ${showDiceVal} de ${side.totalWillpower} vontade`}>
           {Array.from({ length: Math.max(1, side.totalWillpower) }).map((_, slotIdx) => {
             const wasPrev = slotIdx < side.prevDmg
             const isNowDamaged = beat >= 2 && slotIdx < side.finalDmg
@@ -577,7 +613,7 @@ function CombatantColumn({
             return (
               <div
                 key={slotIdx}
-                className={`h-2 flex-1 rounded-[2px] border transition-all duration-300 ${
+                className={`h-1.5 flex-1 rounded-[2px] border transition-all duration-300 sm:h-2 ${
                   isNewHit
                     ? 'border-[#ff9d8f] bg-ruby shadow-[0_0_8px_rgb(211_8_47/.7)]'
                     : wasPrev
@@ -589,53 +625,53 @@ function CombatantColumn({
           })}
         </div>
 
-        <p className="mt-1 text-center text-[0.68rem] tabular-nums text-fg-2 sm:text-[0.75rem]">
+        <p className="mt-0.5 text-center text-[0.62rem] tabular-nums text-fg-2 sm:mt-1 sm:text-[0.72rem]">
           {beat < 2 ? (
             side.prevDmg > 0 ? (
               <span>
-                Já tem <b className="text-danger">{side.prevDmg}</b> de {side.totalWillpower} <GameIcon k="W" size={11} />
+                Já tem <b className="text-danger">{side.prevDmg}</b>/{side.totalWillpower} <GameIcon k="W" size={10} />
               </span>
             ) : (
               <span className="text-fg-3">
-                Aguenta até {side.totalWillpower} <GameIcon k="W" size={11} />
+                Aguenta {side.totalWillpower} <GameIcon k="W" size={10} />
               </span>
             )
           ) : side.prevDmg > 0 ? (
             <span>
-              Dano: <b className="text-danger">{side.prevDmg} + {side.incomingDmg} = {side.finalDmg}</b> / {side.totalWillpower}{' '}
-              <GameIcon k="W" size={11} />
+              Dano: <b className="text-danger">{side.prevDmg}+{side.incomingDmg}={side.finalDmg}</b>/{side.totalWillpower}{' '}
+              <GameIcon k="W" size={10} />
             </span>
           ) : (
             <span>
-              Dano: <b className={side.banished ? 'text-danger' : 'text-gold-2'}>{side.finalDmg}</b> / {side.totalWillpower}{' '}
-              <GameIcon k="W" size={11} />
+              Dano: <b className={side.banished ? 'text-danger' : 'text-gold-2'}>{side.finalDmg}</b>/{side.totalWillpower}{' '}
+              <GameIcon k="W" size={10} />
               {showOutcome && !side.banished && (
-                <span className="text-fg-3"> · resta {remaining}</span>
+                <span className="hidden text-fg-3 sm:inline"> · resta {remaining}</span>
               )}
             </span>
           )}
         </p>
       </div>
 
-      {/* Efeitos em jogo (destacados quando ativos, ou explicados quando inativos na defesa) */}
+      {/* Efeitos em jogo (compactos para manter tudo na mesma tela sem rolagem) */}
       {side.effects.length > 0 && (
-        <div className="mt-2 flex w-full max-w-[176px] flex-col gap-1.5 sm:max-w-[224px]">
+        <div className="mt-1 flex w-full max-w-[152px] flex-col gap-1 sm:mt-1.5 sm:max-w-[216px]">
           {side.effects.map((ef) => (
             <motion.div
               key={ef.id}
               data-combat-effect={ef.active ? 'active' : 'inactive'}
-              initial={{ opacity: 0.5, y: 4 }}
+              initial={{ opacity: 0.6, y: 3 }}
               animate={{
                 opacity: 1,
                 y: 0,
-                scale: ef.active && beat <= 1 ? 1.02 : 1,
+                scale: ef.active && beat <= 1 ? 1.01 : 1,
               }}
-              transition={{ duration: 0.25 }}
-              className={`rounded-[5px] border px-2 py-1 text-left text-[0.68rem] leading-tight sm:px-2.5 sm:py-1.5 sm:text-[0.74rem] ${
+              transition={{ duration: 0.22 }}
+              className={`rounded-[5px] border px-1.5 py-0.5 text-left text-[0.62rem] leading-tight sm:px-2 sm:py-1 sm:text-[0.7rem] ${
                 ef.tone === 'gold'
-                  ? 'border-mark/90 bg-gold/14 text-gold-2 shadow-[0_0_14px_rgb(255_217_90/.18)]'
+                  ? 'border-mark/90 bg-gold/14 text-gold-2 shadow-[0_0_12px_rgb(255_217_90/.16)]'
                   : ef.tone === 'crimson'
-                    ? 'border-danger/85 bg-[#521523]/70 text-[#ffd8d2] shadow-[0_0_14px_rgb(255_123_107/.2)]'
+                    ? 'border-danger/85 bg-[#521523]/70 text-[#ffd8d2] shadow-[0_0_12px_rgb(255_123_107/.18)]'
                     : 'border-line bg-night-2/90 text-fg-3'
               }`}
             >
@@ -649,7 +685,7 @@ function CombatantColumn({
                   <HelperText text={ef.label} />
                 </span>
               </div>
-              <p className="mt-0.5 text-[0.65rem] text-fg-2/90 sm:text-[0.7rem]">
+              <p className="mt-0.5 hidden text-[0.64rem] text-fg-2/90 sm:block">
                 <HelperText text={ef.detail} />
               </p>
             </motion.div>
@@ -675,15 +711,15 @@ function ExchangeCenter({
   const hasCounter = defender.card.type === 'Character'
 
   return (
-    <div className="flex w-[74px] flex-col items-center justify-center self-center py-4 sm:w-[152px] sm:py-8">
+    <div className="flex w-[48px] flex-col items-center justify-center self-center py-2 sm:w-[124px] sm:py-4">
       {/* Seta 1: Desafiante -> Alvo */}
       <motion.div
-        initial={{ opacity: 0.25, x: -8 }}
-        animate={{ opacity: showArrows ? 1 : 0.25, x: showArrows ? 0 : -8 }}
-        transition={{ duration: 0.3, ease: [0.2, 0.7, 0.3, 1] }}
-        className="flex w-full flex-col items-center gap-1"
+        initial={{ opacity: 0.25, x: -6 }}
+        animate={{ opacity: showArrows ? 1 : 0.25, x: showArrows ? 0 : -6 }}
+        transition={{ duration: 0.28, ease: [0.2, 0.7, 0.3, 1] }}
+        className="flex w-full flex-col items-center gap-0.5 sm:gap-1"
       >
-        <div className="flex items-center gap-1 rounded border border-gold/75 bg-night-2 px-1.5 py-0.5 text-[0.7rem] font-extrabold tabular-nums text-gold-2 sm:px-2.5 sm:text-[0.82rem]">
+        <div className="flex items-center gap-0.5 rounded border border-gold/75 bg-night-2 px-1 py-0.5 text-[0.64rem] font-extrabold tabular-nums text-gold-2 sm:gap-1 sm:px-2 sm:text-[0.8rem]">
           {defender.resistVal > 0 ? (
             <span>
               {attacker.totalStrength}-{defender.resistVal}={defender.incomingDmg}
@@ -695,24 +731,24 @@ function ExchangeCenter({
           ) : (
             <span>{attacker.totalStrength}</span>
           )}
-          <GameIcon k="S" size={13} />
+          <GameIcon k="S" size={11} />
           {showDice && defender.incomingDmg > 0 && (
             <span className="ml-0.5 hidden sm:inline-flex">
               <DamageDie value={Math.min(6, defender.incomingDmg)} size="sm" animateRoll={beat === 2} />
             </span>
           )}
         </div>
-        <svg viewBox="0 0 120 18" className="h-3.5 w-full text-gold sm:h-4" aria-hidden>
-          <line x1="6" y1="9" x2="102" y2="9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+        <svg viewBox="0 0 120 18" className="h-3 w-full text-gold sm:h-3.5" aria-hidden>
+          <line x1="6" y1="9" x2="102" y2="9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
           <path d="M98 3 L114 9 L98 15 L102 9 Z" fill="currentColor" />
         </svg>
       </motion.div>
 
       {/* Emblema hexagonal central */}
       <motion.div
-        animate={beat === 1 ? { scale: [0.9, 1.16, 1] } : { scale: 1 }}
-        transition={{ duration: 0.36, ease: [0.2, 0.8, 0.3, 1] }}
-        className="my-2 grid h-10 w-10 place-items-center sm:my-3 sm:h-12 sm:w-12"
+        animate={beat === 1 ? { scale: [0.9, 1.14, 1] } : { scale: 1 }}
+        transition={{ duration: 0.32, ease: [0.2, 0.8, 0.3, 1] }}
+        className="my-1.5 grid h-8 w-8 place-items-center sm:my-2.5 sm:h-11 sm:w-11"
       >
         <svg viewBox="0 0 48 48" className="h-full w-full drop-shadow-[0_4px_10px_rgb(0_0_0/.8)]" aria-hidden>
           <path
@@ -739,28 +775,28 @@ function ExchangeCenter({
       {/* Seta 2: Alvo -> Desafiante (dano de volta) */}
       {hasCounter ? (
         <motion.div
-          initial={{ opacity: 0.25, x: 8 }}
-          animate={{ opacity: showArrows ? 1 : 0.25, x: showArrows ? 0 : 8 }}
-          transition={{ duration: 0.3, delay: showArrows ? 0.08 : 0, ease: [0.2, 0.7, 0.3, 1] }}
-          className="flex w-full flex-col items-center gap-1"
+          initial={{ opacity: 0.25, x: 6 }}
+          animate={{ opacity: showArrows ? 1 : 0.25, x: showArrows ? 0 : 6 }}
+          transition={{ duration: 0.28, delay: showArrows ? 0.08 : 0, ease: [0.2, 0.7, 0.3, 1] }}
+          className="flex w-full flex-col items-center gap-0.5 sm:gap-1"
         >
-          <svg viewBox="0 0 120 18" className="h-3.5 w-full text-danger sm:h-4" aria-hidden>
-            <line x1="18" y1="9" x2="114" y2="9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+          <svg viewBox="0 0 120 18" className="h-3 w-full text-danger sm:h-3.5" aria-hidden>
+            <line x1="18" y1="9" x2="114" y2="9" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" />
             <path d="M22 3 L6 9 L22 15 L18 9 Z" fill="currentColor" />
           </svg>
-          <div className="flex items-center gap-1 rounded border border-danger/70 bg-[#2d0d16] px-1.5 py-0.5 text-[0.7rem] font-extrabold tabular-nums text-[#ffd2cb] sm:px-2.5 sm:text-[0.82rem]">
+          <div className="flex items-center gap-0.5 rounded border border-danger/70 bg-[#2d0d16] px-1 py-0.5 text-[0.64rem] font-extrabold tabular-nums text-[#ffd2cb] sm:gap-1 sm:px-2 sm:text-[0.8rem]">
             {showDice && attacker.incomingDmg > 0 && (
               <span className="mr-0.5 hidden sm:inline-flex">
                 <DamageDie value={Math.min(6, attacker.incomingDmg)} size="sm" animateRoll={beat === 2} />
               </span>
             )}
             <span>{attacker.incomingDmg}</span>
-            <GameIcon k="S" size={13} />
+            <GameIcon k="S" size={11} />
           </div>
-          <span className="hidden text-center text-[0.66rem] text-fg-3 sm:block">ao mesmo tempo</span>
+          <span className="hidden text-center text-[0.64rem] text-fg-3 sm:block">ao mesmo tempo</span>
         </motion.div>
       ) : (
-        <span className="mt-1 rounded border border-line bg-night-2 px-2 py-0.5 text-center text-[0.66rem] text-fg-3">
+        <span className="mt-1 rounded border border-line bg-night-2 px-1.5 py-0.5 text-center text-[0.6rem] text-fg-3 sm:px-2 sm:text-[0.66rem]">
           Sem revide
         </span>
       )}
