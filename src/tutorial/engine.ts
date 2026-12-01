@@ -101,41 +101,41 @@ export const willpower = (s: GS, i: Inst) => {
 export function whyNot(s: GS, kind: string, uid: string): string | null {
   const i = s.cards[uid]
   const c = card(s, uid)
-  if (s.active !== 'me') return 'Espere o seu turno.'
+  if (s.active !== 'me') return 'Espere seu turno.'
   switch (kind) {
     case 'ink':
-      if (!c.inkwell) return 'Sem o anel dourado no custo: esta carta não pode ir para o tinteiro.'
-      if (s.inked) return 'Você já colocou 1 carta no tinteiro neste turno.'
+      if (!c.inkwell) return 'Sem anel dourado no custo.'
+      if (s.inked) return 'Já usou o tinteiro neste turno.'
       return null
     case 'play':
       if (c.type === 'Song' || c.type === 'Action' || c.type === 'Character' || c.type === 'Item' || c.type === 'Location')
-        return readyInk(s, 'me') < c.cost ? `Falta tinta: custa ${c.cost} e você tem ${readyInk(s, 'me')} pronta(s).` : null
+        return readyInk(s, 'me') < c.cost ? `Falta tinta (${readyInk(s, 'me')}/${c.cost}).` : null
       return null
     case 'shift': {
       const cost = shiftCost(c)
       if (cost == null) return null
-      if (!inZone(s, 'me', 'play').some((x) => card(s, x.uid).name === c.name && x.uid !== uid)) return `Precisa de um personagem chamado ${c.name} em jogo.`
-      return readyInk(s, 'me') < cost ? `Falta tinta: o Shift custa ${cost}.` : null
+      if (!inZone(s, 'me', 'play').some((x) => card(s, x.uid).name === c.name && x.uid !== uid)) return `Precisa de ${c.name} em jogo.`
+      return readyInk(s, 'me') < cost ? `Shift custa ${cost} tinta.` : null
     }
     case 'quest':
-      if (i.exerted) return 'Já está exaurido neste turno.'
-      if (i.drying) return 'Está secando: entrou neste turno, só age no próximo.'
-      if (has(c, 'Reckless')) return 'Imprudente: não pode sair em missão.'
+      if (i.exerted) return 'Já está exaurido.'
+      if (i.drying) return 'Secando: entrou neste turno.'
+      if (has(c, 'Reckless')) return 'Imprudente: não faz missão.'
       return null
     case 'challenge':
-      if (i.exerted) return 'Já está exaurido neste turno.'
-      if (i.drying && !has(c, 'Rush')) return 'Está secando: entrou neste turno.'
-      if (!inZone(s, 'opp', 'play').some((x) => x.exerted && card(s, x.uid).type === 'Character')) return 'Nenhum personagem do oponente está exaurido.'
+      if (i.exerted) return 'Já está exaurido.'
+      if (i.drying && !has(c, 'Rush')) return 'Secando: entrou neste turno.'
+      if (!inZone(s, 'opp', 'play').some((x) => x.exerted && card(s, x.uid).type === 'Character')) return 'Nenhum alvo exaurido.'
       return null
     case 'move': {
       const locs = inZone(s, 'me', 'play').filter((x) => card(s, x.uid).type === 'Location')
-      if (!locs.length) return 'Você não tem um local em jogo.'
+      if (!locs.length) return 'Sem local em jogo.'
       const mv = Math.min(...locs.map((l) => card(s, l.uid).move ?? 0))
-      return readyInk(s, 'me') < mv ? `Falta tinta: mover custa ${mv}.` : null
+      return readyInk(s, 'me') < mv ? `Mover custa ${mv} tinta.` : null
     }
     case 'sing': {
       const singers = inZone(s, 'me', 'play').filter((x) => !x.exerted && !x.drying && card(s, x.uid).type === 'Character' && singerValue(card(s, x.uid)) >= c.cost)
-      return singers.length ? null : `Precisa de um personagem seco e pronto de custo ${c.cost} ou mais.`
+      return singers.length ? null : `Precisa de personagem pronto de custo ${c.cost}+.`
     }
   }
   return null
@@ -147,7 +147,7 @@ export function actionsFor(s: GS, uid: string): { kind: string; label: string }[
   const c = card(s, uid)
   if (i.owner !== 'me') return []
   if (i.zone === 'hand') {
-    const out = [{ kind: 'ink', label: 'Colocar no tinteiro' }]
+    const out = [{ kind: 'ink', label: 'Tinteiro' }]
     if (c.type === 'Song') out.push({ kind: 'sing', label: 'Cantar (grátis)' })
     out.push({ kind: 'play', label: `Jogar · ${c.cost} {I}` })
     const sc = shiftCost(c)
@@ -156,9 +156,9 @@ export function actionsFor(s: GS, uid: string): { kind: string; label: string }[
   }
   if (i.zone === 'play' && c.type === 'Character')
     return [
-      { kind: 'quest', label: `Sair em missão · +${c.lore ?? 0} {L}` },
+      { kind: 'quest', label: `Missão · +${c.lore ?? 0} {L}` },
       { kind: 'challenge', label: 'Desafiar' },
-      { kind: 'move', label: 'Mover para um local' },
+      { kind: 'move', label: 'Mover' },
     ]
   return []
 }

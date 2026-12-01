@@ -4,8 +4,12 @@ version: 3
 tokens:
   color:
     night: "#0c1126"      # fundo de todas as páginas
-    night-2: "#131a37"    # superfícies elevadas: tapete do jogo, campos, placas
+    night-2: "#131a37"    # superfícies elevadas: campos, placas
     night-3: "#1c2550"    # miolo do hexágono de custo, fundo de carta carregando
+    wood: "#17100b"       # mesa de madeira da biblioteca (partida guiada)
+    wood-2: "#241911"     # centro iluminado da mesa
+    mat: "#121a38"        # tapete de neoprene da partida guiada
+    mat-2: "#0b1024"      # borda escura do tapete
     fg: "#efe9da"         # texto principal (marfim)
     fg-2: "#c4bed2"       # texto secundário
     fg-3: "#9b96b2"       # metadados (contraste 6:1 sobre night)
@@ -98,6 +102,12 @@ jogo. A versão 3 recupera o azul e o ouro da primeira, sem os vícios dela
   nas cartas que são foil de verdade.
 - Fundo da página: luz de lampião parada no alto e um grão de papel bem leve.
   Nada se mexe no fundo.
+- Mesa da partida guiada (`/aprender`): tapete de neoprene azul-marinho com
+  costura dourada e emblema hexagonal gravado, inclinado em perspectiva 3D
+  sobre mesa de madeira escura (`wood`). Pilha de 60 cartas com espessura
+  física, trilhas de Lore (0–20) com pino deslizante, fichas 3D de dano,
+  moeda de passar turno e mão em leque curvo à frente. Orientação em faixa
+  compacta no topo, sem barra lateral nem diário verboso.
 
 ### Movimento
 - Movimento explica mudança de lugar ou estado: a carta indo para o tinteiro,

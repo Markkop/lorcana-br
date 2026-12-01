@@ -7,26 +7,66 @@ import { GameIcon } from '../components/Icons'
 import { CardBack } from '../components/CardBack'
 import { InkMark } from '../components/Layout'
 import { TYPE_PT } from '../lib/cards'
-import { actionsFor, apply, card, has, initial, inZone, PHASES, readyInk, singerValue, whyNot, type GS, type Inst, type Op, type Owner } from './engine'
+import {
+  actionsFor,
+  apply,
+  card,
+  has,
+  initial,
+  inZone,
+  PHASES,
+  readyInk,
+  singerValue,
+  whyNot,
+  type GS,
+  type Inst,
+  type Op,
+  type Owner,
+} from './engine'
 import { CHAPTERS, expectOps, STEPS, type Expect } from './script'
 
 /* ------------------------------------------------------------------ */
 /* Estado: reconstrução determinística                                 */
 /* ------------------------------------------------------------------ */
-const expandOps = (ops: Op[]): Op[] => ops.flatMap((o) => (o.op === 'draw' && (o.n ?? 1) > 1 ? Array.from({ length: o.n! }, () => ({ op: 'draw', who: o.who }) as Op) : [o]))
+const expandOps = (ops: Op[]): Op[] =>
+  ops.flatMap((o) =>
+    o.op === 'draw' && (o.n ?? 1) > 1
+      ? Array.from({ length: o.n! }, () => ({ op: 'draw', who: o.who }) as Op)
+      : [o],
+  )
 
 function replay(i: number, withAuto: boolean): GS {
   let s = initial()
-  for (let k = 0; k < i; k++) for (const o of [...(STEPS[k].auto ?? []), ...expectOps(STEPS[k].expect)]) s = apply(s, o)
+  for (let k = 0; k < i; k++)
+    for (const o of [...(STEPS[k].auto ?? []), ...expectOps(STEPS[k].expect)]) s = apply(s, o)
   if (withAuto && STEPS[i]) for (const o of STEPS[i].auto ?? []) s = apply(s, o)
   return s
 }
 
-const DELAY: Record<Op['op'], number> = { turn: 650, phase: 380, draw: 170, ink: 600, play: 700, quest: 950, challenge: 950, cleanup: 800, sing: 950, shift: 850, move: 850, lore: 750 }
+const DELAY: Record<Op['op'], number> = {
+  turn: 600,
+  phase: 320,
+  draw: 150,
+  ink: 550,
+  play: 650,
+  quest: 880,
+  challenge: 900,
+  cleanup: 750,
+  sing: 900,
+  shift: 800,
+  move: 800,
+  lore: 700,
+}
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
+const EASE = { duration: 0.34, ease: [0.2, 0.7, 0.3, 1] as const }
 
 type Fx = { id: number; kind: 'lore' | 'dmg' | 'lunge'; uid: string; n?: number; dir?: number }
-type Targeting = { kind: 'challenge' | 'sing' | 'shift' | 'move'; uid: string; stage: 'target' | 'singer' | 'base' | 'loc'; singer?: string }
+type Targeting = {
+  kind: 'challenge' | 'sing' | 'shift' | 'move'
+  uid: string
+  stage: 'target' | 'singer' | 'base' | 'loc'
+  singer?: string
+}
 
 /* ------------------------------------------------------------------ */
 export default function Tutorial() {
@@ -48,10 +88,12 @@ export default function Tutorial() {
     document.title = 'Aprender jogando · Lorcana BR'
   }, [])
 
-  const say = useCallback((msg: string, kind: 'ok' | 'bad' | 'info' = 'info') => setToast({ msg, kind, id: Date.now() }), [])
+  const say = useCallback((msg: string, kind: 'ok' | 'bad' | 'info' = 'info') => {
+    setToast({ msg, kind, id: Date.now() })
+  }, [])
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(() => setToast(null), 2600)
+    const t = setTimeout(() => setToast(null), 2400)
     return () => clearTimeout(t)
   }, [toast])
 
@@ -82,7 +124,7 @@ export default function Tutorial() {
       setS(after)
       if (add.length) {
         setFx((f) => [...f, ...add])
-        setTimeout(() => setFx((f) => f.filter((x) => !add.includes(x))), 1300)
+        setTimeout(() => setFx((f) => f.filter((x) => !add.includes(x))), 1250)
       }
       await sleep(DELAY[o.op])
     }
@@ -136,6 +178,24 @@ export default function Tutorial() {
   const e = step?.expect
   const expectsCard = e && 'uid' in e ? e.uid : null
 
+  /* Atalho de teclado: Enter/Espaço avança passos informativos, Esc cancela alvo */
+  useEffect(() => {
+    const onKey = (ev: KeyboardEvent) => {
+      if (sheet || won) return
+      if (ev.key === 'Escape' && tg) {
+        setTg(null)
+        return
+      }
+      if (!busy && e?.kind === 'next' && (ev.key === 'Enter' || ev.key === 'ArrowRight')) {
+        if (document.activeElement?.tagName === 'BUTTON' || document.activeElement?.tagName === 'A') return
+        ev.preventDefault()
+        enter(idx + 1)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [sheet, won, tg, busy, e, enter, idx])
+
   /* ---------- ações do jogador ---------- */
   const onAction = (kind: string, uid: string) => {
     if (busy || !e) return
@@ -155,7 +215,7 @@ export default function Tutorial() {
     }
     if (!isExpected) {
       setSheet(null)
-      return say('Pode, mas agora faça o que o guia pediu.', 'info')
+      return say('Siga o destaque do guia primeiro.', 'info')
     }
     if (e.kind === 'challenge') setTg({ kind: 'challenge', uid, stage: 'target' })
     else if (e.kind === 'sing') setTg({ kind: 'sing', uid, stage: 'singer' })
@@ -179,9 +239,11 @@ export default function Tutorial() {
     const want = tgExpected()
     if (uid !== want) {
       const c = card(s, uid)
-      if (tg.kind === 'challenge' && s.cards[uid].owner === 'opp' && !s.cards[uid].exerted) return say(`${c.namePt ?? c.name} está pronto (em pé). Só personagem exaurido pode ser desafiado.`, 'bad')
-      if (tg.stage === 'singer' && singerValue(c) < card(s, tg.uid).cost) return say(`Custo ${c.cost} é menor que o da canção.`, 'bad')
-      return say('Escolha a carta destacada.', 'info')
+      if (tg.kind === 'challenge' && s.cards[uid].owner === 'opp' && !s.cards[uid].exerted)
+        return say(`${c.namePt ?? c.name} está pronto. Só exauridos podem ser desafiados.`, 'bad')
+      if (tg.stage === 'singer' && singerValue(c) < card(s, tg.uid).cost)
+        return say(`Custo ${c.cost} é menor que o da canção.`, 'bad')
+      return say('Toque na carta destacada.', 'info')
     }
     if (e.kind === 'sing' && tg.stage === 'singer') return setTg({ ...tg, stage: 'target', singer: uid })
     complete(e)
@@ -197,7 +259,7 @@ export default function Tutorial() {
     if (busy || !e) return
     if (s.active !== 'me') return
     if (e.kind === 'pass') return complete(e)
-    say('Ainda não. Faça primeiro o que o guia pediu.', 'info')
+    say('Faça primeiro a jogada destacada.', 'info')
   }
 
   const doForMe = () => {
@@ -219,56 +281,89 @@ export default function Tutorial() {
   }, [step, tg, e])
   const dimming = hl.size > 0 && !busy
 
-  const ctx: BoardCtx = { s, hl, dimming, fx, shake, tapCard: onTapCard, hint: !tg && !sheet && !busy ? expectsCard : null, targeting: !!tg }
+  const ctx: BoardCtx = {
+    s,
+    hl,
+    dimming,
+    fx,
+    shake,
+    tapCard: onTapCard,
+    hint: !tg && !sheet && !busy ? expectsCard : null,
+    targeting: !!tg,
+  }
 
   return (
-    <div data-step={idx} data-busy={busy ? 1 : 0} data-expect={JSON.stringify(e ?? null)} className="fixed inset-0 flex flex-col overflow-hidden bg-night text-fg">
+    <div
+      data-step={idx}
+      data-busy={busy ? 1 : 0}
+      data-expect={JSON.stringify(e ?? null)}
+      className="fixed inset-0 flex flex-col overflow-hidden bg-night text-fg"
+    >
       <TopBar idx={idx} jump={jump} />
-      <div className="relative flex min-h-0 flex-1 flex-col lg:flex-row">
-        <Coach s={s} idx={idx} busy={busy} next={() => enter(idx + 1)} back={() => idx > 0 && jump(idx - 1)} doForMe={doForMe} tg={tg} cancelTg={() => setTg(null)} />
+
+      <div className="tabletop relative flex min-h-0 flex-1 flex-col overflow-hidden">
+        <CoachRibbon
+          idx={idx}
+          busy={busy}
+          next={() => enter(idx + 1)}
+          back={() => idx > 0 && jump(idx - 1)}
+          doForMe={doForMe}
+          tg={tg}
+          cancelTg={() => setTg(null)}
+        />
+
         <LayoutGroup>
           <Board ctx={ctx} onPass={onPass} passHl={hl.has('pass')} />
         </LayoutGroup>
+
         <AnimatePresence>
           {toast && (
             <motion.div
               key={toast.id}
               role="status"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
-              className={`pointer-events-none fixed left-1/2 top-[22%] z-[60] w-[min(90vw,400px)] -translate-x-1/2 lg:top-[46%] rounded border-2 bg-night px-4 py-3 text-[0.95rem] font-semibold shadow-[0_10px_30px_-8px_rgb(0_0_0/.8)] lg:left-[calc(50%-170px)] ${
-                toast.kind === 'bad' ? 'border-danger text-danger' : 'border-gilt'
+              initial={{ opacity: 0, y: 8, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+              className={`pointer-events-none fixed left-1/2 top-[44%] z-[60] max-w-[min(90vw,360px)] -translate-x-1/2 rounded-md border bg-night/95 px-4 py-2.5 text-center text-[0.92rem] font-semibold shadow-[0_14px_34px_rgb(0_0_0/.85)] ${
+                toast.kind === 'bad'
+                  ? 'border-danger text-danger'
+                  : toast.kind === 'ok'
+                    ? 'border-gold text-gold-2'
+                    : 'border-gilt text-fg'
               }`}
             >
-              {toast.kind === 'bad' && <span className="label mr-2 !text-danger">Não pode</span>}
               {toast.msg}
             </motion.div>
           )}
         </AnimatePresence>
       </div>
-      <AnimatePresence>{sheet && <Sheet s={s} uid={sheet} close={() => setSheet(null)} onAction={onAction} expected={e} />}</AnimatePresence>
+
+      <AnimatePresence>
+        {sheet && <CardSheet s={s} uid={sheet} close={() => setSheet(null)} onAction={onAction} expected={e} />}
+      </AnimatePresence>
       <AnimatePresence>{won && <Victory s={s} restart={() => jump(0)} />}</AnimatePresence>
     </div>
   )
 }
 
-const EASE = { duration: 0.35, ease: [0.2, 0.7, 0.3, 1] as const }
-
 /* ------------------------------------------------------------------ */
-/* Barra superior                                                       */
+/* Barra superior compacta                                              */
 /* ------------------------------------------------------------------ */
 function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
   const chapter = STEPS[Math.min(idx, STEPS.length - 1)].chapter
   return (
-    <header className="z-30 border-b border-line bg-night">
-      <div className="flex h-12 items-center gap-4 px-3 sm:px-4">
-        <Link to="/" className="flex shrink-0 items-center gap-2 font-display text-[0.95rem] font-bold text-gold-2" aria-label="Lorcana BR, página inicial">
-          <InkMark size={22} />
+    <header className="z-30 shrink-0 border-b border-gilt/50 bg-night">
+      <div className="flex h-10 items-center gap-3 px-3 sm:px-4">
+        <Link
+          to="/"
+          className="flex shrink-0 items-center gap-2 font-display text-[0.9rem] font-bold text-gold-2"
+          aria-label="Lorcana BR, página inicial"
+        >
+          <InkMark size={20} />
           <span className="hidden sm:inline">Lorcana BR</span>
         </Link>
-        <nav className="scrollbar-thin flex min-w-0 flex-1 gap-4 overflow-x-auto text-[0.9rem]" aria-label="Capítulos">
+        <nav className="scrollbar-thin flex min-w-0 flex-1 gap-3.5 overflow-x-auto text-[0.82rem]" aria-label="Capítulos">
           {CHAPTERS.map((c) => {
             const first = STEPS.findIndex((x) => x.chapter === c)
             const active = c === chapter
@@ -277,244 +372,480 @@ function TopBar({ idx, jump }: { idx: number; jump: (i: number) => void }) {
                 key={c}
                 onClick={() => jump(first)}
                 aria-current={active ? 'step' : undefined}
-                className={`shrink-0 whitespace-nowrap py-1 ${active ? 'font-semibold text-gold-2 underline decoration-gold decoration-2 underline-offset-[6px]' : 'text-fg-3 hover:text-fg'}`}
+                className={`shrink-0 whitespace-nowrap py-1 transition-colors ${
+                  active
+                    ? 'font-semibold text-gold-2 underline decoration-gold decoration-2 underline-offset-[5px]'
+                    : 'text-fg-3 hover:text-fg'
+                }`}
               >
                 {c}
               </button>
             )
           })}
         </nav>
-        <Link to="/regras" className="hidden shrink-0 text-[0.9rem] text-fg-2 hover:text-fg sm:block">
-          Sair para as regras
+        <span className="hidden shrink-0 text-[0.76rem] tabular-nums text-fg-3 md:inline">
+          {Math.min(idx + 1, STEPS.length)}/{STEPS.length}
+        </span>
+        <Link to="/regras" className="hidden shrink-0 text-[0.82rem] text-fg-2 hover:text-gold-2 sm:block">
+          Regras
         </Link>
       </div>
-      <div className="h-[3px] bg-night-2">
-        <motion.div className="h-full bg-gold" animate={{ width: `${(Math.min(idx, STEPS.length) / STEPS.length) * 100}%` }} transition={EASE} />
+      <div className="h-[2px] bg-night-2">
+        <motion.div
+          className="h-full bg-gold"
+          animate={{ width: `${(Math.min(idx, STEPS.length) / STEPS.length) * 100}%` }}
+          transition={EASE}
+        />
       </div>
     </header>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* Guia                                                                 */
+/* Faixa compacta de orientação (sem barra lateral verbosa)             */
 /* ------------------------------------------------------------------ */
-function Coach({ s, idx, busy, next, back, doForMe, tg, cancelTg }: { s: GS; idx: number; busy: boolean; next: () => void; back: () => void; doForMe: () => void; tg: Targeting | null; cancelTg: () => void }) {
+function CoachRibbon({
+  idx,
+  busy,
+  next,
+  back,
+  doForMe,
+  tg,
+  cancelTg,
+}: {
+  idx: number
+  busy: boolean
+  next: () => void
+  back: () => void
+  doForMe: () => void
+  tg: Targeting | null
+  cancelTg: () => void
+}) {
   const step = STEPS[idx]
   if (!step) return null
   const e = step.expect
-  const tgText = tg && (tg.stage === 'target' ? (tg.kind === 'sing' ? 'Agora escolha o alvo da canção.' : 'Escolha quem vai ser desafiado.') : tg.stage === 'singer' ? 'Quem vai cantar?' : tg.stage === 'base' ? 'Por cima de quem?' : 'Para qual local?')
-  return (
-    <aside className="relative z-20 order-first shrink-0 border-b border-line bg-night px-3 py-3 sm:px-4 lg:order-last lg:flex lg:w-[340px] lg:flex-col lg:border-b-0 lg:border-l lg:px-6 lg:py-7">
-      <p className="hidden text-[0.85rem] text-fg-3 lg:block">
-        {step.chapter} · passo {idx + 1} de {STEPS.length}
-      </p>
-      <AnimatePresence mode="wait">
-        <motion.div key={idx + (tg ? tg.stage : '')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.15 }}>
-          <p className="text-[1.02rem] font-semibold leading-snug lg:mt-2 lg:text-[1.3rem] lg:leading-snug">
-            <Icons text={tgText ?? step.say} />
-          </p>
-          {step.note && !tg && (
-            <p className="mt-1 text-[0.92rem] leading-snug text-fg-2 lg:mt-3 lg:text-base">
-              <Icons text={step.note} />
-            </p>
-          )}
-        </motion.div>
-      </AnimatePresence>
-      {!busy && e.kind !== 'next' && !tg && (
-        <p className="mt-2 text-[0.95rem] font-semibold lg:mt-4">
-          <span className="mark">Sua vez:</span> toque no que está marcado
-        </p>
-      )}
-      <div className="mt-2 flex items-center gap-3 lg:mt-4">
-        <button onClick={back} disabled={idx === 0} className="rounded border border-line px-2.5 py-1.5 text-sm text-fg-2 disabled:opacity-30" >
-          Voltar
-        </button>
-        {busy ? (
-          <span className="text-[0.95rem] text-fg-3">Acontecendo na mesa…</span>
-        ) : e.kind === 'next' ? (
-          <button onClick={next} className="btn !py-1.5">
-            {e.label ?? 'Continuar'}
-          </button>
-        ) : tg ? (
-          <button onClick={cancelTg} className="btn-line !py-1.5">
-            Cancelar
-          </button>
-        ) : (
-          <button onClick={doForMe} className="link ml-auto shrink-0 text-sm text-fg-3">
-            fazer por mim
-          </button>
-        )}
-      </div>
+  const tgText =
+    tg &&
+    (tg.stage === 'target'
+      ? tg.kind === 'sing'
+        ? 'Escolha o alvo da canção.'
+        : 'Escolha quem desafiar.'
+      : tg.stage === 'singer'
+        ? 'Quem vai cantar?'
+        : tg.stage === 'base'
+          ? 'Sobre qual personagem?'
+          : 'Para qual local?')
 
-      {/* Diário da partida (desktop) */}
-      <div className="mt-8 hidden min-h-0 flex-1 flex-col lg:flex">
-        <p className="label border-b border-line pb-1">Diário da partida</p>
-        <ul className="scrollbar-thin mt-1 flex min-h-0 flex-1 flex-col-reverse overflow-y-auto pr-1">
-          {[...s.log]
-            .reverse()
-            .slice(0, 16)
-            .map((l, k) =>
-              l.who === 'sys' ? (
-                <li key={s.log.length - k} className="mt-3 text-[0.85rem] font-semibold">
-                  {l.t}
-                </li>
-              ) : (
-                <li key={s.log.length - k} className={`flex gap-2 border-b border-line/60 py-1.5 text-[0.9rem] leading-snug ${k > 11 ? 'opacity-50' : ''}`}>
-                  <span className={`w-14 shrink-0 text-[0.8rem] ${l.who === 'me' ? 'font-semibold' : 'text-fg-3'}`}>{l.who === 'me' ? 'Você' : 'Oponente'}</span>
-                  <span className={l.who === 'me' ? '' : 'text-fg-2'}>{l.t.replace(/^(Você|Oponente):? /, '')}</span>
-                </li>
-              ),
-            )}
-        </ul>
+  return (
+    <div className="z-20 shrink-0 px-2 pt-1.5 sm:px-4 sm:pt-2">
+      <div className="mx-auto flex max-w-[1040px] items-center justify-between gap-2.5 rounded-lg border border-gilt/75 bg-night/92 px-3 py-1.5 shadow-[0_8px_24px_rgb(0_0_0/.7)] sm:gap-4 sm:px-4 sm:py-2">
+        <div className="min-w-0 flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={idx + (tg ? tg.stage : '')}
+              initial={{ opacity: 0, y: 3 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -2 }}
+              transition={{ duration: 0.14 }}
+              className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5"
+            >
+              <p className="text-[0.9rem] font-semibold leading-snug text-fg sm:text-[1rem]">
+                <Icons text={tgText ?? step.say} />
+              </p>
+              {step.note && !tg && (
+                <p className="text-[0.8rem] leading-snug text-fg-2 sm:text-[0.86rem]">
+                  <Icons text={step.note} />
+                </p>
+              )}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            onClick={back}
+            disabled={idx === 0}
+            aria-label="Passo anterior"
+            className="rounded border border-line bg-night-2 px-2 py-1 text-[0.78rem] text-fg-2 transition-colors hover:border-fg-3 hover:text-fg disabled:opacity-25 sm:px-2.5"
+          >
+            <span className="sm:hidden">←</span>
+            <span className="hidden sm:inline">Voltar</span>
+          </button>
+
+          {busy ? (
+            <span className="px-2 text-[0.8rem] text-fg-3">Jogando…</span>
+          ) : e.kind === 'next' ? (
+            <button onClick={next} className="btn !px-3 !py-1 text-[0.84rem] sm:!px-4 sm:!py-1.5">
+              {e.label ?? 'Continuar'}
+            </button>
+          ) : tg ? (
+            <button onClick={cancelTg} className="btn-line !px-2.5 !py-1 text-[0.82rem]">
+              Cancelar
+            </button>
+          ) : (
+            <button onClick={doForMe} className="btn-line !px-2.5 !py-1 text-[0.78rem] text-fg-2">
+              <span className="sm:hidden">Fazer</span>
+              <span className="hidden sm:inline">Fazer por mim</span>
+            </button>
+          )}
+        </div>
       </div>
-    </aside>
+    </div>
   )
 }
 
 /* ------------------------------------------------------------------ */
-/* Tabuleiro                                                            */
+/* Mesa 3D e Tapete de Neoprene                                         */
 /* ------------------------------------------------------------------ */
-type BoardCtx = { s: GS; hl: Set<string>; dimming: boolean; fx: Fx[]; shake: string | null; tapCard: (uid: string) => void; hint: string | null; targeting: boolean }
+type BoardCtx = {
+  s: GS
+  hl: Set<string>
+  dimming: boolean
+  fx: Fx[]
+  shake: string | null
+  tapCard: (uid: string) => void
+  hint: string | null
+  targeting: boolean
+}
 
 function Board({ ctx, onPass, passHl }: { ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
   const { s } = ctx
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col justify-between gap-1 overflow-hidden mat px-2 pb-1 pt-1 [--cw:min(17.5vw,8.3dvh,calc((100dvh-250px)/6.3))] sm:px-4 md:[--cw:min(10vw,8.6dvh)] lg:[--cw:min(7.4vw,11.2dvh)]">
-      <Zone id="opp-area" ctx={ctx} className="flex flex-col gap-1">
+    <div className="relative flex min-h-0 flex-1 flex-col items-center justify-between px-1.5 pb-1 pt-0.5 [--cw:min(18.5vw,9.2dvh,calc((100dvh-195px)/5.35))] sm:px-4 md:[--cw:min(11vw,10.2dvh,calc((100dvh-175px)/5.3))] lg:[--cw:min(8.8vw,11.2dvh,calc((100dvh-155px)/5.25))]">
+      {/* Palco 3D com a mão do oponente apoiada logo atrás da borda superior do tapete */}
+      <div className="flex min-h-0 w-full max-w-[1120px] flex-1 flex-col items-center justify-center px-1 sm:px-3">
         <OppHand s={s} />
-        <StatsRow owner="opp" ctx={ctx} />
-        <PlayRow owner="opp" ctx={ctx} />
-      </Zone>
+        <div className="playmat-stage w-full">
+          <div className="playmat flex w-full flex-col justify-between gap-1.5 px-2.5 py-2 sm:gap-2 sm:px-5 sm:py-3">
+            <PlaymatEtching />
 
-      <PhaseBar s={s} ctx={ctx} onPass={onPass} passHl={passHl} />
+            {/* Metade do oponente */}
+            <Zone id="opp-area" ctx={ctx} className="relative z-[1] flex flex-col gap-1 sm:gap-1.5">
+              <StatsRow owner="opp" ctx={ctx} />
+              <PlayRow owner="opp" ctx={ctx} />
+            </Zone>
 
-      <Zone id="me-area" ctx={ctx} className="flex flex-col gap-1">
-        <PlayRow owner="me" ctx={ctx} />
-        <StatsRow owner="me" ctx={ctx} />
-      </Zone>
+            {/* Linha central gravada no tapete + fases + moeda de turno */}
+            <CenterRail s={s} ctx={ctx} onPass={onPass} passHl={passHl} />
+
+            {/* Sua metade */}
+            <Zone id="me-area" ctx={ctx} className="relative z-[1] flex flex-col gap-1 sm:gap-1.5">
+              <PlayRow owner="me" ctx={ctx} />
+              <StatsRow owner="me" ctx={ctx} />
+            </Zone>
+          </div>
+        </div>
+      </div>
+
+      {/* Sua mão em leque curvo à frente do tapete */}
       <Hand ctx={ctx} />
     </div>
   )
 }
 
-/** Destaque de marca-texto em volta de uma área */
-function Zone({ id, ctx, className = '', children, style }: { id: string; ctx: BoardCtx; className?: string; children: ReactNode; style?: CSSProperties }) {
+/** Gravação dourada no tecido do tapete: cantoneiras e rosa-dos-ventos hexagonal */
+function PlaymatEtching() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-[12px]" aria-hidden>
+      {/* Cantoneiras hexagonais */}
+      <svg className="absolute left-2.5 top-2.5 h-6 w-6 text-gold/25 sm:h-8 sm:w-8" viewBox="0 0 32 32">
+        <path d="M2 18V6l4-4h12" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M6 6h4v4H6z" fill="currentColor" opacity="0.45" />
+      </svg>
+      <svg className="absolute right-2.5 top-2.5 h-6 w-6 -scale-x-100 text-gold/25 sm:h-8 sm:w-8" viewBox="0 0 32 32">
+        <path d="M2 18V6l4-4h12" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M6 6h4v4H6z" fill="currentColor" opacity="0.45" />
+      </svg>
+      <svg className="absolute bottom-2.5 left-2.5 h-6 w-6 -scale-y-100 text-gold/25 sm:h-8 sm:w-8" viewBox="0 0 32 32">
+        <path d="M2 18V6l4-4h12" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M6 6h4v4H6z" fill="currentColor" opacity="0.45" />
+      </svg>
+      <svg className="absolute bottom-2.5 right-2.5 h-6 w-6 -scale-100 text-gold/25 sm:h-8 sm:w-8" viewBox="0 0 32 32">
+        <path d="M2 18V6l4-4h12" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <path d="M6 6h4v4H6z" fill="currentColor" opacity="0.45" />
+      </svg>
+
+      {/* Marca d'água central do Grande Iluminário no tecido */}
+      <svg
+        viewBox="0 0 220 220"
+        className="absolute left-1/2 top-1/2 w-[150px] -translate-x-1/2 -translate-y-1/2 text-gold/[0.08] sm:w-[220px]"
+      >
+        <path d="M110 10 196 60v100l-86 50-86-50V60z" fill="none" stroke="currentColor" strokeWidth="1.4" />
+        <path d="M110 28 180 69v82l-70 41-70-41V69z" fill="none" stroke="currentColor" strokeWidth="0.9" strokeDasharray="4 4" />
+        <circle cx="110" cy="110" r="36" fill="none" stroke="currentColor" strokeWidth="1" />
+        <path d="M110 82c12 14 18 22 18 30a18 18 0 0 1-36 0c0-8 6-16 18-30z" fill="currentColor" opacity="0.55" />
+      </svg>
+    </div>
+  )
+}
+
+/** Destaque de guia em volta de uma zona do tapete */
+function Zone({
+  id,
+  ctx,
+  className = '',
+  children,
+  style,
+}: {
+  id: string
+  ctx: BoardCtx
+  className?: string
+  children: ReactNode
+  style?: CSSProperties
+}) {
   const on = ctx.hl.has(id)
   return (
-    <div className={`relative rounded ${on ? 'z-10 outline outline-4 outline-offset-2 outline-mark' : ''} ${className}`} style={style}>
+    <div className={`relative rounded-lg transition-shadow ${on ? 'z-20 hl-halo' : ''} ${className}`} style={style}>
       {children}
     </div>
   )
 }
 
+/** Mão do oponente em leque invertido logo atrás da borda superior do tapete */
 function OppHand({ s }: { s: GS }) {
   const hand = inZone(s, 'opp', 'hand')
+  const mid = (hand.length - 1) / 2
   return (
-    <div className="flex h-[calc(var(--cw)*0.42)] justify-center overflow-visible">
-      {hand.map((c, i) => (
-        <motion.div key={c.uid} layoutId={c.uid} transition={EASE} className="-mt-[calc(var(--cw)*0.42)] w-[calc(var(--cw)*0.55)]" style={{ marginLeft: i ? 'calc(var(--cw) * -0.2)' : 0 }}>
-          <CardBack className="w-full" />
-        </motion.div>
-      ))}
+    <div className="relative z-0 -mb-3 flex h-[calc(var(--cw)*0.46)] shrink-0 items-start justify-center overflow-visible sm:-mb-4">
+      {hand.map((c, i) => {
+        const offset = i - mid
+        return (
+          <motion.div
+            key={c.uid}
+            layoutId={c.uid}
+            transition={EASE}
+            className="w-[calc(var(--cw)*0.56)] origin-bottom drop-shadow-[0_6px_8px_rgb(0_0_0/.8)]"
+            style={{
+              marginLeft: i ? 'calc(var(--cw) * -0.22)' : 0,
+              rotate: `${-offset * 2.4}deg`,
+              y: Math.abs(offset) * 1.6,
+            }}
+          >
+            <CardBack className="w-full" />
+          </motion.div>
+        )
+      })}
     </div>
   )
 }
 
-function LorePill({ owner, s }: { owner: Owner; s: GS }) {
+/** Marcador físico de Lore (0 a 20) com trilha gravada e ficha 3D deslizante */
+function LoreTracker({ owner, s }: { owner: Owner; s: GS }) {
   const v = s.lore[owner]
+  const mine = owner === 'me'
+  const pct = Math.min(100, (v / 20) * 100)
+  const inks = mine ? ['var(--color-amber)', 'var(--color-sapphire)'] : ['var(--color-ruby)', 'var(--color-steel)']
+
   return (
-    <div className="flex min-w-0 items-center gap-2 rounded border border-gilt bg-night px-2 py-1">
-      <GameIcon k="L" size={14} />
-      <motion.span key={v} initial={{ backgroundColor: 'rgba(226,188,98,.55)' }} animate={{ backgroundColor: 'rgba(226,188,98,0)' }} transition={{ duration: 1.2 }} className="rounded-sm px-0.5 text-lg font-bold leading-none tabular-nums">
-        {v}
-      </motion.span>
-      <span className="hidden text-[0.75rem] text-fg-3 sm:inline">de 20</span>
-      <div className="hidden h-1 w-14 bg-line sm:block">
-        <motion.div className="h-full bg-gold" animate={{ width: `${(v / 20) * 100}%` }} transition={EASE} />
+    <div className="token-3d flex items-center gap-2 rounded-lg border border-gilt/80 bg-gradient-to-b from-[#1a234a] to-[#0d1229] px-2 py-1 sm:gap-2.5 sm:px-2.5 sm:py-1.5">
+      {/* Ficha hexagonal 3D com valor de Lore */}
+      <div className="relative grid h-8 w-8 shrink-0 place-items-center sm:h-9 sm:w-9">
+        <svg viewBox="0 0 40 40" className="absolute inset-0 h-full w-full drop-shadow-[0_2px_3px_rgb(0_0_0/.7)]" aria-hidden>
+          <path
+            d="M20 2 36 11v18L20 38 4 29V11z"
+            fill={mine ? '#2b2416' : '#261420'}
+            stroke={mine ? 'var(--color-gold)' : '#c76878'}
+            strokeWidth="2"
+          />
+        </svg>
+        <motion.span
+          key={v}
+          initial={{ scale: 1.35, color: '#ffd95a' }}
+          animate={{ scale: 1, color: mine ? '#f3dc9f' : '#f2d8dc' }}
+          transition={{ duration: 0.45 }}
+          className="relative z-10 font-serif text-[0.95rem] font-bold leading-none tabular-nums sm:text-[1.08rem]"
+        >
+          {v}
+        </motion.span>
       </div>
+
+      {/* Trilha física 0 -> 20 */}
+      <div className="hidden flex-col gap-1 sm:flex">
+        <div className="flex items-center justify-between gap-2 text-[0.66rem] uppercase tracking-[0.08em] text-fg-3">
+          <span className="flex items-center gap-1 font-semibold text-fg-2">
+            <GameIcon k="L" size={11} className="text-gold" />
+            <span>Lore</span>
+          </span>
+          <span className="flex items-center gap-1">
+            {inks.map((c, k) => (
+              <span key={k} className="swatch !h-[0.52rem] !w-[0.52rem]" style={{ background: c }} />
+            ))}
+          </span>
+        </div>
+
+        <div className="relative h-2.5 w-24 rounded-full border border-gilt/50 bg-[#080c1c] p-[2px] shadow-[inset_0_1px_3px_rgb(0_0_0/.8)] md:w-28">
+          {/* Marcações de 5 em 5 */}
+          <div className="pointer-events-none absolute inset-y-0 left-1/4 w-px bg-gold/20" />
+          <div className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-gold/25" />
+          <div className="pointer-events-none absolute inset-y-0 left-3/4 w-px bg-gold/20" />
+
+          {/* Barra preenchida */}
+          <motion.div
+            className={`h-full rounded-full ${mine ? 'bg-gradient-to-r from-gold-3 to-gold' : 'bg-gradient-to-r from-[#7e1a2b] to-[#d9586d]'}`}
+            animate={{ width: `${pct}%` }}
+            transition={EASE}
+          />
+
+          {/* Pino 3D deslizante */}
+          <motion.span
+            className={`pointer-events-none absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rotate-45 rounded-[2px] border shadow-[0_2px_4px_rgb(0_0_0/.85)] ${
+              mine
+                ? 'border-[#fff2c6] bg-gradient-to-br from-[#f7e2a0] to-[#b88628]'
+                : 'border-[#f7cbd2] bg-gradient-to-br from-[#ef7286] to-[#981c30]'
+            }`}
+            animate={{ left: `${Math.max(5, Math.min(95, pct))}%` }}
+            transition={EASE}
+          />
+        </div>
+      </div>
+
+      {/* Mobile: apenas símbolo compacto */}
+      <span className="flex items-center gap-0.5 text-[0.68rem] text-fg-3 sm:hidden">
+        <GameIcon k="L" size={11} className="text-gold" />
+        <span>/20</span>
+      </span>
     </div>
   )
 }
 
+/** Fileira de mesa: Lore, Tinteiro, Descarte e Baralho 3D (espelhado para o oponente) */
 function StatsRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
   const { s } = ctx
   const ink = inZone(s, owner, 'ink')
-  const deck = inZone(s, owner, 'deck').slice(0, 8)
+  const deck = inZone(s, owner, 'deck').slice(0, 6)
   const discard = inZone(s, owner, 'discard')
   const top = discard[discard.length - 1]
   const mine = owner === 'me'
+  const ready = readyInk(s, owner)
+
   return (
-    <div className={`relative z-[1] flex items-center gap-2 px-1 sm:gap-3 ${mine ? '' : 'flex-row-reverse'}`}>
-      <Zone id={`${owner}-lore`} ctx={ctx}>
-        <LorePill owner={owner} s={s} />
+    <div className={`relative z-[1] flex items-center gap-2 sm:gap-3 ${mine ? '' : 'flex-row-reverse'}`}>
+      {/* Contador físico de Lore */}
+      <Zone id={`${owner}-lore`} ctx={ctx} className="shrink-0">
+        <LoreTracker owner={owner} s={s} />
       </Zone>
-      <Zone id={`${owner}-ink`} ctx={ctx} className="flex min-h-[calc(var(--cw)*0.6)] min-w-0 max-w-[calc(var(--cw)*3.6)] flex-1 items-center gap-1 border border-dashed border-gold/30 px-1.5 py-1">
-        <span className="mr-0.5 flex shrink-0 items-center gap-0.5 text-[0.75rem] font-semibold tabular-nums">
-          <GameIcon k="I" size={12} />
-          {readyInk(s, owner)}
+
+      {/* Tinteiro gravado no tapete */}
+      <Zone
+        id={`${owner}-ink`}
+        ctx={ctx}
+        className="mat-slot relative flex min-h-[calc(var(--cw)*0.56)] min-w-0 max-w-[calc(var(--cw)*4.1)] flex-1 items-center gap-1.5 px-2 py-1"
+      >
+        {/* Etiqueta gravada sutil quando vazio */}
+        {ink.length === 0 && (
+          <span className="pointer-events-none absolute inset-0 grid place-items-center font-display text-[0.6rem] uppercase tracking-[0.22em] text-gold/25 sm:text-[0.68rem]">
+            Tinteiro
+          </span>
+        )}
+
+        {/* Ficha de tinta pronta/total */}
+        <div
+          className="token-3d relative z-10 flex shrink-0 items-center gap-1 rounded border border-gilt/80 bg-[#121936] px-1.5 py-0.5 text-[0.74rem] font-bold tabular-nums text-gold-2"
+          title={`${ready} tinta(s) pronta(s) de ${ink.length}`}
+        >
+          <GameIcon k="I" size={12} className="text-gold" />
+          <span>{ready}</span>
           <span className="font-normal text-fg-3">/{ink.length}</span>
-        </span>
-        <div className={`flex min-w-0 flex-1 gap-1 ${mine ? '' : 'flex-row-reverse'}`}>
+        </div>
+
+        {/* Cartas viradas para baixo no tinteiro */}
+        <div className={`relative z-10 flex min-w-0 flex-1 items-center gap-1 ${mine ? '' : 'flex-row-reverse'}`}>
           {ink.map((c) => (
-            <motion.div key={c.uid} layoutId={c.uid} transition={EASE} className="w-[calc(var(--cw)*0.36)] shrink-0">
+            <motion.div
+              key={c.uid}
+              layoutId={c.uid}
+              transition={EASE}
+              className="w-[calc(var(--cw)*0.34)] shrink-0 drop-shadow-[0_3px_4px_rgb(0_0_0/.75)]"
+            >
               <CardBack className="w-full" exerted={c.exerted} />
             </motion.div>
           ))}
         </div>
       </Zone>
-      <div className="flex-1" />
-      <Zone id={`${owner}-discard`} ctx={ctx} className="relative grid h-[calc(var(--cw)*0.62*1.4)] w-[calc(var(--cw)*0.62)] shrink-0 place-items-center border border-dashed border-gold/30">
+
+      <div className="hidden flex-1 sm:block" />
+
+      {/* Pilha de Descarte gravada */}
+      <Zone
+        id={`${owner}-discard`}
+        ctx={ctx}
+        className="mat-slot relative grid h-[calc(var(--cw)*0.58*1.4)] w-[calc(var(--cw)*0.58)] shrink-0 place-items-center"
+      >
         {top ? (
-          <motion.div key={top.uid} layoutId={top.uid} transition={EASE} className="w-full" onClick={() => ctx.tapCard(top.uid)}>
-            <CardImage card={card(s, top.uid)} onClick={null} />
-          </motion.div>
+          <div className="relative h-full w-full">
+            {discard.length > 1 && (
+              <div className="pointer-events-none absolute inset-0 rotate-[-5deg] opacity-65">
+                <CardImage card={card(s, discard[discard.length - 2].uid)} onClick={null} />
+              </div>
+            )}
+            <motion.div
+              key={top.uid}
+              layoutId={top.uid}
+              transition={EASE}
+              className="card-on-mat relative z-10 h-full w-full cursor-pointer rotate-[2deg]"
+              onClick={() => ctx.tapCard(top.uid)}
+            >
+              <CardImage card={card(s, top.uid)} onClick={null} />
+            </motion.div>
+          </div>
         ) : (
-          <span className="text-[0.6rem] text-fg-3">descarte</span>
+          <span className="font-display text-[0.52rem] uppercase tracking-[0.12em] text-gold/25">Descarte</span>
         )}
       </Zone>
-      <Zone id={`${owner}-deck`} ctx={ctx} className="relative h-[calc(var(--cw)*0.62*1.4)] w-[calc(var(--cw)*0.62)] shrink-0">
-        <div className="absolute inset-0 translate-x-[3px] translate-y-[-3px]">
+
+      {/* Baralho 3D com espessura física de pilha de cartas */}
+      <Zone
+        id={`${owner}-deck`}
+        ctx={ctx}
+        className="relative h-[calc(var(--cw)*0.58*1.4)] w-[calc(var(--cw)*0.58)] shrink-0"
+      >
+        <div className="deck-stack relative h-full w-full -translate-y-[3px]">
           <CardBack className="w-full" />
+          {deck.map((c) => (
+            <motion.div key={c.uid} layoutId={c.uid} transition={EASE} className="absolute inset-0">
+              <CardBack className="w-full" />
+            </motion.div>
+          ))}
         </div>
-        <div className="absolute inset-0">
-          <CardBack className="w-full" />
-        </div>
-        {deck.map((c) => (
-          <motion.div key={c.uid} layoutId={c.uid} transition={EASE} className="absolute inset-0">
-            <CardBack className="w-full" />
-          </motion.div>
-        ))}
-        <span className="absolute -bottom-1.5 left-1/2 z-10 -translate-x-1/2 rounded-sm bg-gold px-1 text-[0.65rem] font-semibold tabular-nums text-night">{s.deckCount[owner]}</span>
+        <span className="token-3d absolute -bottom-1.5 -right-1.5 z-10 grid min-w-[20px] place-items-center rounded-full border border-gold-2/70 bg-night px-1 py-0.5 text-[0.62rem] font-bold leading-none tabular-nums text-gold-2">
+          {s.deckCount[owner]}
+        </span>
       </Zone>
     </div>
   )
 }
 
+/** Campo de jogo de personagens e locais */
 function PlayRow({ owner, ctx }: { owner: Owner; ctx: BoardCtx }) {
   const { s } = ctx
   const play = inZone(s, owner, 'play')
   const locs = play.filter((c) => card(s, c.uid).type === 'Location')
   const loose = play.filter((c) => card(s, c.uid).type !== 'Location' && !c.at)
+
   return (
-    <div className="flex min-h-[calc(var(--cw)*1.42)] items-center justify-center gap-[calc(var(--cw)*0.12)] px-1">
-      {!play.length && <span className="text-[0.8rem] text-fg-3">{owner === 'me' ? 'sua área de jogo' : 'área de jogo do oponente'}</span>}
+    <div className="relative flex min-h-[calc(var(--cw)*1.42)] items-center justify-center gap-[calc(var(--cw)*0.16)] px-1 py-0.5">
       {loose.map((c) => (
         <BoardCard key={c.uid} inst={c} ctx={ctx} />
       ))}
-      {locs.map((l) => (
-        <div key={l.uid} className="flex items-center gap-1 rounded border border-dashed border-gold/30 p-1">
-          <BoardCard inst={l} ctx={ctx} />
-          {play
-            .filter((c) => c.at === l.uid)
-            .map((c) => (
+      {locs.map((l) => {
+        const guests = play.filter((c) => c.at === l.uid)
+        return (
+          <div
+            key={l.uid}
+            className="flex items-center gap-1.5 rounded-lg border border-gold/25 bg-[#080d22]/45 p-1 shadow-[inset_0_0_12px_rgb(0_0_0/.4)]"
+          >
+            <BoardCard inst={l} ctx={ctx} />
+            {guests.map((c) => (
               <BoardCard key={c.uid} inst={c} ctx={ctx} />
             ))}
-        </div>
-      ))}
+          </div>
+        )
+      })}
     </div>
   )
 }
 
+/** Carta física apoiada sobre o tapete, com fichas 3D de dano e tinta úmida */
 function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
   const { s, hl, dimming, fx } = ctx
   const c = card(s, inst.uid)
@@ -523,44 +854,79 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
   const pops = fx.filter((f) => f.uid === inst.uid && f.kind !== 'lunge')
   const width = c.landscape ? 'calc(var(--cw) * 1.4)' : 'var(--cw)'
   const base = inst.under ? card(s, inst.under) : null
+
   return (
     <motion.div
       layoutId={inst.uid}
       transition={EASE}
-      animate={lunge ? { y: [0, lunge.dir! * 36, 0] } : ctx.shake === inst.uid ? { x: [0, -6, 6, -4, 4, 0] } : { y: 0, x: 0 }}
-      className={`relative shrink-0 transition-opacity ${dimming && !on ? 'opacity-45' : ''} ${on ? 'z-10' : ''}`}
+      animate={
+        lunge
+          ? { y: [0, lunge.dir! * 38, 0], scale: [1, 1.09, 1] }
+          : ctx.shake === inst.uid
+            ? { x: [0, -6, 6, -4, 4, 0] }
+            : { y: on ? -5 : 0, x: 0, scale: on ? 1.03 : 1 }
+      }
+      whileHover={{ y: -7, scale: 1.05 }}
+      className={`card-on-mat relative shrink-0 cursor-pointer transition-opacity ${dimming && !on ? 'opacity-45' : ''} ${on ? 'z-20' : 'z-10'}`}
       style={{ width }}
       data-uid={inst.uid}
       onClick={() => ctx.tapCard(inst.uid)}
     >
+      {/* Carta base por baixo (Shift) */}
       {base && (
-        <div className="absolute inset-0 -z-10 -translate-y-[10%] translate-x-[8%]">
+        <div className="pointer-events-none absolute inset-0 -z-10 -translate-y-[9%] translate-x-[9%] opacity-90 drop-shadow-[0_4px_6px_rgb(0_0_0/.8)]">
           <CardImage card={base} onClick={null} />
         </div>
       )}
-      <div className={inst.drying ? 'drying' : ''}>
+
+      <div className={`relative rounded-[5%/3.5%] ${inst.drying ? 'drying' : ''} ${on ? 'hl-halo' : ''}`}>
         <CardImage card={c} exerted={inst.exerted} onClick={null} eager />
       </div>
-      {on && <Marker />}
-      {ctx.hint === inst.uid && <Hint />}
+
+      {/* Ficha 3D física de dano (estilo contador real de Lorcana) */}
       {inst.dmg > 0 && (
-        <span className="absolute -right-1.5 -top-1.5 z-20 grid h-6 w-6 place-items-center rounded-full border-2 border-night bg-danger text-xs font-bold text-night" aria-label={`${inst.dmg} de dano`}>
-          {inst.dmg}
+        <span
+          className="token-damage absolute -right-2 -top-2 z-30 grid h-6 w-6 place-items-center rounded-full text-[0.75rem] font-extrabold leading-none tabular-nums sm:h-7 sm:w-7 sm:text-[0.82rem]"
+          aria-label={`${inst.dmg} de dano`}
+        >
+          -{inst.dmg}
         </span>
       )}
-      {inst.drying && <span className="absolute -bottom-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm border border-gilt bg-night px-1 text-[0.6rem] font-semibold">secando</span>}
-      {inst.under && <span className="absolute -left-1.5 -top-1.5 z-20 rounded-sm bg-gold px-1 text-[0.6rem] font-semibold text-night">Shift</span>}
+
+      {/* Selo discreto de tinta úmida (secando) */}
+      {inst.drying && (
+        <span
+          className="token-3d pointer-events-none absolute -bottom-2 left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full border border-gold/45 bg-night/95 px-1.5 py-0.5 text-[0.58rem] font-semibold uppercase tracking-[0.06em] text-fg-2"
+          title="Secando: entrou neste turno"
+        >
+          <svg width="8" height="10" viewBox="0 0 12 16" className="text-sapphire" aria-hidden>
+            <path d="M6 1c3.3 4.3 5 7 5 9.3a5 5 0 0 1-10 0C1 8 2.7 5.3 6 1z" fill="currentColor" />
+          </svg>
+          secando
+        </span>
+      )}
+
+      {/* Clipe dourado de Shift */}
+      {inst.under && (
+        <span className="token-3d pointer-events-none absolute -left-1.5 -top-1.5 z-20 rounded border border-gold-2/60 bg-gold px-1 py-0.5 text-[0.56rem] font-bold uppercase tracking-wider text-night">
+          Shift
+        </span>
+      )}
+
+      {/* Efeitos flutuantes de Lore e Dano */}
       <AnimatePresence>
         {pops.map((p) => (
           <motion.span
             key={p.id}
-            initial={{ y: 0, opacity: 0 }}
-            animate={{ y: -40, opacity: 1 }}
+            initial={{ y: 4, opacity: 0, scale: 0.85 }}
+            animate={{ y: -38, opacity: 1, scale: 1.05 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.7, ease: [0.2, 0.7, 0.3, 1] }}
-            className={`pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-sm px-1.5 py-0.5 text-base font-bold ${p.kind === 'lore' ? 'bg-mark text-night' : 'bg-danger text-night'}`}
+            transition={{ duration: 0.72, ease: [0.2, 0.7, 0.3, 1] }}
+            className={`token-3d pointer-events-none absolute left-1/2 top-1/3 z-30 -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-sm font-bold ${
+              p.kind === 'lore' ? 'bg-gold text-night' : 'token-damage'
+            }`}
           >
-            {p.kind === 'lore' ? `+${p.n} lore` : `${p.n} de dano`}
+            {p.kind === 'lore' ? `+${p.n} lore` : `-${p.n}`}
           </motion.span>
         ))}
       </AnimatePresence>
@@ -568,63 +934,119 @@ function BoardCard({ inst, ctx }: { inst: Inst; ctx: BoardCtx }) {
   )
 }
 
-/** Marca-texto em volta da carta: parado, sem pulsar */
-function Marker() {
-  return <span className="pointer-events-none absolute -inset-1.5 z-10 rounded-md border-[5px] border-mark" />
-}
-
-function Hint() {
-  return <span className="pointer-events-none absolute -top-7 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-sm bg-mark px-1.5 py-0.5 text-[0.7rem] font-semibold text-night">toque aqui</span>
-}
-
-function PhaseBar({ s, ctx, onPass, passHl }: { s: GS; ctx: BoardCtx; onPass: () => void; passHl: boolean }) {
+/** Linha divisória gravada no centro do tapete: indicador de turno, fases e moeda 3D de passar */
+function CenterRail({
+  s,
+  ctx,
+  onPass,
+  passHl,
+}: {
+  s: GS
+  ctx: BoardCtx
+  onPass: () => void
+  passHl: boolean
+}) {
   const mine = s.active === 'me'
   return (
-    <div className="relative z-[2] flex items-center gap-2 border-y border-line px-1 py-1">
-      <span className="shrink-0 text-[0.8rem] font-semibold">{s.phase < 0 ? 'Preparação' : mine ? `Seu turno ${s.turn.me}` : 'Turno do oponente'}</span>
-      <Zone id="phases" ctx={ctx} className="flex min-w-0 flex-1 items-center justify-center gap-1 px-1 py-0.5 sm:gap-2">
-        {PHASES.map((p, i) => (
-          <span
-            key={p}
-            title={p}
-            className={`rounded-sm py-0.5 text-[0.72rem] sm:px-1.5 sm:text-[0.8rem] ${s.phase === i ? 'bg-gold px-1.5 font-semibold text-night' : s.phase > i ? 'text-fg-2' : 'text-fg-3/70'}`}
-          >
-            <span className={s.phase === i ? '' : 'hidden sm:inline'}>{p}</span>
-            {s.phase !== i && <span className="sm:hidden">·</span>}
-          </span>
-        ))}
+    <div className="relative z-[3] flex items-center gap-2 py-0.5 sm:gap-3">
+      {/* Fio dourado gravado atrás da linha central */}
+      <div className="pointer-events-none absolute inset-x-0 top-1/2 -z-10 h-px -translate-y-1/2 bg-gradient-to-r from-transparent via-gold/35 to-transparent" />
+
+      {/* Plaquinha do turno */}
+      <span
+        className={`shrink-0 rounded border px-2 py-0.5 font-display text-[0.7rem] font-bold tracking-[0.06em] sm:px-2.5 sm:text-[0.76rem] ${
+          mine
+            ? 'border-gilt bg-night/90 text-gold-2'
+            : 'border-line bg-night/80 text-fg-3'
+        }`}
+      >
+        {s.phase < 0 ? 'Preparação' : mine ? `Turno ${s.turn.me}` : 'Oponente'}
+      </span>
+
+      {/* Fases do turno gravadas */}
+      <Zone
+        id="phases"
+        ctx={ctx}
+        className="flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full bg-night/70 px-2 py-0.5 sm:gap-2.5 sm:px-3"
+      >
+        {PHASES.map((p, i) => {
+          const active = s.phase === i
+          const done = s.phase > i
+          return (
+            <span
+              key={p}
+              title={p}
+              className={`flex items-center gap-1 text-[0.7rem] transition-colors sm:text-[0.76rem] ${
+                active ? 'font-bold text-gold-2' : done ? 'text-fg-2/75' : 'text-fg-3/50'
+              }`}
+            >
+              <span
+                className={`inline-block h-1.5 w-1.5 rotate-45 ${
+                  active ? 'bg-gold shadow-[0_0_6px_var(--color-gold)]' : done ? 'bg-gold/45' : 'bg-line'
+                }`}
+              />
+              <span className={active ? '' : 'hidden sm:inline'}>{p}</span>
+            </span>
+          )
+        })}
       </Zone>
-      <div className="relative shrink-0">
-        <button onClick={onPass} disabled={!mine} className={`rounded border px-2.5 py-1 text-[0.8rem] font-semibold disabled:opacity-30 ${passHl ? 'border-gilt bg-gold text-night' : 'border-fg-3 text-fg-2'}`}>
-          Passar turno
-        </button>
-        {passHl && <Marker />}
-      </div>
+
+      {/* Moeda física 3D de Passar Turno */}
+      <button
+        onClick={onPass}
+        disabled={!mine}
+        className={`relative shrink-0 rounded-full px-3.5 py-1 text-[0.76rem] font-bold tracking-[0.03em] transition-all disabled:opacity-45 sm:px-4 sm:py-1.5 sm:text-[0.82rem] ${
+          passHl
+            ? 'token-coin hl-halo'
+            : mine
+              ? 'token-coin'
+              : 'token-coin-idle'
+        }`}
+      >
+        Passar
+      </button>
     </div>
   )
 }
 
+/** Sua mão em leque 3D natural na borda frontal da mesa */
 function Hand({ ctx }: { ctx: BoardCtx }) {
   const { s, hl, dimming } = ctx
   const hand = inZone(s, 'me', 'hand')
+  const mid = (hand.length - 1) / 2
+  const spread = hand.length > 6 ? 2.6 : 3.4
+
   return (
-    <Zone id="me-hand" ctx={ctx} className="relative z-[3] flex h-[calc(var(--cw)*1.56+26px)] shrink-0 items-start justify-center pt-2">
+    <Zone
+      id="me-hand"
+      ctx={ctx}
+      className="relative z-20 -mt-1 flex h-[calc(var(--cw)*1.46+14px)] w-full max-w-[920px] shrink-0 items-end justify-center pb-0.5 sm:h-[calc(var(--cw)*1.5+18px)]"
+    >
       {hand.map((c, i) => {
         const on = hl.has(c.uid)
+        const offset = i - mid
+        const angle = on ? 0 : offset * spread
+        const arcY = on ? -16 : Math.pow(Math.abs(offset), 1.5) * 2.2
         return (
           <motion.div
             key={c.uid}
             layoutId={c.uid}
             transition={EASE}
-            className={`relative w-[calc(var(--cw)*1.12)] shrink-0 cursor-pointer transition-opacity ${dimming && !on ? 'opacity-45' : ''}`}
-            style={{ marginLeft: i ? `calc(var(--cw) * ${hand.length > 5 ? -0.42 : -0.25})` : 0, zIndex: on ? 20 : i, y: on ? -12 : 0 }}
-            whileHover={{ y: -14, zIndex: 30 }}
+            animate={{ rotate: angle, y: arcY }}
+            whileHover={{ y: -24, rotate: 0, scale: 1.09, zIndex: 40 }}
+            className={`relative w-[calc(var(--cw)*1.08)] shrink-0 origin-bottom cursor-pointer drop-shadow-[0_10px_18px_rgb(0_0_0/.85)] transition-opacity ${
+              dimming && !on ? 'opacity-50' : ''
+            }`}
+            style={{
+              marginLeft: i ? `calc(var(--cw) * ${hand.length > 5 ? -0.36 : -0.22})` : 0,
+              zIndex: on ? 30 : i + 1,
+            }}
             data-uid={c.uid}
             onClick={() => ctx.tapCard(c.uid)}
           >
-            <CardImage card={card(s, c.uid)} onClick={null} eager />
-            {on && <Marker />}
-            {ctx.hint === c.uid && <Hint />}
+            <div className={`rounded-[5%/3.5%] ${on ? 'hl-halo' : ''}`}>
+              <CardImage card={card(s, c.uid)} onClick={null} eager />
+            </div>
           </motion.div>
         )
       })}
@@ -633,104 +1055,185 @@ function Hand({ ctx }: { ctx: BoardCtx }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Menu da carta                                                        */
+/* Painel direto de inspeção e ações da carta                           */
 /* ------------------------------------------------------------------ */
-function Sheet({ s, uid, close, onAction, expected }: { s: GS; uid: string; close: () => void; onAction: (k: string, uid: string) => void; expected?: Expect }) {
+function CardSheet({
+  s,
+  uid,
+  close,
+  onAction,
+  expected,
+}: {
+  s: GS
+  uid: string
+  close: () => void
+  onAction: (k: string, uid: string) => void
+  expected?: Expect
+}) {
   const [tr, setTr] = useState(false)
   useEffect(() => {
-    const k = (ev: KeyboardEvent) => ev.key === 'Escape' && close()
+    const k = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') close()
+      if (ev.key.toLowerCase() === 't') setTr((v) => !v)
+    }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [close])
+
   const i = s.cards[uid]
   const c = card(s, uid)
   const acts = actionsFor(s, uid)
-  const kws = ['Bodyguard', 'Rush', 'Reckless', 'Evasive', 'Challenger', 'Singer', 'Shift', 'Ward', 'Resist', 'Support'].filter((k) => has(c, k))
+  const kws = ['Bodyguard', 'Rush', 'Reckless', 'Evasive', 'Challenger', 'Singer', 'Shift', 'Ward', 'Resist', 'Support'].filter((k) =>
+    has(c, k),
+  )
+
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 sm:items-center"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/72 p-2 sm:items-center sm:p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0, pointerEvents: 'none', transition: { duration: 0.12 } }}
       onClick={close}
     >
       <motion.div
-        initial={{ y: 24, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        exit={{ y: 16, opacity: 0, transition: { duration: 0.12 } }}
-        transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
+        initial={{ y: 20, opacity: 0, scale: 0.97 }}
+        animate={{ y: 0, opacity: 1, scale: 1 }}
+        exit={{ y: 12, opacity: 0, scale: 0.98, transition: { duration: 0.12 } }}
+        transition={{ duration: 0.18, ease: [0.2, 0.7, 0.3, 1] }}
         onClick={(ev) => ev.stopPropagation()}
-        className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t border border-line bg-night p-4 sm:rounded sm:p-5"
+        className="plate max-h-[92dvh] w-full max-w-[490px] overflow-y-auto !bg-night p-4 sm:p-5"
       >
-        <div className="flex gap-4">
-          <div className={`${c.landscape ? 'w-44 sm:w-56' : 'w-32 sm:w-44'} shrink-0`}>
-            <CardImage card={c} translate={tr} onClick={() => setTr(!tr)} />
-            <button onClick={() => setTr(!tr)} aria-pressed={tr} className="btn-line mt-2 w-full justify-center !py-1 text-sm">
-              {tr ? 'Ver em inglês' : 'Traduzir'}
+        <div className="flex flex-col gap-4 sm:flex-row">
+          {/* Carta + botão de tradução direto */}
+          <div className={`mx-auto shrink-0 sm:mx-0 ${c.landscape ? 'w-52' : 'w-40 sm:w-44'}`}>
+            <CardImage card={c} translate={tr} onClick={() => setTr(!tr)} eager />
+            <button
+              onClick={() => setTr(!tr)}
+              aria-pressed={tr}
+              className="btn-line mt-2 w-full justify-center !py-1 text-[0.82rem]"
+            >
+              {tr ? 'Original (EN)' : 'Traduzir carta'}
             </button>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xl font-bold leading-tight">{c.namePt ?? c.name}</p>
-            {c.version && <p className="text-fg-2">{c.versionPt ?? c.version}</p>}
-            <p className="mt-1 text-sm text-fg-3">
-              {TYPE_PT[c.type]} · custo {c.cost} · {c.inkwell ? 'tintável' : 'não tintável'}
-            </p>
-            {kws.length > 0 && <p className="mt-2 text-sm font-semibold">{kws.join(', ')}</p>}
-            {i.drying && <p className="mt-2 text-sm">Secando: entrou neste turno.</p>}
-            {i.dmg > 0 && <p className="mt-1 text-sm text-danger">Dano: {i.dmg}</p>}
-            <div className="mt-2 hidden space-y-1 text-sm leading-relaxed text-fg-2 sm:block">
-              {c.pt.slice(0, 2).map((l, k) => (
-                <p key={k}>
-                  <Icons text={l} />
+
+          {/* Ações diretas */}
+          <div className="flex min-w-0 flex-1 flex-col">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="font-display text-lg font-bold leading-tight text-gold-2">{c.namePt ?? c.name}</p>
+                <p className="mt-0.5 text-[0.8rem] text-fg-3">
+                  {TYPE_PT[c.type]} · {c.cost} <GameIcon k="I" size={12} /> · {c.inkwell ? 'tintável' : 'sem anel'}
                 </p>
-              ))}
+              </div>
+              <button
+                onClick={close}
+                aria-label="Fechar"
+                className="rounded border border-line px-2 py-0.5 text-sm text-fg-3 hover:border-fg-3 hover:text-fg"
+              >
+                ×
+              </button>
             </div>
+
+            {(kws.length > 0 || i.drying || i.dmg > 0) && (
+              <div className="mt-2 flex flex-wrap gap-1.5 text-[0.76rem]">
+                {kws.map((k) => (
+                  <span key={k} className="rounded border border-gilt/60 bg-night-2 px-1.5 py-0.5 font-semibold text-gold-2">
+                    {k}
+                  </span>
+                ))}
+                {i.drying && (
+                  <span className="rounded border border-line bg-night-2 px-1.5 py-0.5 text-fg-2">Secando</span>
+                )}
+                {i.dmg > 0 && (
+                  <span className="rounded border border-danger/50 bg-danger/15 px-1.5 py-0.5 font-semibold text-danger">
+                    {i.dmg} dano
+                  </span>
+                )}
+              </div>
+            )}
+
+            {acts.length > 0 ? (
+              <div className="mt-3 flex flex-col gap-1.5">
+                {acts.map((a) => {
+                  const r = whyNot(s, a.kind, uid)
+                  const isExp = expected && 'uid' in expected && expected.uid === uid && expected.kind === a.kind
+                  return (
+                    <button
+                      key={a.kind}
+                      onClick={() => onAction(a.kind, uid)}
+                      className={`flex w-full items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left transition-colors ${
+                        isExp
+                          ? 'border-mark bg-gold text-night font-bold shadow-[0_2px_10px_rgb(226_188_98/.35)]'
+                          : r
+                            ? 'border-line/70 bg-night-2/50 text-fg-3'
+                            : 'border-gilt/60 bg-night-2 text-fg hover:border-gold hover:bg-night-3'
+                      }`}
+                    >
+                      <span className="text-[0.9rem] font-semibold">
+                        <Icons text={a.label} />
+                      </span>
+                      {r && !isExp && <span className="max-w-[55%] text-right text-[0.74rem] leading-tight">{r}</span>}
+                    </button>
+                  )
+                })}
+              </div>
+            ) : (
+              c.pt.length > 0 && (
+                <div className="mt-3 space-y-1.5 text-[0.84rem] leading-snug text-fg-2">
+                  {c.pt.slice(0, 2).map((l, k) => (
+                    <p key={k}>
+                      <Icons text={l} />
+                    </p>
+                  ))}
+                </div>
+              )
+            )}
           </div>
         </div>
-        {acts.length > 0 && (
-          <div className="mt-4 divide-y divide-line border-y border-line">
-            {acts.map((a) => {
-              const r = whyNot(s, a.kind, uid)
-              const isExp = expected && 'uid' in expected && expected.uid === uid && expected.kind === a.kind
-              return (
-                <button key={a.kind} onClick={() => onAction(a.kind, uid)} className={`flex w-full items-baseline justify-between gap-3 px-1 py-3 text-left ${r && !isExp ? 'text-fg-3' : ''}`}>
-                  <span className={`font-semibold ${isExp ? 'mark' : ''}`}>
-                    <Icons text={a.label} />
-                  </span>
-                  {r && !isExp && <span className="max-w-[55%] text-right text-[0.8rem] leading-tight">{r}</span>}
-                </button>
-              )
-            })}
-          </div>
-        )}
-        <button onClick={close} className="mt-3 w-full py-2 text-sm text-fg-2">
-          Fechar
-        </button>
       </motion.div>
     </motion.div>
   )
 }
 
 /* ------------------------------------------------------------------ */
+/* Tela final da partida                                                */
+/* ------------------------------------------------------------------ */
 function Victory({ s, restart }: { s: GS; restart: () => void }) {
   return (
-    <motion.div className="fixed inset-0 z-50 grid place-items-center bg-black/70 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
-      <motion.div initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.25 }} className="w-full max-w-md rounded border border-line bg-night p-6 sm:p-8">
-        <h2 className="text-3xl font-bold">Você venceu, {s.lore.me} a {s.lore.opp}</h2>
-        <p className="mt-2 text-fg-2">Isso é uma partida de Lorcana. O que você usou:</p>
-        <ul className="mt-3 divide-y divide-line border-y border-line">
-          {['Tinta: uma carta com anel por turno', 'Quem acabou de entrar está secando', 'Missão: exaure e ganha lore', 'Só personagem exaurido pode ser desafiado', 'Canções, Shift e locais'].map((t) => (
+    <motion.div
+      className="fixed inset-0 z-50 grid place-items-center bg-black/75 p-4"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2 }}
+    >
+      <motion.div
+        initial={{ y: 12, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ duration: 0.25 }}
+        className="plate w-full max-w-md !bg-night p-6 sm:p-7"
+      >
+        <h2 className="text-3xl font-bold">
+          Vitória: {s.lore.me} a {s.lore.opp}
+        </h2>
+        <ul className="mt-4 divide-y divide-line border-y border-line text-[0.94rem] text-fg-2">
+          {[
+            'Tinteiro: 1 carta com anel dourado por turno',
+            'Personagem recém-jogado seca até o próximo turno',
+            'Missão exaure e soma lore',
+            'Só personagens exauridos podem ser desafiados',
+            'Canções, Shift e Locais',
+          ].map((t) => (
             <li key={t} className="py-2">
               {t}
             </li>
           ))}
         </ul>
-        <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
           <Link to="/produtos" className="btn">
-            Escolher um deck inicial
+            Escolher um deck
           </Link>
           <Link to="/regras" className="link">
-            Ler as regras completas
+            Regras completas
           </Link>
           <button onClick={restart} className="link text-fg-2">
             Jogar de novo
