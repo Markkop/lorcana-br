@@ -106,12 +106,17 @@ function ProductList({ db }: { db: Db | null }) {
 
 /* ------------------------------------------------------------------ */
 function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }) {
-  const [deckIdx, setDeckIdx] = useState(0)
   useEffect(() => {
     document.title = `${p.title} · Produtos · Lorcana BR · Fansite não oficial`
     window.scrollTo({ top: 0 })
   }, [p])
   const promo = p.promo ? db?.byId.get(DECKS['rapunzel-promo'][0].id) : undefined
+  const scrollToDeck = (key: string) => {
+    const el = document.getElementById(`deck-${key}`)
+    if (!el) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  }
 
   return (
     <div className="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-12">
@@ -189,20 +194,50 @@ function ProductPage({ p, db, err }: { p: Product; db: Db | null; err: boolean }
       )}
 
       {db && p.decks.length > 0 && (
-        <Section title={p.decks.length > 1 ? 'Os dois decks' : 'O deck'} sub="Estas 60 cartas vêm sempre, em toda caixa. Toque numa carta para ler a tradução.">
+        <Section
+          title={p.decks.length > 1 ? 'Os dois decks' : 'O deck'}
+          sub={
+            p.decks.length > 1
+              ? 'Cada deck traz 60 cartas fixas em toda caixa. Toque numa carta para ler a tradução.'
+              : 'Estas 60 cartas vêm sempre, em toda caixa. Toque numa carta para ler a tradução.'
+          }
+        >
           {p.decks.length > 1 && (
-            <div className="mb-6 inline-flex rounded border border-gilt" role="group" aria-label="Deck">
-              {p.decks.map((d, i) => (
-                <button key={d.key} onClick={() => setDeckIdx(i)} aria-pressed={deckIdx === i} className={`px-4 py-2 text-left ${deckIdx === i ? 'bg-gold text-night' : ''}`}>
-                  <span className="font-semibold">{d.name}</span>
-                  <span className={`block text-sm ${deckIdx === i ? 'text-night/75' : 'text-fg-3'}`}>
+            <nav aria-label="Ir para o deck" className="mb-8 flex flex-wrap gap-3">
+              {p.decks.map((d) => (
+                <button
+                  key={d.key}
+                  type="button"
+                  onClick={() => scrollToDeck(d.key)}
+                  className="btn-line !flex-col !items-start !gap-0.5 text-left"
+                >
+                  <span className="font-semibold">Ir para {d.name}</span>
+                  <span className="text-sm font-normal text-fg-3">
                     <Inks inks={d.inks} sep=" e " />
                   </span>
                 </button>
               ))}
-            </div>
+            </nav>
           )}
-          <DeckView key={p.decks[deckIdx].key} deck={p.decks[deckIdx]} db={db} />
+          <div className={p.decks.length > 1 ? 'space-y-16' : undefined}>
+            {p.decks.map((d, i) => (
+              <div
+                key={d.key}
+                id={`deck-${d.key}`}
+                className={p.decks.length > 1 ? `scroll-mt-20 ${i > 0 ? 'border-t border-gilt pt-10' : ''}` : undefined}
+              >
+                {p.decks.length > 1 && (
+                  <div className="mb-4">
+                    <h3 className="text-2xl font-bold">{d.name}</h3>
+                    <p className="mt-1 text-fg-3">
+                      <Inks inks={d.inks} sep=" e " />
+                    </p>
+                  </div>
+                )}
+                <DeckView deck={d} db={db} />
+              </div>
+            ))}
+          </div>
         </Section>
       )}
 
