@@ -25,6 +25,20 @@
     "2 Light the Fuse", "2 Twitterpated", "1 The Sword of Shan-Yu", "1 Mulan - Charging Ahead", "1 Mushu - Your Worst Nightmare",
     "3 Atitaya - Fang General", "3 Bobby - Purple Pigeon", "3 Captain Hook - Forceful Duelist", "3 General Li - Head of the Imperial Army", "3 Khan - War Horse",
     "2 Mulan - Disguised Soldier", "1 Stitch - Alien Troublemaker", "1 Vinnie - Green Pigeon", "2 Zipper - Flying Ranger", "2 Beyond the Horizon", "2 Quick Shot", "3 Training Staff"] },
+  "wu-playful-teamwork": { "set": "12", "foils": ["Buzz Lightyear - On the Way", "Jessie - Lively Cowgirl"], "list": [
+    "3 Agustin Madrigal - Exceptionally Kind", "2 Bo Peep - Caring Shepherd", "3 Bullseye - Loyal Horse", "1 Buzz Lightyear - On the Way", "3 Buzz Lightyear - Space Ranger",
+    "2 Chip - Team Player", "3 Donald Duck - Distracted Traveler", "3 Hamish, Hubert & Harris - Troublemaking Triplets", "1 Hamm - Piggy Bank", "1 Jessie - Lively Cowgirl",
+    "3 Julieta Madrigal - Caring Baker", "1 Lenny - Toy Binoculars", "2 Lord MacGuffin - Clever Swordsman", "3 Merida - Defiant Daughter", "1 Merida - Gifted Archer",
+    "2 Peter Pan - Searching Far and Wide", "2 Pluto - Vigilant Traveler", "1 Rex - Protective Dinosaur", "3 RC - Remote-Controlled Car", "3 The Queen - Evil Ruler",
+    "2 Tod - Nimble Fox", "3 Woody - Leader of the Toys", "3 Woody - Waiting for a Friend", "3 Strange Things", "3 This Growing Pressure",
+    "2 Safety Rope", "1 Andy's Room - Home Base"] },
+  "wu-daring-heroics": { "set": "12", "foils": ["Mrs. Incredible - Super Stretchy", "Jack-Jack Parr - Incredible Potential"], "list": [
+    "2 Daisy Duck - Trendy Traveler", "2 Dash Parr - Super Speedy", "1 Edna Mode - Fashion Designer", "2 Elinor - Bespelled Queen", "1 Frozone - Super Cool",
+    "3 Frozone - Super Slick", "3 Goofy - Marley's Clumsy Spirit", "3 Happy - Joyful Adventurer", "1 Jack-Jack Parr - Incredible Potential", "2 LeFou - Instigator",
+    "2 Mickey Mouse - Experienced Traveler", "3 Mirage - Super Recruiter", "3 Mr. Incredible - Bob Parr", "1 Mrs. Incredible - Super Stretchy", "3 Negaduck - Evil Doppelganger",
+    "1 Negaduck - Public Enemy Number One", "2 Rabbit - Fed Up", "3 Sleepy - Deep Sleeper", "3 Sneezy - Startlingly Loud", "2 Violet Parr - Learning New Powers",
+    "2 Will O' the Wisp - Forest Spirit", "3 Winnie the Pooh - Hunny Wizard", "1 Hero Work", "3 Inner Strength", "2 Super Relocation Program",
+    "2 Mushu's Rocket", "2 Super Suit", "2 Sleepy Hollow - The Bridge"] },
   "hc-technically-terrific": { "set": "14", "foils": ["Baymax - Amped Up"], "list": [
     "1 Baymax - Amped Up", "1 Baymax - Lab Assistant", "3 Baymax - Qualified Physician", "2 Captain Hook - Concerned Captain", "2 Don Karnage - Debonair Pirate",
     "3 Don Karnage - Khan's Courier", "1 Dug - Good Boy", "3 Fred - Assembling the Team", "1 Fred - Awesome Boss", "2 Fred - Big Stomper",

@@ -29,6 +29,7 @@ const COVERS = {
   'archazia-rubi-safira': [['Beast', 'Frustrated Designer', '7'], ['Belle', 'Mechanic Extraordinaire', '7']],
   'jafar-ambar-ametista': [['Bruno Madrigal', 'Singing Seer', '8'], ['Tiana', 'Natural Talent', '8']],
   'jafar-rubi-aco': [['Stitch', 'Alien Troublemaker', '8'], ['Mulan', 'Charging Ahead', '8']],
+  'wilds-2p': [['Buzz Lightyear', 'On the Way', '12'], ['Mrs. Incredible', 'Super Stretchy', '12']],
   'rapunzel-kit': [['Rapunzel', 'High Climber', '8'], ['Rapunzel', 'Ethereal Protector', 'PD1']],
   'hyperia-2p': [['Madam Mim', 'Resourceful Trickster', '14'], ['Baymax', 'Amped Up', '14']],
 }
