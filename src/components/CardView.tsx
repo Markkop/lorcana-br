@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, Fragment, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
-import { type Card, RARITY_PT, typeLine } from '../lib/cards'
-import { INK_BY_ID } from '../data/inks'
-import { RulesLine, Icons } from './RichText'
+import { type Card, CLASS_PT, RARITY_PT, TYPE_PT, typeLine } from '../lib/cards'
+import { INK_BY_ID, type InkId } from '../data/inks'
+import { RulesLine, Icons, splitAbility } from './RichText'
 import { CostBadge, GameIcon, InkColorIcon } from './Icons'
 
 /* ------------------------------------------------------------------ */
@@ -92,57 +92,348 @@ export function CardImage({
 }
 
 /* ------------------------------------------------------------------ */
-/* Tradução impressa sobre a caixa de texto da carta                   */
+/* Tradução impressa exatamente sobre as áreas de texto da carta       */
 /* ------------------------------------------------------------------ */
+const CARD_INK_PALETTE: Record<
+  InkId,
+  { banner: string; bannerEnd: string; typeBar: string; pill: string }
+> = {
+  Amber: { banner: '#f5a108', bannerEnd: '#df8c05', typeBar: '#754d1b', pill: '#995908' },
+  Amethyst: { banner: '#8f397c', bannerEnd: '#762d68', typeBar: '#472746', pill: '#68275d' },
+  Emerald: { banner: '#25913a', bannerEnd: '#1b762e', typeBar: '#1b4f27', pill: '#1b6d2d' },
+  Ruby: { banner: '#d3232c', bannerEnd: '#b81c24', typeBar: '#6e2520', pill: '#a61c24' },
+  Sapphire: { banner: '#0188bd', bannerEnd: '#0172a0', typeBar: '#014d62', pill: '#026995' },
+  Steel: { banner: '#717b84', bannerEnd: '#5e6871', typeBar: '#41454a', pill: '#4e555d' },
+}
+
+function cardBarLabel(card: Card, pt: boolean): string {
+  if (card.type === 'Character') {
+    if (card.classifications.length) {
+      return card.classifications.map((x) => (pt ? (CLASS_PT[x] ?? x) : x)).join(' · ')
+    }
+    return pt ? TYPE_PT.Character : 'Character'
+  }
+  if (card.type === 'Song') return pt ? 'Ação · Canção' : 'Action · Song'
+  return pt ? TYPE_PT[card.type] : card.type
+}
+
+function OverlayRulesLine({
+  line,
+  pillBg,
+  fullArt,
+}: {
+  line: string
+  pillBg: string
+  fullArt: boolean
+}) {
+  const [ability, rest] = splitAbility(line)
+  const segs = rest.split(/(\([^)]*\))/g)
+  const firstTextIdx = segs.findIndex((s) => s.trim().length > 0 && !s.startsWith('('))
+
+  return (
+    <span>
+      {ability && (
+        <span
+          className="mr-[0.9cqw] inline-block align-baseline font-bold uppercase tracking-[0.02em] text-white"
+          style={{
+            background: fullArt ? 'rgba(255,255,255,0.16)' : pillBg,
+            borderRadius: '0.65cqw',
+            padding: '0.12cqw 0.95cqw',
+            fontSize: '0.9em',
+            lineHeight: 1.15,
+          }}
+        >
+          {ability}
+        </span>
+      )}
+      {segs.map((s, i) => {
+        if (!s) return null
+        if (s.startsWith('(')) {
+          return (
+            <span key={i} className="italic opacity-80">
+              <Icons text={s} />
+            </span>
+          )
+        }
+        // Palavra-chave curta antes de "(...)" fica em negrito como na carta original
+        const isLeadingKeyword =
+          !ability &&
+          i === firstTextIdx &&
+          segs[i + 1]?.startsWith('(') &&
+          s.trim().length > 0 &&
+          s.trim().length <= 26
+        return (
+          <Fragment key={i}>
+            {isLeadingKeyword ? (
+              <strong className="font-bold">
+                <Icons text={s} />
+              </strong>
+            ) : (
+              <Icons text={s} />
+            )}
+          </Fragment>
+        )
+      })}
+    </span>
+  )
+}
+
 export function TranslationOverlay({ card }: { card: Card }) {
   const name = card.namePt ?? card.name
   const version = card.versionPt ?? card.version
+  const isChar = !card.landscape && card.type === 'Character'
+  const isLoc = card.landscape
+  const hasLoreCol = (isChar || isLoc) && (card.lore ?? 0) > 0
+  const isFloodborn = card.classifications.includes('Floodborn')
+  const isFullArt = card.rarity === 'Enchanted' || card.rarity === 'Epic' || card.rarity === 'Iconic'
+
+  const pal0 = CARD_INK_PALETTE[card.inks[0] ?? 'Amber']
+  const pal1 = card.inks[1] ? CARD_INK_PALETTE[card.inks[1]] : null
+
+  const bannerBg = isFullArt
+    ? 'rgba(14, 12, 20, 0.82)'
+    : pal1
+      ? `linear-gradient(90deg, ${pal0.banner} 0%, ${pal0.banner} 44%, ${pal1.banner} 56%, ${pal1.banner} 100%)`
+      : `linear-gradient(180deg, ${pal0.banner} 0%, ${pal0.bannerEnd} 100%)`
+
+  const typeBarBg = isFullArt
+    ? 'rgba(14, 12, 20, 0.84)'
+    : isFloodborn
+      ? '#0d0c10'
+      : pal1
+        ? `linear-gradient(90deg, ${pal0.typeBar} 0%, ${pal1.typeBar} 100%)`
+        : pal0.typeBar
+
+  const pillBg = pal0.pill
+
+  // Só cobre o banner de nome se nome ou subtítulo realmente tiverem tradução diferente do inglês
+  const showNamePatch =
+    (!!card.namePt && card.namePt !== card.name) ||
+    (!!card.versionPt && card.versionPt !== card.version)
+
+  // Só cobre a faixa de tipo/classificação se o texto traduzido diferir do original (ex.: "Item" fica intacto)
+  const barPt = cardBarLabel(card, true)
+  const barEn = cardBarLabel(card, false)
+  const showTypePatch = barPt.toLowerCase() !== barEn.toLowerCase()
+
+  // Só cobre a caixa de texto se houver regras ou texto de ambientação traduzido
   const lines = card.pt.length ? card.pt : []
-  // texto da ambientação some primeiro quando falta espaço
-  const rules = lines.join(' ').length
-  const showFlavor = !!card.flavorPt && rules + card.flavorPt.length < 230
-  const len = rules + (showFlavor ? card.flavorPt!.length * 0.6 : 0)
-  // textos longos ganham mais altura na carta
-  const top = card.landscape ? '46%' : len > 260 ? '38%' : len > 170 ? '44%' : '50%'
-  const fs = card.landscape ? (len > 260 ? 2.1 : 2.5) : len > 380 ? 3.1 : len > 260 ? 3.4 : len > 170 ? 3.8 : len > 120 ? 4.2 : 4.6
+  const rulesLen = lines.join(' ').length
+  const showFlavor =
+    !!card.flavorPt &&
+    (lines.length === 0 || (lines.length <= 2 && rulesLen + card.flavorPt.length < 165))
+  const showTextBox = lines.length > 0 || showFlavor
+  const isVanillaFlavorOnly = lines.length === 0 && showFlavor
+
+  // Dimensionamento adaptativo da fonte para caber sem cortar dentro da caixa exata da carta
+  const totalChars =
+    rulesLen +
+    (showFlavor ? card.flavorPt!.length * 0.9 + (lines.length > 0 ? 34 : 0) : 0) +
+    Math.max(0, lines.length - 1) * 32
+  const rulesFs = isLoc
+    ? totalChars > 260
+      ? 1.85
+      : totalChars > 200
+        ? 2.05
+        : totalChars > 140
+          ? 2.3
+          : totalChars > 95
+            ? 2.55
+            : 2.8
+    : totalChars > 410
+      ? 2.25
+      : totalChars > 340
+        ? 2.5
+        : totalChars > 270
+          ? 2.75
+          : totalChars > 205
+            ? 3.05
+            : totalChars > 155
+              ? 3.35
+              : totalChars > 110
+                ? 3.65
+                : 4.05
+
+  const nameLen = name.length
+  const nameFs = isLoc
+    ? nameLen > 24
+      ? 2.4
+      : nameLen > 18
+        ? 2.75
+        : 3.2
+    : isChar
+      ? nameLen > 22
+        ? 3.1
+        : nameLen > 16
+          ? 3.65
+          : nameLen > 12
+            ? 4.15
+            : 4.7
+      : nameLen > 30
+        ? 3.1
+        : nameLen > 22
+          ? 3.6
+          : 4.4
+
+  const versionLen = version?.length ?? 0
+  const versionFs = Math.min(
+    nameFs * 0.6,
+    isLoc
+      ? versionLen > 24
+        ? 1.75
+        : 2.0
+      : isChar
+        ? versionLen > 32
+          ? 2.05
+          : versionLen > 24
+            ? 2.35
+            : 2.75
+        : 2.6,
+  )
+
+  const barFs = isLoc
+    ? 1.95
+    : barPt.length > 42
+      ? 1.85
+      : barPt.length > 34
+        ? 2.05
+        : barPt.length > 26
+          ? 2.25
+          : 2.45
+
   return (
     <motion.div
-      initial={{ opacity: 0, y: '-4%' }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: '-4%' }}
-      transition={{ duration: 0.2, ease: [0.2, 0.7, 0.3, 1] }}
-      className="absolute flex flex-col overflow-hidden bg-parchment text-sepia"
-      style={{
-        top,
-        left: '4.5%',
-        right: '4.5%',
-        bottom: card.landscape ? '10%' : '7%',
-        borderRadius: '1.5cqw',
-        border: '0.4cqw solid var(--color-gold-3)',
-        boxShadow: '0 0.6cqw 2cqw rgb(0 0 0 / .45)',
-        padding: card.landscape ? '2cqw 3cqw' : '3cqw 4cqw',
-        zIndex: 2,
-      }}
+      data-translation-overlay="1"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.18, ease: [0.2, 0.7, 0.3, 1] }}
+      className="pointer-events-none absolute inset-0 z-[2] select-none"
     >
-      <div className="leading-tight" style={{ fontSize: card.landscape ? '3.3cqw' : '5.2cqw' }}>
-        <span className="font-bold">{name}</span>
-        {version && <span className="text-sepia-2" style={{ fontSize: '0.8em' }}>{`, ${version}`}</span>}
-      </div>
-      <div className="mt-[0.6cqw] border-b border-sepia/25 pb-[1cqw] text-sepia-2" style={{ fontSize: card.landscape ? '1.8cqw' : '2.7cqw' }}>
-        {typeLine(card, true)}
-      </div>
-      <div className="mt-[1.4cqw] flex-1 space-y-[1.4cqw] overflow-hidden" style={{ fontSize: `${fs}cqw`, lineHeight: 1.3 }}>
-        {lines.map((l, i) => (
-          <p key={i}>
-            <RulesLine line={l} plain />
-          </p>
-        ))}
-        {showFlavor && (
-          <p className="whitespace-pre-line italic text-sepia-2" style={{ fontSize: '0.88em' }}>
-            {card.flavorPt}
-          </p>
-        )}
-      </div>
+      {/* 1. Faixa do nome e subtítulo (preserva Força/Vontade em Personagens e Custo de Mover/Vontade em Locais) */}
+      {showNamePatch && (
+        <div
+          data-tr-zone="name"
+          className={`absolute flex flex-col justify-center overflow-hidden ${isChar ? 'items-start text-left' : 'items-center text-center'}`}
+          style={{
+            top: isLoc ? '50.4%' : '53.3%',
+            height: isLoc ? '12.7%' : '10.0%',
+            left: isLoc ? '14.2%' : '4.6%',
+            right: isLoc ? '14.2%' : isChar ? '29.4%' : '4.6%',
+            padding: isLoc ? '0.4cqw 1.4cqw' : isChar ? '0.4cqw 1.4cqw 0.4cqw 2.4cqw' : '0.4cqw 2.2cqw',
+            background: bannerBg,
+            borderRadius: isFullArt ? '1.1cqw' : '0.45cqw',
+            backdropFilter: isFullArt ? 'blur(3px)' : undefined,
+          }}
+        >
+          <div
+            className="w-full truncate font-display font-bold uppercase tracking-[0.02em] text-white"
+            style={{
+              fontSize: `${nameFs}cqw`,
+              lineHeight: 1.05,
+              textShadow: '0 0.25cqw 0.6cqw rgb(0 0 0 / .42)',
+            }}
+          >
+            {name}
+          </div>
+          {version && (
+            <div
+              className="mt-[0.25cqw] w-full truncate font-semibold text-white/95"
+              style={{
+                fontSize: `${versionFs.toFixed(2)}cqw`,
+                lineHeight: 1.1,
+                textShadow: '0 0.2cqw 0.45cqw rgb(0 0 0 / .38)',
+              }}
+            >
+              {version}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* 2. Barra de tipo / classificações (preserva o emblema da tinta à esquerda) */}
+      {showTypePatch && (
+        <div
+          data-tr-zone="type"
+          className="absolute flex items-center justify-center overflow-hidden text-center"
+          style={{
+            top: isLoc ? '63.6%' : '63.6%',
+            height: isLoc ? '4.3%' : '3.2%',
+            left: isLoc ? '9.5%' : '11.6%',
+            right: isLoc ? '9.5%' : '11.6%',
+            padding: '0 1.2cqw',
+            background: typeBarBg,
+            color: '#eee0c4',
+            borderRadius: '0.35cqw',
+            backdropFilter: isFullArt ? 'blur(3px)' : undefined,
+          }}
+        >
+          <span
+            className="truncate font-semibold tracking-[0.03em]"
+            style={{ fontSize: `${barFs}cqw`, lineHeight: 1 }}
+          >
+            {barPt}
+          </span>
+        </div>
+      )}
+
+      {/* 3. Caixa de texto (regras e/ou ambientação) — preserva coluna de Lore e rodapé original da carta */}
+      {showTextBox && (
+        <div
+          data-tr-zone="rules"
+          className={`absolute flex flex-col overflow-hidden ${isVanillaFlavorOnly ? 'justify-center' : 'justify-start'}`}
+          style={{
+            top: isLoc ? '68.6%' : '67.2%',
+            bottom: isLoc ? '10.6%' : '7.0%',
+            left: isLoc ? '3.2%' : '4.5%',
+            right: isLoc ? (hasLoreCol ? '11.2%' : '3.2%') : hasLoreCol ? '12.2%' : '4.5%',
+            padding: isLoc ? '1.1cqw 1.8cqw' : '1.6cqw 2.2cqw',
+            background: isFullArt
+              ? 'rgba(14, 12, 20, 0.85)'
+              : 'linear-gradient(180deg, #ecc888 0%, #e9c383 100%)',
+            color: isFullArt ? '#f5efe2' : '#1b130a',
+            borderRadius: isFullArt ? '1.2cqw' : '0.4cqw',
+            border: isFullArt ? '0.25cqw solid rgb(232 199 124 / .35)' : undefined,
+            backdropFilter: isFullArt ? 'blur(3px)' : undefined,
+          }}
+        >
+          {lines.length > 0 && (
+            <div
+              className="space-y-[1.0cqw]"
+              style={{
+                fontSize: `${rulesFs}cqw`,
+                lineHeight: isLoc ? 1.22 : 1.24,
+              }}
+            >
+              {lines.map((l, i) => (
+                <p key={i}>
+                  <OverlayRulesLine line={l} pillBg={pillBg} fullArt={isFullArt} />
+                </p>
+              ))}
+            </div>
+          )}
+
+          {showFlavor && (
+            <p
+              className={`whitespace-pre-line italic ${
+                lines.length > 0
+                  ? isFullArt
+                    ? 'mt-[1.0cqw] border-t border-white/20 pt-[0.9cqw] text-white/80'
+                    : 'mt-[1.0cqw] border-t border-[#5a411f]/25 pt-[0.9cqw] text-[#3c2b16]'
+                  : isFullArt
+                    ? 'text-center text-white/90'
+                    : 'text-center text-[#362614]'
+              }`}
+              style={{
+                fontSize: `${(isVanillaFlavorOnly ? rulesFs * 0.94 : rulesFs * 0.84).toFixed(2)}cqw`,
+                lineHeight: 1.24,
+              }}
+            >
+              {card.flavorPt}
+            </p>
+          )}
+        </div>
+      )}
     </motion.div>
   )
 }
